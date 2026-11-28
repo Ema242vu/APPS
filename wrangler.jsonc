@@ -1,7 +1,21 @@
-"d1_databases": [
-  {
-    "binding": "DB",
-    "database_name": "persons",
-    "database_id": "99295527-3768-40dd-ad00-bfacdd0abe22"
-  }
-]
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "app-persons",
+  "compatibility_date": "2025-04-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "main": ".open-next/worker.js",
+  "assets": {
+    "binding": "ASSETS",
+    "directory": ".open-next/assets"
+  },
+  "observability": {
+    "enabled": true
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "persons",
+      "database_id": "99295527-3768-40dd-ad00-bfacdd0abe22"
+    }
+  ]
+}
