@@ -1,8 +1,6 @@
 "use client";
 
-"use client";
-
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { trackReferralEvent } from "@/lib/referrals/client";
@@ -12,11 +10,12 @@ import {
   remainingSkipMinutes,
   incrementDownloads,
 } from "@/lib/accounts";
-import { recordDownload } from "@/lib/ranking";
+import { recordLocalDownload } from "@/lib/ranking";
+import { RANKING_TOTAL_STEPS } from "@/lib/ranking-constants";
 import SkipBanner from "@/components/SkipBanner";
 
 const MONETAG_URL = "https://omg10.com/4/11940275";
-const TOTAL_STEPS = 5;
+const TOTAL_STEPS = RANKING_TOTAL_STEPS;
 
 const C = {
   bg: "#ffffff",
@@ -35,6 +34,55 @@ const NATIVE_BANNER_SCRIPT_SRC = "https://bellnewyork.org/21/885a3a3a0173836d790
 const NATIVE_BANNER_CONTAINER_ID = "container-885a3a3a0173836d790936818ab5a034";
 
 const MONETAG_TAG_SCRIPT_SRC = "https://5gvci.com/act/files/tag.min.js?z=12160212";
+
+/* ============================================================
+   SESIÓN DE VERIFICACIÓN (lado del cliente)
+   La guarda el servidor: aquí sólo se memoriza el identificador
+   para poder reanudar el flujo al recargar cada paso.
+   ============================================================ */
+const SESSION_KEY_PREFIX = "persons_dl_session_v1_";
+
+type StoredSession = { sessionId: string; token: string };
+
+function readStoredSession(slug: string): StoredSession | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = sessionStorage.getItem(SESSION_KEY_PREFIX + slug);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed.sessionId === "string" && typeof parsed.token === "string") {
+      return { sessionId: parsed.sessionId, token: parsed.token };
+    }
+  } catch {}
+  return null;
+}
+
+function writeStoredSession(slug: string, data: StoredSession): void {
+  if (typeof window === "undefined") return;
+  try {
+    sessionStorage.setItem(SESSION_KEY_PREFIX + slug, JSON.stringify(data));
+  } catch {}
+}
+
+function clearStoredSession(slug: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    sessionStorage.removeItem(SESSION_KEY_PREFIX + slug);
+  } catch {}
+}
+
+/* La foto de perfil puede pesar 2 MB: sólo se envía cuando cambia
+   (así el payload del verificador se mantiene pequeño). */
+function photoToSend(username: string | null, photo?: string | null): string | null {
+  if (!photo || photo.length > 250000) return null;
+  const key = `persons_photo_sig_${username || "anon"}`;
+  const sig = `${photo.length}:${photo.slice(0, 64)}`;
+  try {
+    if (localStorage.getItem(key) === sig) return null;
+    localStorage.setItem(key, sig);
+  } catch {}
+  return photo;
+}
 
 type Props = {
   slug: string;
@@ -70,18 +118,31 @@ function MonetagGate({
   description,
   slug,
   downloadUrl,
+  downloadPending,
+  isFinal,
   linkParam,
+  onAdvance,
+  onDownload,
+  onRetry,
+  error,
 }: {
   step: number;
   title: string;
   description?: string;
   slug: string;
-  downloadUrl?: string;
+  downloadUrl?: string | null;
+  downloadPending?: boolean;
+  isFinal?: boolean;
   linkParam?: string;
+  onAdvance?: (nextStep: number) => Promise<boolean>;
+  onDownload?: () => void;
+  onRetry?: () => void;
+  error?: string | null;
 }) {
   const [passed, setPassed] = useState(false);
   const [justClicked, setJustClicked] = useState(false);
   const [timer, setTimer] = useState(2);
+  const [navigating, setNavigating] = useState(false);
 
   // Al volver a la pestaña tras el click: iniciar cuenta regresiva
   useEffect(() => {
@@ -109,13 +170,26 @@ function MonetagGate({
     return () => clearTimeout(timeout);
   }, [passed, timer]);
 
-  // Pasos 1-4: al terminar la cuenta, recargar en el siguiente paso.
-  // Paso 5: no navegar; el render muestra el botón de descarga.
+  // Pasos 1-4: al terminar la cuenta, validar el paso en el servidor
+  // y recargar en el siguiente paso. El paso final no navega: muestra
+  // el botón de descarga.
   useEffect(() => {
-    if (!passed || timer > 0 || downloadUrl) return;
-    const linkQuery = linkParam ? `&link=${linkParam}` : "";
-    window.location.href = `/dl/${slug}?step=${step + 1}${linkQuery}`;
-  }, [passed, timer, downloadUrl, step, slug, linkParam]);
+    if (!passed || timer > 0 || isFinal) return;
+    if (navigating) return;
+
+    let cancelled = false;
+    (async () => {
+      const ok = onAdvance ? await onAdvance(step + 1) : true;
+      if (cancelled || !ok) return;
+      setNavigating(true);
+      const linkQuery = linkParam ? `&link=${linkParam}` : "";
+      window.location.href = `/dl/${slug}?step=${step + 1}${linkQuery}`;
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [passed, timer, isFinal, navigating, onAdvance, step, slug, linkParam]);
 
   // Inyectar script del native banner DESPUÉS de que el <div> exista.
   // Como cada paso recarga la página completa, esto se ejecuta en cada paso.
@@ -153,19 +227,7 @@ function MonetagGate({
   };
 
   const handleDownload = () => {
-    trackReferralEvent("download", slug);
-    const acc = loadAccount();
-    if (acc) {
-      const next = incrementDownloads(acc);
-      recordDownload(next.username, next.profilePhoto);
-    }
-    try {
-      const key = `downloads-${downloadUrl}`;
-      if (typeof window !== "undefined") {
-        const count = parseInt(localStorage.getItem(key) || "0");
-        localStorage.setItem(key, (count + 1).toString());
-      }
-    } catch {}
+    onDownload?.();
   };
 
   /* ============================================================
@@ -174,58 +236,113 @@ function MonetagGate({
   if (passed && timer <= 0) {
     return (
       <div style={{ padding: "16px", textAlign: "center" }}>
-        {downloadUrl ? (
-          <a
-            href={downloadUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={handleDownload}
-            className="bounce-click"
-            style={{
-              display: "block",
-              width: "100%",
-              padding: "20px 24px",
-              borderRadius: "16px",
-              backgroundColor: C.green,
-              color: "#ffffff",
-              fontWeight: 700,
-              fontSize: "18px",
-              border: "none",
-              cursor: "pointer",
-              letterSpacing: "0.5px",
-              textTransform: "uppercase",
-              textDecoration: "none",
-              textAlign: "center",
-              boxShadow: "0 8px 30px rgba(34, 197, 94, 0.45)",
-            }}
-          >
-            ⬇ Descargar
-          </a>
+        {isFinal ? (
+          downloadUrl ? (
+            <a
+              href={downloadUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={handleDownload}
+              className="bounce-click"
+              style={{
+                display: "block",
+                width: "100%",
+                padding: "20px 24px",
+                borderRadius: "16px",
+                backgroundColor: C.green,
+                color: "#ffffff",
+                fontWeight: 700,
+                fontSize: "18px",
+                border: "none",
+                cursor: "pointer",
+                letterSpacing: "0.5px",
+                textTransform: "uppercase",
+                textDecoration: "none",
+                textAlign: "center",
+                boxShadow: "0 8px 30px rgba(34, 197, 94, 0.45)",
+              }}
+            >
+              ⬇ Descargar
+            </a>
+          ) : (
+            <>
+              <div
+                style={{
+                  backgroundColor: C.card,
+                  border: `1px solid ${C.border}`,
+                  borderRadius: "16px",
+                  padding: "20px",
+                  color: C.muted,
+                  fontSize: "14px",
+                  fontWeight: 600,
+                }}
+              >
+                ⏳ Verificando descarga segura...
+              </div>
+              {error && (
+                <>
+                  <p style={{ fontSize: "12px", color: "#dc2626", fontWeight: 700, margin: "12px 0 8px 0" }}>
+                    {error}
+                  </p>
+                  {onRetry && (
+                    <button
+                      onClick={onRetry}
+                      className="bounce-click"
+                      style={{
+                        padding: "10px 18px",
+                        borderRadius: 10,
+                        border: "none",
+                        background: "#facc15",
+                        color: "#000",
+                        fontWeight: 700,
+                        fontSize: 13,
+                        cursor: "pointer",
+                      }}
+                    >
+                      🔄 Reintentar
+                    </button>
+                  )}
+                </>
+              )}
+            </>
+          )
         ) : (
-          <button
-            onClick={() => {
-              const nextStep = step + 1;
-              const linkQuery = linkParam ? `&link=${linkParam}` : "";
-              window.location.href = `/dl/${slug}?step=${nextStep}${linkQuery}`;
-            }}
-            className="bounce-click"
-            style={{
-              width: "100%",
-              padding: "16px 24px",
-              borderRadius: "12px",
-              backgroundColor: C.green,
-              color: "#ffffff",
-              fontWeight: 700,
-              fontSize: "16px",
-              border: "none",
-              cursor: "pointer",
-              letterSpacing: "0.5px",
-              textTransform: "uppercase",
-              boxShadow: "0 6px 20px rgba(34, 197, 94, 0.4)",
-            }}
-          >
-            ✓ Continuar
-          </button>
+          <>
+            <button
+              onClick={async () => {
+                if (navigating) return;
+                const ok = onAdvance ? await onAdvance(step + 1) : true;
+                if (!ok) return;
+                setNavigating(true);
+                const nextStep = step + 1;
+                const linkQuery = linkParam ? `&link=${linkParam}` : "";
+                window.location.href = `/dl/${slug}?step=${nextStep}${linkQuery}`;
+              }}
+              disabled={navigating}
+              className="bounce-click"
+              style={{
+                width: "100%",
+                padding: "16px 24px",
+                borderRadius: "12px",
+                backgroundColor: C.green,
+                color: "#ffffff",
+                fontWeight: 700,
+                fontSize: "16px",
+                border: "none",
+                cursor: "pointer",
+                letterSpacing: "0.5px",
+                textTransform: "uppercase",
+                boxShadow: "0 6px 20px rgba(34, 197, 94, 0.4)",
+              }}
+            >
+              {navigating ? "⏳ Verificando..." : "✓ Continuar"}
+            </button>
+            {error && (
+              <p style={{ fontSize: "12px", color: "#dc2626", fontWeight: 700, margin: "12px 0 0 0" }}>
+                {error}
+              </p>
+            )}
+          </>
         )}
       </div>
     );
@@ -311,6 +428,10 @@ function MonetagGate({
         <p style={{ fontSize: "11px", color: "#64748b", margin: "12px 0 0 0", lineHeight: 1.5 }}>Toca el botón, vuelve a esta pestaña y podrás continuar</p>
       </div>
 
+      {error && (
+        <p style={{ fontSize: "12px", color: "#dc2626", fontWeight: 700, margin: "0 0 12px 0" }}>{error}</p>
+      )}
+
       {/* Indicador scroll */}
       <div style={{ textAlign: "center", padding: "20px 0 8px" }}>
         <span style={{ color: "#64748b", fontSize: "11px", fontWeight: 600 }}>👇 Desliza hacia abajo</span>
@@ -373,8 +494,15 @@ export default function DownloadFlow(props: Props) {
   const skipActive = isSkipActive(acc);
   const minsLeft = skipActive ? remainingSkipMinutes(acc!) : 0;
 
-  // Carga el tag de Monetag en TODOS los pasos (1-5).
-  // Se añade un timestamp para que el script se ejecute de nuevo en cada paso.
+  /* Estado del flujo verificado */
+  const [flowState, setFlowState] = useState<"loading" | "verified" | "unverified">("loading");
+  const [session, setSession] = useState<StoredSession | null>(null);
+  const [goUrl, setGoUrl] = useState<string | null>(null);
+  const [flowError, setFlowError] = useState<string | null>(null);
+  const [finalizeNonce, setFinalizeNonce] = useState(0);
+
+  /* Carga el tag de Monetag en TODOS los pasos (1-5).
+     Se añade un timestamp para que el script se ejecute de nuevo en cada paso. */
   useEffect(() => {
     const selector1 = 'script[src*="5gvci.com/act/files/tag.min.js"]';
     document.querySelectorAll(selector1).forEach((el) => el.remove());
@@ -390,6 +518,170 @@ export default function DownloadFlow(props: Props) {
     };
   }, [step]);
 
+  /* ------------------------------------------------------------
+     Arranca (o reanuda) la sesión de verificación en el servidor.
+     El servidor manda el paso real: si alguien intenta saltar al
+     paso 5 sin hacer los anteriores, se redirige al paso correcto.
+     ------------------------------------------------------------ */
+  useEffect(() => {
+    let cancelled = false;
+
+    const boot = async () => {
+      const account = loadAccount();
+      const stored = readStoredSession(props.slug);
+
+      try {
+        const res = await fetch("/api/download", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "start",
+            slug: props.slug,
+            username: account?.username ?? null,
+            accountId: account?.id ?? null,
+            profilePhoto: photoToSend(account?.username ?? null, account?.profilePhoto ?? null),
+            resumeSessionId: stored?.sessionId ?? null,
+            resumeToken: stored?.token ?? null,
+            skip: skipActive,
+          }),
+        });
+        if (!res.ok) throw new Error("start-failed");
+        const data = await res.json();
+        if (cancelled) return;
+
+        if (data?.sessionId && data?.token) {
+          const next = { sessionId: data.sessionId, token: data.token };
+          setSession(next);
+          writeStoredSession(props.slug, next);
+          setFlowState("verified");
+        } else {
+          setFlowState("unverified");
+          return;
+        }
+
+        /* Acceso directo (VIP): el enlace final ya viene listo. */
+        if (data?.goUrl) {
+          setGoUrl(data.goUrl);
+          return;
+        }
+
+        /* Sincroniza el paso del servidor con el de la URL. */
+        if (!skipActive && typeof data?.step === "number" && data.step !== step) {
+          const linkQuery = linkParam ? `&link=${linkParam}` : "";
+          window.location.replace(`/dl/${props.slug}?step=${data.step}${linkQuery}`);
+        }
+      } catch {
+        if (cancelled) return;
+        /* Sin verificador (API caída): la descarga sigue funcionando,
+           pero esta descarga no suma al ranking. */
+        setFlowState("unverified");
+      }
+    };
+
+    boot();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.slug]);
+
+  /* ------------------------------------------------------------
+     Avanza un paso (validado por el servidor).
+     ------------------------------------------------------------ */
+  const advance = useCallback(
+    async (nextStep: number): Promise<boolean> => {
+      if (!session) return true; // sin verificador: navegación normal
+      try {
+        const res = await fetch("/api/download", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "step",
+            sessionId: session.sessionId,
+            token: session.token,
+            nextStep,
+          }),
+        });
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          setFlowError(data?.error || "No se pudo verificar el paso. Inténtalo de nuevo.");
+          return false;
+        }
+        setFlowError(null);
+        return true;
+      } catch {
+        /* Fallo de red: se permite continuar, pero la descarga no sumará. */
+        setSession(null);
+        setFlowState("unverified");
+        clearStoredSession(props.slug);
+        return true;
+      }
+    },
+    [session, props.slug]
+  );
+
+  /* ------------------------------------------------------------
+     Paso final: pide el enlace de clic (token de un solo uso).
+     El punto del ranking lo concede el servidor al redirigir.
+     ------------------------------------------------------------ */
+  useEffect(() => {
+    if (flowState !== "verified") return;
+    if (step !== TOTAL_STEPS) return;
+    if (goUrl || !session) return;
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/download", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "finalize",
+            sessionId: session.sessionId,
+            token: session.token,
+            link: linkParam === "2" ? "2" : "1",
+          }),
+        });
+        if (!res.ok) throw new Error("finalize-failed");
+        const data = await res.json();
+        if (cancelled) return;
+        if (data?.goUrl) {
+          setFlowError(null);
+          setGoUrl(data.goUrl);
+        }
+      } catch {
+        if (cancelled) return;
+        setFlowError("No se pudo verificar la descarga. Inténtalo de nuevo.");
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [flowState, step, goUrl, session, linkParam, finalizeNonce]);
+
+  const retryFinalize = useCallback(() => {
+    setFlowError(null);
+    setFinalizeNonce((n) => n + 1);
+  }, []);
+
+  /* Contador local + referredos (el ranking global lo lleva el servidor). */
+  const handleDownload = () => {
+    trackReferralEvent("download", props.slug);
+    const account = loadAccount();
+    if (account) {
+      const next = incrementDownloads(account);
+      recordLocalDownload(next.username, next.profilePhoto);
+    }
+    try {
+      const key = `downloads-${selectedUrl}`;
+      if (typeof window !== "undefined") {
+        const count = parseInt(localStorage.getItem(key) || "0");
+        localStorage.setItem(key, (count + 1).toString());
+      }
+    } catch {}
+  };
+
   const stepDescriptions: Record<number, string> = {
     1: "Verificando información de la aplicación...",
     2: "Comprobando la integridad del archivo...",
@@ -398,7 +690,11 @@ export default function DownloadFlow(props: Props) {
     5: "Finalizando la verificación...",
   };
 
-  // Cuando el skip está activo, saltamos todos los pasos y mostramos la descarga directa.
+  /* El enlace final apunta al verificador del servidor (si está disponible). */
+  const downloadHref =
+    flowState === "unverified" ? selectedUrl : goUrl || (skipActive ? selectedUrl : null);
+
+  /* Cuando el skip está activo, saltamos todos los pasos y mostramos la descarga directa. */
   if (skipActive && selectedUrl) {
     return (
       <div style={{ minHeight: "100vh", backgroundColor: C.bg, color: C.text, fontFamily: "Inter, system-ui, sans-serif" }}>
@@ -421,18 +717,10 @@ export default function DownloadFlow(props: Props) {
             </div>
 
             <a
-              href={selectedUrl}
+              href={downloadHref || selectedUrl}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => {
-                try {
-                  const key = `downloads-${selectedUrl}`;
-                  if (typeof window !== "undefined") {
-                    const count = parseInt(localStorage.getItem(key) || "0");
-                    localStorage.setItem(key, (count + 1).toString());
-                  }
-                } catch {}
-              }}
+              onClick={handleDownload}
               className="bounce-click"
               style={{
                 display: "block",
@@ -456,7 +744,7 @@ export default function DownloadFlow(props: Props) {
             </a>
           </div>
 
-          <div style={{ textAlign: "center", marginTop: "20px" }}>
+          <div style={{ textAlign: "center", marginTop: 20 }}>
             <Link href={`/apps/${props.slug}`} style={{ fontSize: "13px", color: "#64748b", textDecoration: "none", fontWeight: 600 }}>
               ← Volver a la tienda
             </Link>
@@ -470,13 +758,25 @@ export default function DownloadFlow(props: Props) {
     <>
       {skipActive && <SkipBanner />}
       <PageShell step={step} appName={props.appName} slug={props.slug}>
-        {step < TOTAL_STEPS ? (
+        {flowState === "loading" ? (
+          <div style={{ padding: "24px", textAlign: "center" }}>
+            <div style={{ backgroundColor: C.card, borderRadius: "16px", border: `1px solid ${C.border}`, padding: "24px" }}>
+              <p style={{ fontSize: "14px", color: C.text, fontWeight: 700, margin: 0 }}>⏳ Verificando acceso...</p>
+              <p style={{ fontSize: "12px", color: C.muted, margin: "8px 0 0 0" }}>
+                Preparando la descarga segura
+              </p>
+            </div>
+          </div>
+        ) : step < TOTAL_STEPS ? (
           <MonetagGate
             step={step}
             title={`Paso ${step}`}
             description={stepDescriptions[step]}
             slug={props.slug}
             linkParam={linkParam}
+            isFinal={false}
+            onAdvance={advance}
+            error={flowError}
           />
         ) : !selectedUrl ? (
           <div style={{ padding: "16px", textAlign: "center" }}>
@@ -498,8 +798,13 @@ export default function DownloadFlow(props: Props) {
               title={`Paso ${TOTAL_STEPS}`}
               description={stepDescriptions[TOTAL_STEPS]}
               slug={props.slug}
-              downloadUrl={selectedUrl}
+              downloadUrl={downloadHref}
+              downloadPending={flowState === "verified" && !goUrl}
+              isFinal
               linkParam={linkParam}
+              onDownload={handleDownload}
+              onRetry={retryFinalize}
+              error={flowError}
             />
           </>
         )}

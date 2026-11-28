@@ -3,19 +3,22 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { loadAccount } from "@/lib/accounts";
-import { getRanking } from "@/lib/ranking";
+import { getRanking, getVerifiedDownloads } from "@/lib/ranking";
 
 export default function RankingPage() {
   const [acc, setAcc] = useState<ReturnType<typeof loadAccount> | null>(
     () => loadAccount() || null
   );
   const [ranking, setRanking] = useState<Array<{ username: string; profilePhoto?: string; downloads: number; updatedAt: string }>>([]);
+  const [verified, setVerified] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const load = async () => {
       setLoading(true);
       setRanking(await getRanking());
+      const account = loadAccount();
+      setVerified(account ? await getVerifiedDownloads(account.username) : null);
       setLoading(false);
     };
     load();
@@ -52,8 +55,13 @@ export default function RankingPage() {
       </Link>
 
       <h2 style={{ margin: "0 0 8px", fontSize: 20, fontWeight: 800 }}>🏆 Top descargas</h2>
-      <p style={{ margin: "0 0 18px", fontSize: 13, color: "#9ca3af" }}>
+      <p style={{ margin: "0 0 8px", fontSize: 13, color: "#9ca3af" }}>
         Ranking global de quién más apps ha descargado.
+      </p>
+      <p style={{ margin: "0 0 18px", fontSize: 12, color: "#6b7280" }}>
+        ℹ️ Sólo cuentan las descargas <strong>verificadas</strong>: hay que
+        completar los 5 pasos y pulsar el enlace oficial de descarga. Cada
+        app suma una sola vez cada hora.
       </p>
 
       {!acc ? (
@@ -124,7 +132,10 @@ export default function RankingPage() {
             <div>
               <p style={{ margin: 0, fontWeight: 700, fontSize: 16 }}>{acc.username}</p>
               <p style={{ margin: "2px 0 0", fontSize: 12, color: "#9ca3af" }}>
-                #{myPos} del ranking • {acc.downloads || 0} descarga{acc.downloads !== 1 ? "s" : ""}
+                {myPos && myPos > 0 ? `#${myPos} del ranking` : "Fuera del top 50"} •{" "}
+                {verified !== null
+                  ? `${verified} descarga${verified !== 1 ? "s" : ""} verificada${verified !== 1 ? "s" : ""}`
+                  : "cargando..."}
               </p>
             </div>
           </div>

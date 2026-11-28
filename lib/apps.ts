@@ -6430,6 +6430,28 @@ export const recentOrder: string[] = [
   "lockmypix-premium",
 ];
 
+/* ============================================================
+   Enlace real de descarga de una app.
+   Se usa en /dl/[slug] y en /api/download/go (servidor), para que
+   el clic final siempre apunte al enlace oficial (alpharede, etc.)
+   y nunca a una URL arbitraria.
+   ============================================================ */
+export function resolveDownloadTarget(slug: string, linkParam?: string | null): string | null {
+  const app = apps.find((a) => a.slug === slug);
+  if (!app) return null;
+
+  const link1IsDirect = app.link1IsDirectLink !== false;
+  const downloadUrl = link1IsDirect && app.directLink ? app.directLink.url : app.link;
+  const altDownloadUrl = app.directLink
+    ? link1IsDirect
+      ? app.link
+      : app.directLink.url
+    : undefined;
+
+  if (linkParam === "2" && altDownloadUrl) return altDownloadUrl;
+  return downloadUrl || null;
+}
+
 /* Slice seguro del índice de apps nuevas para la portada */
 export function recentApps(count: number): App[] {
   return recentOrder
