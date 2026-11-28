@@ -171,8 +171,10 @@ export default function AdBlockBlocker() {
   const countdownRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    const alreadyPassed = sessionStorage.getItem("adblockBlockerPassed");
-    if (alreadyPassed === "yes") return;
+    if (typeof sessionStorage !== "undefined") {
+      const alreadyPassed = sessionStorage.getItem("adblockBlockerPassed");
+      if (alreadyPassed === "yes") return;
+    }
 
     const initialTimer = setTimeout(async () => {
       const detected = await detectAdBlock();
@@ -222,7 +224,9 @@ export default function AdBlockBlocker() {
 
   const handleContinue = () => {
     if (!canContinue) return;
-    sessionStorage.setItem("adblockBlockerPassed", "yes");
+    if (typeof sessionStorage !== "undefined") {
+      sessionStorage.setItem("adblockBlockerPassed", "yes");
+    }
     setShowBlocker(false);
   };
 

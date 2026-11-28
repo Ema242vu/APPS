@@ -222,9 +222,12 @@ function FloatingParticles() {
    ============================================ */
 export default function Home() {
   const router = useRouter();
-  const [hasEntered, setHasEntered] = useState(() =>
-    sessionStorage.getItem("enteredStore") === "yes"
-  );
+  const [hasEntered, setHasEntered] = useState(() => {
+    if (typeof sessionStorage !== "undefined") {
+      return sessionStorage.getItem("enteredStore") === "yes";
+    }
+    return false;
+  });
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState(0);
   const [viewMode, setViewMode] = useState<ViewMode>("inicio");
@@ -263,7 +266,9 @@ export default function Home() {
   const toggleTheme = (newTheme: string) => {
     setTheme(newTheme);
     document.documentElement.setAttribute("data-theme", newTheme);
-    localStorage.setItem("theme", newTheme);
+    if (typeof window !== "undefined") {
+      localStorage.setItem("theme", newTheme);
+    }
   };
 
   const toggleFavorite = (appName: string, e: React.MouseEvent) => {
@@ -273,7 +278,9 @@ export default function Home() {
       ? favorites.filter((f) => f !== appName)
       : [...favorites, appName];
     setFavorites(newFavs);
-    localStorage.setItem("favorites", JSON.stringify(newFavs));
+    if (typeof window !== "undefined") {
+      localStorage.setItem("favorites", JSON.stringify(newFavs));
+    }
   };
 
   const setRating = (appName: string, value: number, e: React.MouseEvent) => {
@@ -281,7 +288,9 @@ export default function Home() {
     e.stopPropagation();
     const newRatings = { ...ratings, [appName]: value };
     setRatings(newRatings);
-    localStorage.setItem("ratings", JSON.stringify(newRatings));
+    if (typeof window !== "undefined") {
+      localStorage.setItem("ratings", JSON.stringify(newRatings));
+    }
   };
 
   const handleAppClick = (e: React.MouseEvent, app: App) => {
@@ -1862,7 +1871,9 @@ export default function Home() {
             </p>
             <button
               onClick={() => {
-                sessionStorage.setItem("enteredStore", "yes");
+                if (typeof sessionStorage !== "undefined") {
+                  sessionStorage.setItem("enteredStore", "yes");
+                }
                 setHasEntered(true);
               }}
               className="bounce-click"

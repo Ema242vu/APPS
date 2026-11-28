@@ -9,8 +9,10 @@ import { useEffect } from "react";
  */
 export default function ThemeSync() {
   useEffect(() => {
-    const saved = localStorage.getItem("theme") || "dark";
-    document.documentElement.setAttribute("data-theme", saved);
+    if (typeof window !== "undefined") {
+      const saved = localStorage.getItem("theme") || "dark";
+      document.documentElement.setAttribute("data-theme", saved);
+    }
   }, []);
 
   return null;

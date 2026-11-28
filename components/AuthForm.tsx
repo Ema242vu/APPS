@@ -67,7 +67,9 @@ export default function AuthForm({ onReady }: { onReady?: () => void }): JSX.Ele
         </p>
         <button
           onClick={() => {
-            localStorage.removeItem("persons_account_v1");
+            if (typeof window !== "undefined") {
+              localStorage.removeItem("persons_account_v1");
+            }
             window.location.reload();
           }}
           className="bounce-click"

@@ -7,12 +7,14 @@ export default function AdBlockNotice() {
 
   useEffect(() => {
     // Si el usuario ya decidió continuar antes, no volver a mostrarlo por 7 días
-    const skipped = localStorage.getItem("adblockSkipped");
-    if (skipped) {
-      const skipTime = parseInt(skipped);
-      const now = Date.now();
-      const sevenDays = 7 * 24 * 60 * 60 * 1000;
-      if (now - skipTime < sevenDays) return;
+    if (typeof window !== "undefined") {
+      const skipped = localStorage.getItem("adblockSkipped");
+      if (skipped) {
+        const skipTime = parseInt(skipped);
+        const now = Date.now();
+        const sevenDays = 7 * 24 * 60 * 60 * 1000;
+        if (now - skipTime < sevenDays) return;
+      }
     }
 
     // Detectar bloqueador de anuncios
@@ -48,7 +50,9 @@ export default function AdBlockNotice() {
   }, []);
 
   const handleContinue = () => {
-    localStorage.setItem("adblockSkipped", Date.now().toString());
+    if (typeof window !== "undefined") {
+      localStorage.setItem("adblockSkipped", Date.now().toString());
+    }
     setShowNotice(false);
   };
 

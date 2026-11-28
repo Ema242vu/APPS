@@ -161,8 +161,10 @@ function MonetagGate({
     }
     try {
       const key = `downloads-${downloadUrl}`;
-      const count = parseInt(localStorage.getItem(key) || "0");
-      localStorage.setItem(key, (count + 1).toString());
+      if (typeof window !== "undefined") {
+        const count = parseInt(localStorage.getItem(key) || "0");
+        localStorage.setItem(key, (count + 1).toString());
+      }
     } catch {}
   };
 
@@ -425,8 +427,10 @@ export default function DownloadFlow(props: Props) {
               onClick={() => {
                 try {
                   const key = `downloads-${selectedUrl}`;
-                  const count = parseInt(localStorage.getItem(key) || "0");
-                  localStorage.setItem(key, (count + 1).toString());
+                  if (typeof window !== "undefined") {
+                    const count = parseInt(localStorage.getItem(key) || "0");
+                    localStorage.setItem(key, (count + 1).toString());
+                  }
                 } catch {}
               }}
               className="bounce-click"

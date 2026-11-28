@@ -96,10 +96,13 @@ export default function Exclusivas() {
   const [timeLeft, setTimeLeft] = useState("");
 
   useEffect(() => {
-    const savedTheme = localStorage.getItem("theme") || "dark";
-    document.documentElement.setAttribute("data-theme", savedTheme);
+    if (typeof window !== "undefined") {
+      const savedTheme = localStorage.getItem("theme") || "dark";
+      document.documentElement.setAttribute("data-theme", savedTheme);
+    }
 
     const interval = setInterval(() => {
+      if (typeof window === "undefined") return;
       const data = localStorage.getItem("exclusiveUnlock");
       if (data) {
         const { timestamp } = JSON.parse(data);
@@ -126,10 +129,12 @@ export default function Exclusivas() {
     setAdsWatched(newCount);
 
     if (newCount >= ADS_TO_WATCH) {
-      localStorage.setItem(
-        "exclusiveUnlock",
-        JSON.stringify({ timestamp: Date.now(), ads: newCount })
-      );
+      if (typeof window !== "undefined") {
+        localStorage.setItem(
+          "exclusiveUnlock",
+          JSON.stringify({ timestamp: Date.now(), ads: newCount })
+        );
+      }
       setUnlocked(true);
     }
   };

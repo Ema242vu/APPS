@@ -9,8 +9,9 @@ export default function Comments({ appName }: { appName: string }) {
   const [text, setText] = useState("");
 
   const savedComments = useMemo<Comment[]>(() => {
+    if (typeof window === "undefined") return [];
     const saved = localStorage.getItem(`comments-${appName}`);
-    return saved ? (JSON.parse(saved) as Comment[]) : [];
+    return saved ? JSON.parse(saved) as Comment[] : [];
   }, [appName]);
 
   const [comments, setComments] = useState<Comment[]>(savedComments);
@@ -20,7 +21,9 @@ export default function Comments({ appName }: { appName: string }) {
     const newComment: Comment = { name: name.trim(), text: text.trim(), date: new Date().toLocaleDateString("es-CO") };
     const updated = [newComment, ...comments];
     setComments(updated);
-    localStorage.setItem(`comments-${appName}`, JSON.stringify(updated));
+    if (typeof window !== "undefined") {
+      localStorage.setItem(`comments-${appName}`, JSON.stringify(updated));
+    }
     setName("");
     setText("");
   };
