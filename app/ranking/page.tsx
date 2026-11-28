@@ -53,7 +53,7 @@ export default function RankingPage() {
 
       <h2 style={{ margin: "0 0 8px", fontSize: 20, fontWeight: 800 }}>🏆 Top descargas</h2>
       <p style={{ margin: "0 0 18px", fontSize: 13, color: "#9ca3af" }}>
-        Ranking de quien más apps ha descargado (se guarda en este dispositivo).
+        Ranking global de quién más apps ha descargado.
       </p>
 
       {!acc ? (

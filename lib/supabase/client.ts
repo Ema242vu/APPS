@@ -1,8 +1,2 @@
-import { createBrowserClient } from '@supabase/ssr'
-
-export function createClient() {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
-
-  return createBrowserClient(supabaseUrl!, supabaseKey!)
-}
+// Archivo vacío - las funciones Supabase se importan directamente de @supabase/ssr
+// cuando se necesitan en los componentes
