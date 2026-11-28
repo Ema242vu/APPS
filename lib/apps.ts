@@ -2259,16 +2259,16 @@ export const apps: {
     name: "Human Fall Flat",
     description: "Puzzles de física con muñecos torpes y risas garantizadas.",
     longDescription: "Human Fall Flat es un juego de puzzles basado en física donde controlas a un muñeco flácido.",
-    link: "https://dl.apkvision.org/human-fall-flat/Human-Fall-Flat-v2.6-full-apkvision.apk",
+    link: "https://alpharede.com/ax6Qlsm5Sia",
     altLinks: [],
     iconUrl: "https://play-lh.googleusercontent.com/nQD0aVi_iWnJS0Da_JHlG7BOVjW00JHkzAxI8Wvmyxun7OZv6vRbV4BKO4SdPloNN1QMJ_X6CL3RDK1MDWe8dg=s512-rw",
     emoji: "🤸",
     category: "Juegos",
     isTop: false,
     isNew: true,
-    version: "2.6",
+    version: "2.7",
     size: "500 MB",
-    updated: "Oct 2026",
+    updated: "Nov 2026",
     glow: "rgba(34, 197, 94, 0.4)",
     border: "rgba(34, 197, 94, 0.6)",
     text: "#86efac",
@@ -6262,6 +6262,7 @@ export type App = (typeof apps)[number];
 
 /* Orden manual de 'Últimas actualizaciones': lo más nuevo arriba. */
 export const recentOrder: string[] = [
+  "human-fall-flat",
   "nova-launcher-prime",
   "hotstar-ads-free-mod",
   "photoshop-express",
