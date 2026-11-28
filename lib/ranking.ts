@@ -1,4 +1,4 @@
-import { createBrowserClient } from "@supabase/ssr";
+import { supabase } from "./supabase/client";
 
 export type RankingEntry = {
   username: string;
@@ -7,62 +7,13 @@ export type RankingEntry = {
   updatedAt: string;
 };
 
-function createClient() {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  return createBrowserClient(supabaseUrl!, supabaseKey!);
-}
+const STORAGE_KEY = "persons_download_ranking_v1";
 
-const supabase = createBrowserClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
-);
-
-/**
- * Devuelve el ranking ordenado de más a menos descargas.
- * Trae los datos desde Supabase (ranking global), no solo del dispositivo.
- */
-export async function getRanking(): Promise<RankingEntry[]> {
-  const { data, error } = await supabase
-    .from("accounts")
-    .select("username, profilePhoto, downloads, updatedAt")
-    .order("downloads", { ascending: false });
-
-  if (error) {
-    console.error("Error fetching ranking from Supabase:", error);
-    return [];
-  }
-
-  return (data as RankingEntry[]) || [];
-}
-
-/**
- * Registra una descarga para el usuario dado.
- * Suma 1 a downloads en Supabase (ranking global)
- * y también actualiza localStorage como cache para la página actual.
- */
 export async function recordDownload(username: string, profilePhoto?: string): Promise<void> {
-  // 1. Actualizar Supabase (ranking global) - sumar 1 a downloads
-  const { error: supaError } = await supabase
-    .from("accounts")
-    .update({
-      downloads: { increment: 1 },
-      updatedAt: new Date().toISOString(),
-    })
-    .eq("username", username);
-
-  if (supaError) {
-    console.error("Error recording download to Supabase:", supaError);
-  }
-
-  // 2. También actualizar localStorage como cache para la página actual
   if (typeof window !== "undefined") {
     try {
-      const raw = localStorage.getItem("persons_download_ranking_v1");
-      const map: Record<string, RankingEntry> = raw
-        ? JSON.parse(raw)
-        : {};
-
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const map: Record<string, RankingEntry> = raw ? JSON.parse(raw) : {};
       const now = new Date().toISOString();
       const prev = map[username];
       map[username] = {
@@ -71,32 +22,56 @@ export async function recordDownload(username: string, profilePhoto?: string): P
         downloads: (prev?.downloads || 0) + 1,
         updatedAt: now,
       };
-
-      localStorage.setItem(
-        "persons_download_ranking_v1",
-        JSON.stringify(map)
-      );
-    } catch {
-      // Ignorar errores de localStorage en SSR
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
+    } catch {}
+  }
+  try {
+    const { data: existing } = await supabase
+      .from("accounts")
+      .select("downloads")
+      .eq("username", username)
+      .maybeSingle();
+    if (existing) {
+      await supabase
+        .from("accounts")
+        .update({ downloads: existing.downloads + 1, profile_photo: profilePhoto ?? null })
+        .eq("username", username);
+    } else {
+      await supabase
+        .from("accounts")
+        .insert({ username, profile_photo: profilePhoto ?? null, downloads: 1 });
     }
+  } catch {}
+}
+
+export async function getRanking(): Promise<RankingEntry[]> {
+  try {
+    const { data, error } = await supabase
+      .from("accounts")
+      .select("username, profile_photo, downloads, updated_at")
+      .order("downloads", { ascending: false })
+      .limit(50);
+    if (!error && data) {
+      return data.map((row: any) => ({
+        username: row.username,
+        profilePhoto: row.profile_photo ?? undefined,
+        downloads: row.downloads ?? 0,
+        updatedAt: row.updated_at ?? new Date().toISOString(),
+      }));
+    }
+  } catch {}
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return [];
+    const map: Record<string, RankingEntry> = JSON.parse(raw);
+    return Object.values(map).sort((a, b) => b.downloads - a.downloads);
+  } catch {
+    return [];
   }
 }
 
-/**
- * Resetea el ranking global en Supabase y localStorage.
- */
-export async function resetRanking(): Promise<void> {
-  // 1. Limpiar Supabase - poner descargas a 0 para todos
-  const { error: supaError } = await supabase
-    .from("accounts")
-    .update({ downloads: 0 });
-
-  if (supaError) {
-    console.error("Error resetting ranking in Supabase:", supaError);
-  }
-
-  // 2. Limpiar localStorage cache
-  if (typeof window !== "undefined") {
-    localStorage.removeItem("persons_download_ranking_v1");
-  }
+export function resetRanking(): void {
+  if (typeof window === "undefined") return;
+  localStorage.removeItem(STORAGE_KEY);
 }
