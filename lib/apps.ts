@@ -6269,6 +6269,29 @@ export const apps: {
   rating: 4.5,
   downloads: 0,
   hasPremiumSection: false,
+},
+{
+  slug: "wobbly-life",
+  name: "Wobbly Life",
+  description: "Juego de mundo abierto con física divertida y caos garantizado.",
+  longDescription:
+    "Wobbly Life es un juego de mundo abierto para Android basado en física, donde controlas a un personaje elástico y puedes explorar, trabajar, conducir y causar destrozos con tus amigos en modo multijugador. Esta versión es solo el juego, sin modificaciones adicionales. Disfruta de misiones, minijuegos y mucha risa en un entorno completamente interactivo.",
+  link: "https://alpharede.com/eAPRvzdkjao",
+  altLinks: [],
+  iconUrl: "https://i.postimg.cc/Cx6GMYcz/c5c61961e3da2e1e3410085d3dc0c020.jpg",
+  emoji: "🤸",
+  category: "Juegos",
+  isTop: false,
+  isNew: true,
+  version: "1.2.0.20",
+  size: "Por confirmar",
+  updated: "Nov 2026",
+  glow: "rgba(34, 197, 94, 0.4)",
+  border: "rgba(34, 197, 94, 0.6)",
+  text: "#86efac",
+  rating: 4.4,
+  downloads: 0,
+  hasPremiumSection: false,
 }
 ];
 
@@ -6278,13 +6301,14 @@ export const categorias = ["Todas", "Video", "Música", "Social", "Herramientas"
 export const hiddenCategories: string[] = ["ROMS", "Add-ons Minecraft"];
 
 /* Apps que no se anuncian como premium ni muestran la sección "Mod". */
-export const appsSinSeccionMod: string[] = ["minecraft", "minecraft-rust", "minecraft-dungeons", "loverse-plus18", "plantas-vs-zombies-fusion", "avatar-blood-legacy-plus18", "my-ntr-girlfriend-plus18", "lustful-sin-plus18", "gta-v"];
+export const appsSinSeccionMod: string[] = ["minecraft", "minecraft-rust", "minecraft-dungeons", "loverse-plus18", "plantas-vs-zombies-fusion", "avatar-blood-legacy-plus18", "my-ntr-girlfriend-plus18", "lustful-sin-plus18", "gta-v", "wobbly-life"];
 
 /* Tipo de una app (derivado del array) para tipar props y metadata */
 export type App = (typeof apps)[number];
 
 /* Orden manual de 'Últimas actualizaciones': lo más nuevo arriba. */
 export const recentOrder: string[] = [
+  "wobbly-life",
   "lustful-sin-plus18",
   "human-fall-flat",
   "nova-launcher-prime",
