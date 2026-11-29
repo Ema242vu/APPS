@@ -6246,6 +6246,29 @@ export const apps: {
     "Bypass de SSL Pinning, detección de root y VPN",
     "Capturas y grabación de pantalla sin restricciones",
   ],
+},
+{
+  slug: "lustful-sin-plus18",
+  name: "Lustful Sin (+18)",
+  description: "Juego 3D para adultos ambientado en un resort de animatrónicos.",
+  longDescription:
+    "Lustful Sin es un juego para adultos (+18) con gráficos 3D ambientado en un resort de animatrónicos. Recorre las instalaciones, interactúa con los personajes y completa los retos del juego a tu ritmo. Esta es la versión completa para Android, sin modificaciones adicionales: incluye únicamente el juego. ⚠️ Contenido explícito reservado exclusivamente para mayores de 18 años.",
+  link: "https://alpharede.com/t7QdHphv0K8",
+  altLinks: [],
+  iconUrl: "https://i.postimg.cc/Gp1pxyf6/1706591929-n0.jpg",
+  emoji: "🔞",
+  category: "+18",
+  isTop: false,
+  isNew: true,
+  version: "0.10.3",
+  size: "Por confirmar",
+  updated: "Nov 2026",
+  glow: "rgba(236, 72, 153, 0.4)",
+  border: "rgba(236, 72, 153, 0.6)",
+  text: "#f472b6",
+  rating: 4.5,
+  downloads: 0,
+  hasPremiumSection: false,
 }
 ];
 
@@ -6255,13 +6278,14 @@ export const categorias = ["Todas", "Video", "Música", "Social", "Herramientas"
 export const hiddenCategories: string[] = ["ROMS", "Add-ons Minecraft"];
 
 /* Apps que no se anuncian como premium ni muestran la sección "Mod". */
-export const appsSinSeccionMod: string[] = ["minecraft", "minecraft-rust", "minecraft-dungeons", "loverse-plus18", "plantas-vs-zombies-fusion", "avatar-blood-legacy-plus18", "my-ntr-girlfriend-plus18", "gta-v"];
+export const appsSinSeccionMod: string[] = ["minecraft", "minecraft-rust", "minecraft-dungeons", "loverse-plus18", "plantas-vs-zombies-fusion", "avatar-blood-legacy-plus18", "my-ntr-girlfriend-plus18", "lustful-sin-plus18", "gta-v"];
 
 /* Tipo de una app (derivado del array) para tipar props y metadata */
 export type App = (typeof apps)[number];
 
 /* Orden manual de 'Últimas actualizaciones': lo más nuevo arriba. */
 export const recentOrder: string[] = [
+  "lustful-sin-plus18",
   "human-fall-flat",
   "nova-launcher-prime",
   "hotstar-ads-free-mod",
