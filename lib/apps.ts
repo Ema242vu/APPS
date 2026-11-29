@@ -6292,6 +6292,33 @@ export const apps: {
   rating: 4.4,
   downloads: 0,
   hasPremiumSection: false,
+},
+{
+  slug: "raft-survival-ocean-nomad",
+  name: "Raft Survival: Ocean Nomad",
+  description: "Supervivencia en una balsa con monedas infinitas.",
+  longDescription:
+    "Raft Survival: Ocean Nomad es un juego de supervivencia para Android donde debes construir y mejorar tu balsa en medio del océano, recoger recursos, fabricar herramientas y defenderte de tiburones y otros peligros. Esta versión MOD incluye monedas infinitas para que compres y desbloquees todo lo que necesites sin límite. ⚠️ Contenido del juego con monedas ilimitadas.",
+  link: "https://alpharede.com/QOOyLSHYKif",
+  altLinks: [],
+  iconUrl: "https://i.postimg.cc/L8rVB2jK/dfc2bd9cf547fbaccd28fe72f004bda5.jpg",
+  emoji: "🚤",
+  category: "Juegos",
+  isTop: false,
+  isNew: true,
+  version: "2.11.0",
+  size: "Por confirmar",
+  updated: "Nov 2026",
+  glow: "rgba(34, 197, 94, 0.4)",
+  border: "rgba(34, 197, 94, 0.6)",
+  text: "#86efac",
+  rating: 4.6,
+  downloads: 0,
+  hasPremiumSection: false,
+  modFeatures: [
+    "Monedas infinitas",
+    "Compra y desbloqueo sin límites",
+  ],
 }
 ];
 
@@ -6308,6 +6335,7 @@ export type App = (typeof apps)[number];
 
 /* Orden manual de 'Últimas actualizaciones': lo más nuevo arriba. */
 export const recentOrder: string[] = [
+  "raft-survival-ocean-nomad",
   "wobbly-life",
   "lustful-sin-plus18",
   "human-fall-flat",
