@@ -6319,6 +6319,34 @@ export const apps: {
     "Monedas infinitas",
     "Compra y desbloqueo sin límites",
   ],
+},
+{
+  slug: "toca-world",
+  name: "Toca World",
+  description: "Mundo creativo para niños con todo desbloqueado.",
+  longDescription:
+    "Toca World es un juego creativo y educativo para niños donde pueden explorar, crear historias y jugar libremente en un mundo abierto sin reglas ni límites. Esta versión MOD incluye todo desbloqueado: todas las ubicaciones, personajes y objetos disponibles desde el inicio, sin compras internas. Ideal para dejar volar la imaginación de los más pequeños.",
+  link: "https://alpharede.com/uOGBI306wSG",
+  altLinks: [],
+  iconUrl: "https://i.postimg.cc/wTTxsjLs/7793bb969dfd6332a2bd7b34ee32219d.jpg",
+  emoji: "🏠",
+  category: "Juegos",
+  isTop: false,
+  isNew: true,
+  version: "1.143.1",
+  size: "Por confirmar",
+  updated: "Nov 2026",
+  glow: "rgba(34, 197, 94, 0.4)",
+  border: "rgba(34, 197, 94, 0.6)",
+  text: "#86efac",
+  rating: 4.5,
+  downloads: 0,
+  hasPremiumSection: false,
+  modFeatures: [
+    "Todo desbloqueado",
+    "Todas las ubicaciones y personajes",
+    "Sin compras internas",
+  ],
 }
 ];
 
@@ -6335,6 +6363,7 @@ export type App = (typeof apps)[number];
 
 /* Orden manual de 'Últimas actualizaciones': lo más nuevo arriba. */
 export const recentOrder: string[] = [
+  "toca-world",
   "raft-survival-ocean-nomad",
   "wobbly-life",
   "lustful-sin-plus18",
