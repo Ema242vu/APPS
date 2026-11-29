@@ -6347,6 +6347,33 @@ export const apps: {
     "Todas las ubicaciones y personajes",
     "Sin compras internas",
   ],
+},
+{
+  slug: "outlets-rush",
+  name: "Outlets Rush",
+  description: "Carrera de outlet con monedas infinitas.",
+  longDescription:
+    "Outlets Rush es un juego de carreras para Android en el que compites en circuitos de outlets por todo el mundo, esquivando tráfico, recogiendo monedas y subiendo en el podio. Esta versión MOD incluye monedas infinitas para que compres todas las mejoras y vehículos sin worrying por el presupuesto. ⚠️ Contenido del juego con monedas ilimitadas.",
+  link: "https://alpharede.com/ZyVUSwHJNMU",
+  altLinks: [],
+  iconUrl: "https://i.postimg.cc/7Z6TkyV6/62822b573e806c04d60096563cb453a7.jpg",
+  emoji: "🏎️",
+  category: "Juegos",
+  isTop: false,
+  isNew: true,
+  version: "3.10.0",
+  size: "Por confirmar",
+  updated: "Nov 2026",
+  glow: "rgba(34, 197, 94, 0.4)",
+  border: "rgba(34, 197, 94, 0.6)",
+  text: "#86efac",
+  rating: 4.4,
+  downloads: 0,
+  hasPremiumSection: false,
+  modFeatures: [
+    "Monedas infinitas",
+    "Compra y mejora de vehículos sin límites",
+  ],
 }
 ];
 
@@ -6363,6 +6390,7 @@ export type App = (typeof apps)[number];
 
 /* Orden manual de 'Últimas actualizaciones': lo más nuevo arriba. */
 export const recentOrder: string[] = [
+  "outlets-rush",
   "toca-world",
   "raft-survival-ocean-nomad",
   "wobbly-life",
