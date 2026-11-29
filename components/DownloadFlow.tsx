@@ -686,8 +686,7 @@ export default function DownloadFlow(props: Props) {
     1: "Verificando información de la aplicación...",
     2: "Comprobando la integridad del archivo...",
     3: "Preparando tu archivo de descarga...",
-    4: "Optimizando el enlace de descarga...",
-    5: "Finalizando la verificación...",
+    4: "Finalizando la verificación...",
   };
 
   /* El enlace final apunta al verificador del servidor (si está disponible). */

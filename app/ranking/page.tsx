@@ -60,7 +60,7 @@ export default function RankingPage() {
       </p>
       <p style={{ margin: "0 0 18px", fontSize: 12, color: "#6b7280" }}>
         ℹ️ Sólo cuentan las descargas <strong>verificadas</strong>: hay que
-        completar los 5 pasos y pulsar el enlace oficial de descarga. Cada
+        completar los 4 pasos y pulsar el enlace oficial de descarga. Cada
         app suma una sola vez cada hora.
       </p>
 

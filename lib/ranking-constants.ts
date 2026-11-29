@@ -6,7 +6,7 @@
    ============================================================ */
 
 /** Número de pasos de verificación antes de habilitar la descarga. */
-export const RANKING_TOTAL_STEPS = 5;
+export const RANKING_TOTAL_STEPS = 4;
 
 /** Límites anti-abuso del ranking (se aplican en el servidor). */
 export const RANKING_LIMITS = {
