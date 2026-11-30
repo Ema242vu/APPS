@@ -25,18 +25,24 @@ CREATE TABLE IF NOT EXISTS roulette_tickets (
 
 -- Premios entregados (Robux, diamantes y regalos garantizados).
 CREATE TABLE IF NOT EXISTS roulette_prizes (
-  id         TEXT PRIMARY KEY,
-  username   TEXT NOT NULL,
-  code       TEXT NOT NULL,
-  label      TEXT NOT NULL,
-  kind       TEXT NOT NULL,
-  amount     INTEGER NOT NULL DEFAULT 0,
-  spins      INTEGER NOT NULL DEFAULT 0,
-  created_at INTEGER NOT NULL
+  id           TEXT PRIMARY KEY,
+  username     TEXT NOT NULL,
+  code         TEXT NOT NULL,
+  label        TEXT NOT NULL,
+  kind         TEXT NOT NULL,
+  amount       INTEGER NOT NULL DEFAULT 0,
+  spins        INTEGER NOT NULL DEFAULT 0,
+  created_at   INTEGER NOT NULL,
+  delivered    INTEGER NOT NULL DEFAULT 0,
+  delivered_at INTEGER
 );
 
 CREATE INDEX IF NOT EXISTS idx_roulette_prizes_user
   ON roulette_prizes (username, created_at);
+
+-- Si la tabla ya existía sin las columnas de entrega, se añaden:
+-- ALTER TABLE roulette_prizes ADD COLUMN delivered INTEGER NOT NULL DEFAULT 0;
+-- ALTER TABLE roulette_prizes ADD COLUMN delivered_at INTEGER;
 
 -- ------------------------------------------------------------
 -- Reiniciar los giros de una cuenta (opcional):

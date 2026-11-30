@@ -15,7 +15,9 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  if (!pathname.startsWith("/admin/referidos")) {
+  const protectedPaths = ["/admin/referidos", "/admin/ruleta"];
+
+  if (!protectedPaths.some((path) => pathname.startsWith(path))) {
     return NextResponse.next();
   }
 

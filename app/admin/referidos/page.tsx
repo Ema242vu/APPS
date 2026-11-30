@@ -147,6 +147,19 @@ export default function AdminReferidosPage() {
             <button onClick={fetchStats} style={{ cursor: "pointer" }}>
               Actualizar
             </button>
+            <a
+              href="/admin/ruleta"
+              style={{
+                padding: "6px 12px",
+                borderRadius: 8,
+                border: "1px solid var(--border-color)",
+                color: "var(--text-primary)",
+                textDecoration: "none",
+                fontSize: 14,
+              }}
+            >
+              🎡 Ruleta
+            </a>
             <button onClick={logout} style={{ cursor: "pointer" }}>
               Salir
             </button>

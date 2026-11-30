@@ -14,6 +14,7 @@
    ============================================================ */
 
 const FALLBACK_ALPHA_LINK = "https://alpharede.com/545PJix1p3B";
+const FALLBACK_ROULETTE_ALPHA_LINK = "https://alpharede.com/KEBwaMt0Ys5";
 const FALLBACK_ALPHA_DOMAIN = "alpharede.com";
 
 /** Link de alpha al que se manda al usuario para ver los anuncios. */
@@ -30,7 +31,7 @@ export function getAlphaLink(): string {
 export function getRouletteAlphaLink(): string {
   const env = process.env as Record<string, string | undefined>;
   const link = (env.ROULETTE_ALPHA_LINK || "").trim();
-  return link || getAlphaLink();
+  return link || FALLBACK_ROULETTE_ALPHA_LINK;
 }
 
 /** Dominio de alpha: se usa para validar el Referer de entrada. */

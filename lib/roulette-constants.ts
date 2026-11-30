@@ -19,29 +19,39 @@ export type RouletteSegment = {
 /**
  * 20 sectores. Los premios grandes (80 robux y 100 diamantes) tienen
  * sólo 1 sector cada uno → 5% de probabilidad cada uno.
+ *
+ * IMPORTANTE: el mínimo para canjear es 80 Robux o 100 Diamantes,
+ * por eso no hay premios más pequeños: si no se pueden cambiar, no
+ * tienen sentido.
  */
 export const ROULETTE_SEGMENTS: RouletteSegment[] = [
   { label: "Nada", kind: "nada", amount: 0, color: "#334155" },
-  { label: "5 Diamantes", kind: "diamantes", amount: 5, color: "#22d3ee" },
-  { label: "Nada", kind: "nada", amount: 0, color: "#334155" },
-  { label: "10 Robux", kind: "robux", amount: 10, color: "#ef4444" },
-  { label: "Nada", kind: "nada", amount: 0, color: "#334155" },
-  { label: "25 Diamantes", kind: "diamantes", amount: 25, color: "#06b6d4" },
-  { label: "Nada", kind: "nada", amount: 0, color: "#334155" },
-  { label: "50 Robux", kind: "robux", amount: 50, color: "#f97316" },
-  { label: "Nada", kind: "nada", amount: 0, color: "#334155" },
-  { label: "100 Diamantes", kind: "diamantes", amount: 100, color: "#0ea5e9" },
-  { label: "Nada", kind: "nada", amount: 0, color: "#334155" },
-  { label: "10 Robux", kind: "robux", amount: 10, color: "#dc2626" },
-  { label: "Nada", kind: "nada", amount: 0, color: "#334155" },
-  { label: "5 Diamantes", kind: "diamantes", amount: 5, color: "#67e8f9" },
-  { label: "Nada", kind: "nada", amount: 0, color: "#334155" },
-  { label: "25 Diamantes", kind: "diamantes", amount: 25, color: "#0891b2" },
   { label: "Nada", kind: "nada", amount: 0, color: "#334155" },
   { label: "80 Robux", kind: "robux", amount: 80, color: "#f59e0b" },
+  { label: "Nada", kind: "nada", amount: 0, color: "#1e293b" },
+  { label: "Nada", kind: "nada", amount: 0, color: "#334155" },
   { label: "Nada", kind: "nada", amount: 0, color: "#334155" },
   { label: "Nada", kind: "nada", amount: 0, color: "#1e293b" },
+  { label: "Nada", kind: "nada", amount: 0, color: "#334155" },
+  { label: "Nada", kind: "nada", amount: 0, color: "#334155" },
+  { label: "Nada", kind: "nada", amount: 0, color: "#1e293b" },
+  { label: "Nada", kind: "nada", amount: 0, color: "#334155" },
+  { label: "Nada", kind: "nada", amount: 0, color: "#334155" },
+  { label: "Nada", kind: "nada", amount: 0, color: "#1e293b" },
+  { label: "100 Diamantes", kind: "diamantes", amount: 100, color: "#0ea5e9" },
+  { label: "Nada", kind: "nada", amount: 0, color: "#334155" },
+  { label: "Nada", kind: "nada", amount: 0, color: "#1e293b" },
+  { label: "Nada", kind: "nada", amount: 0, color: "#334155" },
+  { label: "Nada", kind: "nada", amount: 0, color: "#334155" },
+  { label: "Nada", kind: "nada", amount: 0, color: "#1e293b" },
+  { label: "Nada", kind: "nada", amount: 0, color: "#334155" },
 ];
+
+/** Mínimos para poder canjear un premio. */
+export const ROULETTE_MIN = {
+  robux: 80,
+  diamantes: 100,
+} as const;
 
 /** Cada cuántos giros se garantiza un regalo. */
 export const ROULETTE_GIFT_EVERY = 250;

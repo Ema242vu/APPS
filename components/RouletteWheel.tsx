@@ -6,6 +6,7 @@ import { loadAccount } from "@/lib/accounts";
 import {
   ROULETTE_GIFT,
   ROULETTE_GIFT_EVERY,
+  ROULETTE_MIN,
   ROULETTE_ODDS,
   ROULETTE_SEGMENTS,
 } from "@/lib/roulette-constants";
@@ -322,6 +323,21 @@ export default function RouletteWheel({ alphaLink }: Props) {
             1 código de alpha = 1 giro. Los premios grandes son raros:{" "}
             {ROULETTE_ODDS.robux80}% 80 Robux y {ROULETTE_ODDS.diamantes100}% 100
             diamantes.
+          </p>
+          <p
+            style={{
+              fontSize: 12,
+              color: "#92400e",
+              background: "#fffbeb",
+              border: "1px solid #fde68a",
+              borderRadius: 12,
+              padding: "8px 12px",
+              margin: "10px 0 0 0",
+              display: "inline-block",
+            }}
+          >
+            💡 Para canjear: mínimo <b>{ROULETTE_MIN.robux} Robux</b> o{" "}
+            <b>{ROULETTE_MIN.diamantes} Diamantes</b>
           </p>
         </div>
 
@@ -654,9 +670,14 @@ export default function RouletteWheel({ alphaLink }: Props) {
               border: `1px solid ${C.border}`,
             }}
           >
-            <h3 style={{ margin: "0 0 10px 0", fontSize: 14, fontWeight: 700 }}>
+            <h3 style={{ margin: "0 0 4px 0", fontSize: 14, fontWeight: 700 }}>
               🏆 Tus premios
             </h3>
+            <p style={{ margin: "0 0 10px 0", fontSize: 11, color: C.muted }}>
+              Para canjearlos hacen falta {ROULETTE_MIN.robux} Robux o{" "}
+              {ROULETTE_MIN.diamantes} Diamantes como mínimo. Envía el código al
+              admin y te lo entregamos.
+            </p>
             {prizes.map((p) => (
               <div
                 key={p.code}

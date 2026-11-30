@@ -62,8 +62,9 @@ oficial), con un cooldown de 1 punto por app cada hora.
 
 ## Ruleta de premios
 
-La subpágina `/ruleta` gira una ruleta con premios: **80 Robux**, **100
-diamantes** y más (5/10/25/50). El premio lo decide el servidor.
+La subpágina `/ruleta` gira una ruleta con premios: **80 Robux** y **100
+diamantes** (los mínimos para poder canjear son 80 Robux o 100 Diamantes).
+El premio lo decide el servidor.
 
 - **1 código de alpha = 1 giro** (el código se consigue tras ver los anuncios).
 - Cada **250 giros** de la misma cuenta se entrega un **regalo garantizado**
@@ -73,13 +74,23 @@ diamantes** y más (5/10/25/50). El premio lo decide el servidor.
 - Cada premio se entrega como código (`PREMIO-RBX80-XXXXXX`, `PREMIO-DIA100-...`)
   que el usuario copia y el administrador entrega.
 
+**Panel de administración**: `/admin/ruleta` (misma sesión que el panel de
+referidos, `/admin/login`). Ahí puedes:
+
+- **Verificar un código** de premio (si es real, de quién es, qué premio es y
+  si ya se entregó).
+- Ver el **listado completo** de premios con buscador por código o usuario.
+- Marcar cada premio como **entregado** o devolverlo a pendiente.
+- Ver estadísticas: giros totales, cuentas, robux/diamantes entregados,
+  regalos, pendientes y entregados.
+
 **Configuración**:
 
 ```
-ROULETTE_ALPHA_LINK=https://alpharede.com/XXXXXXXX   # link de alpha de la ruleta
+ROULETTE_ALPHA_LINK=https://alpharede.com/KEBwaMt0Ys5   # link de alpha de la ruleta
 ```
 
-Si no se define `ROULETTE_ALPHA_LINK`, se usa `ALPHA_LINK`.
+Si no se define `ROULETTE_ALPHA_LINK`, se usa el valor por defecto.
 
 La ruleta usa el mismo sistema de pases que `/codigos`: el botón "🎬 Ver
 anuncios y conseguir un código" (`/api/roulette/go`) guarda un pase de un

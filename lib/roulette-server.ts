@@ -45,6 +45,8 @@ export type RoulettePrize = {
   amount: number;
   spins: number;
   createdAt: number;
+  delivered?: boolean;
+  deliveredAt?: number | null;
 };
 
 export type SpinResult = {
@@ -101,7 +103,9 @@ async function ensureSchema(db: Db): Promise<void> {
              kind TEXT NOT NULL,
              amount INTEGER NOT NULL DEFAULT 0,
              spins INTEGER NOT NULL DEFAULT 0,
-             created_at INTEGER NOT NULL
+             created_at INTEGER NOT NULL,
+             delivered INTEGER NOT NULL DEFAULT 0,
+             delivered_at INTEGER
            )`
         )
         .run();
@@ -111,12 +115,40 @@ async function ensureSchema(db: Db): Promise<void> {
              ON roulette_prizes (username, created_at)`
         )
         .run();
+
+      /* Si la tabla ya existía sin las columnas nuevas, se añaden. */
+      await ensureColumns(db, "roulette_prizes", [
+        { name: "delivered", type: "INTEGER NOT NULL DEFAULT 0" },
+        { name: "delivered_at", type: "INTEGER" },
+      ]);
     })().catch((error) => {
       schemaPromise = null;
       throw error;
     });
   }
   return schemaPromise;
+}
+
+/** Añade columnas que falten en una tabla (idempotente). */
+async function ensureColumns(
+  db: Db,
+  table: string,
+  columns: { name: string; type: string }[]
+): Promise<void> {
+  const info = (await db
+    .prepare(`PRAGMA table_info(${table})`)
+    .all()) as { results?: { name?: string }[] };
+
+  const existing = new Set(
+    (info?.results ?? []).map((row) => String(row.name ?? "").toLowerCase())
+  );
+
+  for (const col of columns) {
+    if (existing.has(col.name.toLowerCase())) continue;
+    await db
+      .prepare(`ALTER TABLE ${table} ADD COLUMN ${col.name} ${col.type}`)
+      .run();
+  }
 }
 
 /** Crea las tablas de la ruleta si no existen (idempotente). */
@@ -241,7 +273,7 @@ export async function getPrizes(username: string): Promise<RoulettePrize[]> {
 
   const { results } = await db
     .prepare(
-      `SELECT code, label, kind, amount, spins, created_at
+      `SELECT code, label, kind, amount, spins, created_at, delivered
        FROM roulette_prizes WHERE username = ?
        ORDER BY created_at DESC LIMIT 25`
     )
@@ -255,6 +287,7 @@ export async function getPrizes(username: string): Promise<RoulettePrize[]> {
     amount?: number;
     spins?: number;
     created_at?: number;
+    delivered?: number;
   }>;
 
   return rows.map((row) => ({
@@ -264,6 +297,7 @@ export async function getPrizes(username: string): Promise<RoulettePrize[]> {
     amount: Number(row.amount ?? 0),
     spins: Number(row.spins ?? 0),
     createdAt: Number(row.created_at ?? 0),
+    delivered: Number(row.delivered ?? 0) === 1,
   }));
 }
 
@@ -399,4 +433,183 @@ export async function spinRoulette(input: {
   const nextGiftIn = ROULETTE_GIFT_EVERY - (spins % ROULETTE_GIFT_EVERY);
 
   return { index, prize, spins, nextGiftIn, gift };
+}
+
+/* ============================================================
+   Panel de administración
+   ============================================================ */
+
+export type AdminPrizeRow = {
+  code: string;
+  username: string;
+  label: string;
+  kind: string;
+  amount: number;
+  spins: number;
+  createdAt: number;
+  delivered: boolean;
+  deliveredAt: number | null;
+};
+
+export type AdminRouletteStats = {
+  girosTotales: number;
+  cuentas: number;
+  premiosTotales: number;
+  robux: number;
+  diamantes: number;
+  regalos: number;
+  pendientes: number;
+  entregados: number;
+};
+
+function mapPrizeRow(row: {
+  code?: string;
+  username?: string;
+  label?: string;
+  kind?: string;
+  amount?: number;
+  spins?: number;
+  created_at?: number;
+  delivered?: number;
+  delivered_at?: number | null;
+}): AdminPrizeRow {
+  return {
+    code: row.code ?? "",
+    username: row.username ?? "",
+    label: row.label ?? "",
+    kind: row.kind ?? "nada",
+    amount: Number(row.amount ?? 0),
+    spins: Number(row.spins ?? 0),
+    createdAt: Number(row.created_at ?? 0),
+    delivered: Number(row.delivered ?? 0) === 1,
+    deliveredAt: row.delivered_at ?? null,
+  };
+}
+
+/** Lista de premios para el panel (con búsqueda opcional). */
+export async function listAdminPrizes(options?: {
+  search?: string;
+  limit?: number;
+}): Promise<AdminPrizeRow[]> {
+  const db = await getDb();
+  await ensureSchema(db);
+
+  const limit = Math.min(Math.max(options?.limit ?? 200, 1), 500);
+  const search = (options?.search ?? "").trim().toUpperCase();
+
+  const { results } = await db
+    .prepare(
+      `SELECT code, username, label, kind, amount, spins, created_at, delivered, delivered_at
+       FROM roulette_prizes
+       WHERE ? = '' OR code LIKE ? OR UPPER(username) LIKE ?
+       ORDER BY created_at DESC LIMIT ?`
+    )
+    .bind(search, `%${search}%`, `%${search}%`, limit)
+    .all();
+
+  return ((results ?? []) as Array<Record<string, unknown>>).map((row) =>
+    mapPrizeRow(row as Parameters<typeof mapPrizeRow>[0])
+  );
+}
+
+/** Comprueba si un código de premio es real y a quién pertenece. */
+export async function verifyPrizeCode(code: string): Promise<{
+  real: boolean;
+  prize?: AdminPrizeRow;
+  reason?: string;
+}> {
+  const normalized = normalizeCode(code);
+  if (!normalized) return { real: false, reason: "Código vacío." };
+
+  const db = await getDb();
+  await ensureSchema(db);
+
+  const row = (await db
+    .prepare(
+      `SELECT code, username, label, kind, amount, spins, created_at, delivered, delivered_at
+       FROM roulette_prizes WHERE code = ?`
+    )
+    .bind(normalized)
+    .first()) as Record<string, unknown> | null;
+
+  if (!row) return { real: false, reason: "Ese código no existe en la ruleta." };
+
+  return { real: true, prize: mapPrizeRow(row as Parameters<typeof mapPrizeRow>[0]) };
+}
+
+/** Marca un premio como entregado (o lo devuelve a pendiente). */
+export async function setPrizeDelivered(
+  code: string,
+  delivered: boolean
+): Promise<{ ok: boolean; msg: string; prize?: AdminPrizeRow }> {
+  const normalized = normalizeCode(code);
+  if (!normalized) return { ok: false, msg: "Código vacío." };
+
+  const db = await getDb();
+  await ensureSchema(db);
+
+  const now = Date.now();
+  await db
+    .prepare(
+      "UPDATE roulette_prizes SET delivered = ?, delivered_at = ? WHERE code = ?"
+    )
+    .bind(delivered ? 1 : 0, delivered ? now : null, normalized)
+    .run();
+
+  const row = (await db
+    .prepare(
+      `SELECT code, username, label, kind, amount, spins, created_at, delivered, delivered_at
+       FROM roulette_prizes WHERE code = ?`
+    )
+    .bind(normalized)
+    .first()) as Record<string, unknown> | null;
+
+  if (!row) return { ok: false, msg: "Ese código no existe en la ruleta." };
+
+  return {
+    ok: true,
+    msg: delivered ? "Premio marcado como entregado." : "Premio marcado como pendiente.",
+    prize: mapPrizeRow(row as Parameters<typeof mapPrizeRow>[0]),
+  };
+}
+
+/** Estadísticas globales de la ruleta para el panel. */
+export async function getAdminRouletteStats(): Promise<AdminRouletteStats> {
+  const db = await getDb();
+  await ensureSchema(db);
+
+  const spins = (await db
+    .prepare("SELECT COUNT(*) AS cuentas, COALESCE(SUM(spins), 0) AS giros FROM roulette_spins")
+    .first()) as { cuentas?: number; giros?: number } | null;
+
+  const prizes = (await db
+    .prepare(
+      `SELECT COUNT(*) AS total,
+              COALESCE(SUM(CASE WHEN kind = 'robux' THEN amount ELSE 0 END), 0) AS robux,
+              COALESCE(SUM(CASE WHEN kind = 'diamantes' THEN amount ELSE 0 END), 0) AS diamantes,
+              COALESCE(SUM(CASE WHEN kind = 'regalo' THEN 1 ELSE 0 END), 0) AS regalos,
+              COALESCE(SUM(CASE WHEN delivered = 1 THEN 1 ELSE 0 END), 0) AS entregados
+       FROM roulette_prizes`
+    )
+    .first()) as {
+    total?: number;
+    robux?: number;
+    diamantes?: number;
+    regalos?: number;
+    entregados?: number;
+  } | null;
+
+  const total = Number(prizes?.total ?? 0);
+  const entregados = Number(prizes?.entregados ?? 0);
+
+  return {
+    girosTotales: Number(spins?.giros ?? 0),
+    cuentas: Number(spins?.cuentas ?? 0),
+    premiosTotales: total,
+    robux: Number(prizes?.robux ?? 0),
+    diamantes: Number(prizes?.diamantes ?? 0),
+    regalos: Number(prizes?.regalos ?? 0),
+    entregados,
+    pendientes: Math.max(0, total - entregados),
+  };
 }
