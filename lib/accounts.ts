@@ -107,16 +107,13 @@ export function updateProfile(
   return next;
 }
 
-export function redeemCode(
+/** Registra un canje de código en la cuenta y aplica el beneficio. */
+export function applyRedeemedCode(
   account: Account,
-  code: string,
-  validCodes: string[]
+  code: string
 ): { ok: boolean; msg: string; account: Account } {
   const c = code.trim().toUpperCase();
   if (!c) return { ok: false, msg: "Escribe un código.", account };
-  if (!validCodes.includes(c)) {
-    return { ok: false, msg: "Código inválido o expirado.", account };
-  }
   if (account.redeemedCodes.includes(c)) {
     return { ok: false, msg: "Ya canjeaste este código en tu cuenta.", account };
   }
@@ -131,6 +128,19 @@ export function redeemCode(
     msg: "Código canjeado. Tienes 30 minutos sin pasos en las descargas.",
     account: next,
   };
+}
+
+export function redeemCode(
+  account: Account,
+  code: string,
+  validCodes: string[]
+): { ok: boolean; msg: string; account: Account } {
+  const c = code.trim().toUpperCase();
+  if (!c) return { ok: false, msg: "Escribe un código.", account };
+  if (!validCodes.includes(c)) {
+    return { ok: false, msg: "Código inválido o expirado.", account };
+  }
+  return applyRedeemedCode(account, c);
 }
 
 export function grantSkip(account: Account, minutes: number): Account {

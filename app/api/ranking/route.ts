@@ -10,23 +10,48 @@ export async function GET(req: Request) {
     const db = env.DB;
     if (!db) return NextResponse.json([], { status: 200 });
 
-    /* Descargas verificadas de un usuario concreto. */
+    /* Descargas verificadas + puntos por códigos de un usuario concreto. */
     if (user) {
       const row = await db
         .prepare(
-          "SELECT username, profile_photo, downloads, updated_at FROM accounts WHERE username = ?"
+          `SELECT a.username, a.profile_photo, a.downloads, a.updated_at,
+                  COALESCE(p.points, 0) AS bonus
+           FROM accounts a
+           LEFT JOIN ranking_points p ON p.username = a.username
+           WHERE a.username = ?`
         )
         .bind(user)
         .first();
-      return NextResponse.json(row ?? { username: user, downloads: 0 });
+      const bonus = Number((row as { bonus?: number } | null)?.bonus ?? 0);
+      const downloads = Number((row as { downloads?: number } | null)?.downloads ?? 0);
+      return NextResponse.json(
+        row
+          ? { ...row, downloads: downloads + bonus, verifiedDownloads: downloads, bonus }
+          : { username: user, downloads: bonus, verifiedDownloads: 0, bonus }
+      );
     }
 
     const { results } = await db
       .prepare(
-        "SELECT username, profile_photo, downloads, updated_at FROM accounts ORDER BY downloads DESC LIMIT 50"
+        `SELECT a.username, a.profile_photo, a.downloads, a.updated_at,
+                COALESCE(p.points, 0) AS bonus,
+                (a.downloads + COALESCE(p.points, 0)) AS total
+         FROM accounts a
+         LEFT JOIN ranking_points p ON p.username = a.username
+         ORDER BY total DESC LIMIT 50`
       )
       .all();
-    return NextResponse.json(results);
+    const rows = (results ?? []) as Array<{
+      downloads?: number;
+      bonus?: number;
+      [key: string]: unknown;
+    }>;
+    return NextResponse.json(
+      rows.map((row) => ({
+        ...row,
+        downloads: Number(row.downloads ?? 0) + Number(row.bonus ?? 0),
+      }))
+    );
   } catch {
     return NextResponse.json([], { status: 200 });
   }

@@ -1,0 +1,388 @@
+/* ============================================================
+   Códigos aleatorios + puntos extra para el ranking.
+
+   Flujo:
+   1. El usuario entra a /codigos (normalmente desde un link de
+      alpha, que ya le mostró los anuncios).
+   2. La página pide un código al servidor: 1 código por visita.
+   3. El servidor guarda el código y suma 2 puntos al ranking.
+   4. El código se canjea en Cuenta → Códigos (30 min sin pasos).
+
+   Anti-abuso:
+   - Límite por cuenta (hora/día) y por IP (hora).
+   - El código es de un solo uso y caduca.
+   - Los puntos se acumulan en la tabla ranking_points y el
+     ranking los suma a las descargas verificadas.
+   ============================================================ */
+
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+import type { D1DatabaseLike } from "@/lib/d1-types";
+import { hashIp } from "@/lib/ranking-server";
+
+type Db = D1DatabaseLike;
+
+/** Puntos que otorga cada código en el ranking. */
+export const CODE_POINTS = 2;
+
+/** Validez del código para poder canjearlo. */
+export const CODE_TTL_MS = 24 * 60 * 60 * 1000;
+
+/** Límites anti-abuso. */
+export const CODE_LIMITS = {
+  maxPerAccountPerHour: 10,
+  maxPerAccountPerDay: 25,
+  maxPerIpPerHour: 30,
+};
+
+export class CodeError extends Error {
+  status: number;
+
+  constructor(message: string, status = 400) {
+    super(message);
+    this.name = "CodeError";
+    this.status = status;
+  }
+}
+
+export type GeneratedCode = {
+  code: string;
+  username: string;
+  points: number;
+  expiresAt: number;
+};
+
+export type RedeemResult = {
+  ok: boolean;
+  msg: string;
+  code?: string;
+};
+
+let schemaPromise: Promise<void> | null = null;
+
+async function getDb(): Promise<Db> {
+  const { env } = await getCloudflareContext();
+  const db = env.DB;
+  if (!db) throw new CodeError("Base de datos no disponible", 503);
+  return db;
+}
+
+async function ensureSchema(db: Db): Promise<void> {
+  if (!schemaPromise) {
+    schemaPromise = (async () => {
+      await db
+        .prepare(
+          `CREATE TABLE IF NOT EXISTS user_codes (
+             code TEXT PRIMARY KEY,
+             username TEXT NOT NULL,
+             account_id TEXT,
+             points INTEGER NOT NULL DEFAULT 2,
+             created_at INTEGER NOT NULL,
+             expires_at INTEGER NOT NULL,
+             claimed INTEGER NOT NULL DEFAULT 0,
+             claimed_at INTEGER,
+             ip_hash TEXT
+           )`
+        )
+        .run();
+      await db
+        .prepare(
+          `CREATE TABLE IF NOT EXISTS ranking_points (
+             username TEXT PRIMARY KEY,
+             points INTEGER NOT NULL DEFAULT 0,
+             updated_at INTEGER NOT NULL
+           )`
+        )
+        .run();
+      /* Pases de alpha: 1 código por cada visita que viene de alpha. */
+      await db
+        .prepare(
+          `CREATE TABLE IF NOT EXISTS alpha_passes (
+             token TEXT PRIMARY KEY,
+             ip_hash TEXT,
+             created_at INTEGER NOT NULL,
+             expires_at INTEGER NOT NULL,
+             used INTEGER NOT NULL DEFAULT 0
+           )`
+        )
+        .run();
+      await db
+        .prepare(
+          `CREATE INDEX IF NOT EXISTS idx_user_codes_user
+             ON user_codes (username, created_at)`
+        )
+        .run();
+      await db
+        .prepare(
+          `CREATE INDEX IF NOT EXISTS idx_user_codes_ip
+             ON user_codes (ip_hash, created_at)`
+        )
+        .run();
+    })().catch((error) => {
+      schemaPromise = null;
+      throw error;
+    });
+  }
+  return schemaPromise;
+}
+
+/* Alfabeto sin caracteres ambiguos (0/O, 1/I/L). */
+const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+
+function randomCode(): string {
+  let out = "";
+  for (let i = 0; i < 8; i += 1) {
+    out += ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
+  }
+  return `PERS-${out}`;
+}
+
+function normalizeUsername(value: unknown): string {
+  if (typeof value !== "string") return "";
+  return value.trim().slice(0, 40);
+}
+
+function normalizeCode(value: unknown): string {
+  if (typeof value !== "string") return "";
+  return value.trim().toUpperCase().slice(0, 32);
+}
+
+/**
+ * Genera un código para la cuenta indicada y suma los puntos.
+ * Solo 1 código por visita (la página lo pide una sola vez al cargar).
+ */
+export async function generateCode(input: {
+  username: string;
+  accountId?: string | null;
+  profilePhoto?: string | null;
+  ip?: string | null;
+}): Promise<GeneratedCode> {
+  const username = normalizeUsername(input.username);
+  if (!username) throw new CodeError("Necesitas una cuenta para generar códigos.", 400);
+
+  const db = await getDb();
+  await ensureSchema(db);
+
+  const now = Date.now();
+  const hourAgo = now - 60 * 60 * 1000;
+  const dayAgo = now - 24 * 60 * 60 * 1000;
+  const ipHash = await hashIp(input.ip);
+
+  /* Límite por cuenta. */
+  const perAccountHour = (await db
+    .prepare("SELECT COUNT(*) AS count FROM user_codes WHERE username = ? AND created_at > ?")
+    .bind(username, hourAgo)
+    .first()) as { count?: number } | null;
+  if ((perAccountHour?.count ?? 0) >= CODE_LIMITS.maxPerAccountPerHour) {
+    throw new CodeError(
+      "Ya generaste demasiados códigos por hoy. Vuelve más tarde o canjea los que tienes.",
+      429
+    );
+  }
+
+  const perAccountDay = (await db
+    .prepare("SELECT COUNT(*) AS count FROM user_codes WHERE username = ? AND created_at > ?")
+    .bind(username, dayAgo)
+    .first()) as { count?: number } | null;
+  if ((perAccountDay?.count ?? 0) >= CODE_LIMITS.maxPerAccountPerDay) {
+    throw new CodeError("Límite diario de códigos alcanzado. Inténtalo mañana.", 429);
+  }
+
+  /* Límite por IP (varias cuentas desde la misma conexión). */
+  if (ipHash) {
+    const perIpHour = (await db
+      .prepare("SELECT COUNT(*) AS count FROM user_codes WHERE ip_hash = ? AND created_at > ?")
+      .bind(ipHash, hourAgo)
+      .first()) as { count?: number } | null;
+    if ((perIpHour?.count ?? 0) >= CODE_LIMITS.maxPerIpPerHour) {
+      throw new CodeError(
+        "Demasiados códigos desde esta conexión. Espera un rato e inténtalo de nuevo.",
+        429
+      );
+    }
+  }
+
+  /* Código único. */
+  let code = randomCode();
+  for (let i = 0; i < 6; i += 1) {
+    const exists = await db
+      .prepare("SELECT code FROM user_codes WHERE code = ?")
+      .bind(code)
+      .first();
+    if (!exists) break;
+    code = randomCode();
+  }
+
+  const expiresAt = now + CODE_TTL_MS;
+
+  await db
+    .prepare(
+      `INSERT INTO user_codes
+        (code, username, account_id, points, created_at, expires_at, claimed, ip_hash)
+       VALUES (?, ?, ?, ?, ?, ?, 0, ?)`
+    )
+    .bind(
+      code,
+      username,
+      typeof input.accountId === "string" ? input.accountId.slice(0, 64) : null,
+      CODE_POINTS,
+      now,
+      expiresAt,
+      ipHash
+    )
+    .run();
+
+  /* Que la cuenta exista en el ranking aunque no haya descargado nada. */
+  await db
+    .prepare(
+      `INSERT INTO accounts (username, profile_photo, downloads, updated_at)
+       VALUES (?, ?, 0, datetime('now'))
+       ON CONFLICT(username) DO NOTHING`
+    )
+    .bind(username, typeof input.profilePhoto === "string" ? input.profilePhoto.slice(0, 500000) : null)
+    .run();
+
+  /* Puntos extra para el ranking. */
+  await db
+    .prepare(
+      `INSERT INTO ranking_points (username, points, updated_at)
+       VALUES (?, ?, ?)
+       ON CONFLICT(username) DO UPDATE SET
+         points = points + excluded.points,
+         updated_at = excluded.updated_at`
+    )
+    .bind(username, CODE_POINTS, now)
+    .run();
+
+  return { code, username, points: CODE_POINTS, expiresAt };
+}
+
+/** Canjea un código: sólo una vez y sólo por la cuenta que lo generó. */
+export async function redeemCode(input: {
+  code: string;
+  username: string;
+}): Promise<RedeemResult> {
+  const code = normalizeCode(input.code);
+  const username = normalizeUsername(input.username);
+  if (!code) return { ok: false, msg: "Escribe un código." };
+  if (!username) return { ok: false, msg: "Inicia sesión para canjear códigos." };
+
+  const db = await getDb();
+  await ensureSchema(db);
+
+  const now = Date.now();
+  const row = (await db
+    .prepare("SELECT * FROM user_codes WHERE code = ?")
+    .bind(code)
+    .first()) as
+    | {
+        code: string;
+        username: string;
+        points: number;
+        expires_at: number;
+        claimed: number;
+      }
+    | null;
+
+  if (!row) return { ok: false, msg: "Código inválido." };
+  if (row.claimed) return { ok: false, msg: "Ese código ya fue canjeado." };
+  if (row.expires_at <= now) return { ok: false, msg: "Ese código ya caducó." };
+  if (row.username !== username)
+    return { ok: false, msg: "Ese código no pertenece a tu cuenta." };
+
+  await db
+    .prepare("UPDATE user_codes SET claimed = 1, claimed_at = ? WHERE code = ? AND claimed = 0")
+    .bind(now, code)
+    .run();
+
+  return { ok: true, msg: "¡Código canjeado! Tienes 30 minutos sin pasos de verificación.", code };
+}
+
+/** Puntos extra de un usuario (para el detalle del ranking). */
+export async function getExtraPoints(username: string): Promise<number> {
+  const db = await getDb();
+  await ensureSchema(db);
+  const row = (await db
+    .prepare("SELECT points FROM ranking_points WHERE username = ?")
+    .bind(normalizeUsername(username))
+    .first()) as { points?: number } | null;
+  return row?.points ?? 0;
+}
+
+/* ------------------------------------------------------------
+   Pase de alpha
+   El usuario llega a /codigos desde el link de alpha (ya vio los
+   anuncios). Cada visita desde alpha da derecho a 1 código.
+   ------------------------------------------------------------ */
+export const ALPHA_PASS_TTL_MS = 30 * 60 * 1000;
+
+function randomPassToken(): string {
+  return (
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`
+  );
+}
+
+/**
+ * Crea un pase si la visita viene desde alpha.
+ * Devuelve null si el usuario no llegó desde alpha.
+ */
+export async function createAlphaPass(ip?: string | null): Promise<string | null> {
+  const db = await getDb();
+  await ensureSchema(db);
+
+  const now = Date.now();
+  const token = randomPassToken();
+  const ipHash = await hashIp(ip);
+
+  await db
+    .prepare(
+      `INSERT INTO alpha_passes (token, ip_hash, created_at, expires_at, used)
+       VALUES (?, ?, ?, ?, 0)`
+    )
+    .bind(token, ipHash, now, now + ALPHA_PASS_TTL_MS)
+    .run();
+
+  return token;
+}
+
+/**
+ * Consume un pase de alpha (1 código por pase).
+ * Los pases usados o caducados no sirven.
+ */
+export async function consumeAlphaPass(
+  token: string | null | undefined,
+  ip?: string | null
+): Promise<boolean> {
+  if (!token) return false;
+
+  const db = await getDb();
+  await ensureSchema(db);
+
+  const now = Date.now();
+  const row = (await db
+    .prepare("SELECT * FROM alpha_passes WHERE token = ?")
+    .bind(token)
+    .first()) as
+    | { token: string; ip_hash: string | null; expires_at: number; used: number }
+    | null;
+
+  if (!row) return false;
+  if (row.used) return false;
+  if (row.expires_at <= now) return false;
+
+  /* Si la IP no coincide con la del pase, no se acepta (anti-abuso). */
+  if (row.ip_hash) {
+    const ipHash = await hashIp(ip);
+    if (!ipHash || ipHash !== row.ip_hash) return false;
+  }
+
+  const result = (await db
+    .prepare("UPDATE alpha_passes SET used = 1 WHERE token = ? AND used = 0")
+    .bind(token)
+    .run()) as { meta?: { changes?: number } } | null;
+
+  const changes = result?.meta?.changes ?? 0;
+
+  return changes > 0;
+}

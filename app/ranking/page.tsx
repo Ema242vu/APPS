@@ -61,7 +61,39 @@ export default function RankingPage() {
       <p style={{ margin: "0 0 18px", fontSize: 12, color: "#6b7280" }}>
         ℹ️ Sólo cuentan las descargas <strong>verificadas</strong>: hay que
         completar los 4 pasos y pulsar el enlace oficial de descarga. Cada
-        app suma una sola vez cada hora.
+        app suma una sola vez cada hora. Los códigos de alpha suman{" "}
+        <strong>2 puntos</strong> extra.
+      </p>
+
+      {/* Generador de códigos: el enlace de alpha apunta a /codigos */}
+      <a
+        href="/codigos"
+        className="bounce-click"
+        style={{
+          display: "block",
+          marginBottom: 18,
+          padding: "16px 18px",
+          borderRadius: 16,
+          background: "linear-gradient(135deg, #facc15, #f59e0b)",
+          color: "#000",
+          fontWeight: 800,
+          fontSize: 15,
+          textDecoration: "none",
+          textAlign: "center",
+          boxShadow: "0 8px 24px rgba(250,204,21,0.25)",
+        }}
+      >
+        🎁 Generar código (+2 puntos)
+      </a>
+      <p
+        style={{
+          margin: "-8px 0 18px",
+          fontSize: 12,
+          color: "#6b7280",
+          textAlign: "center",
+        }}
+      >
+        Entra por el link de alpha para ver los anuncios y recibir tu código.
       </p>
 
       {!acc ? (

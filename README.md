@@ -25,6 +25,26 @@ This project uses [`next/font`](https://nextjs.org/docs/app/building-your-applic
 El panel está en `/referidos`. Usa Supabase (plan gratuito, sin tarjeta). Las
 instrucciones completas están en [`supabase/README.md`](supabase/README.md).
 
+## Códigos de alpha y puntos extra
+
+La subpágina `/codigos` genera 1 código por visita (sin los 4 pasos de
+verificación) y da **2 puntos** al ranking de quien lo genera.
+
+**Configuración** (Cloudflare Pages → Settings → Variables, o `wrangler.toml`):
+
+```
+ALPHA_LINK=https://alpharede.com/XXXXXXXX   # link de alpha que redirige a /codigos
+ALPHA_DOMAIN=alpharede.com                   # dominio para validar el Referer
+```
+
+Flujo: el usuario entra por el link de alpha → ve los anuncios → llega a
+`/codigos` → recibe su código (1 por visita) → canjea en **Cuenta → Códigos**
+por 30 minutos sin pasos.
+
+El paso de alpha se valida con un token de un solo uso vinculado a la IP
+(`alpha_passes`), así que no se puede generar códigos falsos.
+
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

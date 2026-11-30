@@ -112,9 +112,43 @@ export default function CuentaPage() {
       {tab === "codigos" && (
         <>
           <h2 style={{ margin: "0 0 14px", fontSize: 18, fontWeight: 700 }}>
-            🎟️ Códigos diarios
+            🎟️ Códigos
           </h2>
           <CodeRedeem />
+          <div
+            style={{
+              marginTop: 16,
+              padding: 14,
+              borderRadius: 10,
+              background: "rgba(250,204,21,0.08)",
+              border: "1px solid rgba(250,204,21,0.2)",
+            }}
+          >
+            <h3 style={{ margin: "0 0 8px", fontSize: 14, fontWeight: 700 }}>
+              🎁 Generar código (+2 puntos)
+            </h3>
+            <p style={{ margin: "0 0 10px", fontSize: 13, color: "#9ca3af" }}>
+              Entra por el link de alpha para ver los anuncios y recibir un
+              código nuevo de un solo uso.
+            </p>
+            <Link
+              href="/codigos"
+              className="bounce-click"
+              style={{
+                display: "inline-block",
+                padding: "10px 16px",
+                borderRadius: 10,
+                border: "none",
+                background: "#facc15",
+                color: "#000",
+                fontWeight: 700,
+                fontSize: 13,
+                textDecoration: "none",
+              }}
+            >
+              Ir al generador
+            </Link>
+          </div>
           <div
             style={{
               marginTop: 16,

@@ -11,6 +11,11 @@
   "observability": {
     "enabled": true
   },
+  "vars": {
+    "NEXT_PUBLIC_SITE_URL": "https://mi-sitio.pages.dev",
+    "ALPHA_LINK": "https://alpharede.com/XXXXXXXX",
+    "ALPHA_DOMAIN": "alpharede.com"
+  },
   "d1_databases": [
     {
       "binding": "DB",

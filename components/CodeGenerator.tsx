@@ -1,0 +1,374 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { loadAccount } from "@/lib/accounts";
+
+type Props = {
+  alphaLink: string;
+};
+
+type State = "loading" | "ready" | "generating" | "done" | "error";
+
+const C = {
+  bg: "#ffffff",
+  card: "#f8fafc",
+  border: "#e2e8f0",
+  text: "#1e293b",
+  muted: "#64748b",
+  green: "#22c55e",
+  greenDark: "#16a34a",
+  yellow: "#facc15",
+};
+
+export default function CodeGenerator({ alphaLink }: Props) {
+  const [state, setState] = useState<State>("loading");
+  const [code, setCode] = useState<string | null>(null);
+  const [points, setPoints] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const [secondsLeft, setSecondsLeft] = useState(15);
+  const [copied, setCopied] = useState(false);
+  const passRef = useRef<string | null>(null);
+  const requestedRef = useRef(false);
+
+  /* Pide el pase de alpha y genera el código (una sola vez por visita). */
+  const generate = useCallback(async () => {
+    if (requestedRef.current) return;
+    requestedRef.current = true;
+
+    const acc = loadAccount();
+    if (!acc) {
+      setState("error");
+      setError("Crea tu cuenta en Cuenta para generar códigos y sumar puntos al ranking.");
+      requestedRef.current = false;
+      return;
+    }
+
+    setState("generating");
+    setError(null);
+
+    try {
+      /* 1) Pase de alpha ( sólo si la visita viene del link de alpha ).
+            El referer de la navegación se manda como parámetro: el
+            fetch interno no lo envía. */
+      let pass = passRef.current;
+      if (!pass) {
+        const ref = typeof document !== "undefined" ? document.referrer : "";
+        const passRes = await fetch(
+          `/api/codes/generate?ref=${encodeURIComponent(ref)}`,
+          { cache: "no-store" }
+        );
+        if (!passRes.ok) {
+          const data = await passRes.json().catch(() => ({}));
+          throw new Error(
+            data?.error || "Entra desde el link oficial de alpha para generar tu código."
+          );
+        }
+        const passData = await passRes.json();
+        pass = passData?.token ?? null;
+        passRef.current = pass;
+      }
+
+      /* 2) Canje del pase por un código + puntos. */
+      const res = await fetch("/api/codes/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: acc.username,
+          accountId: acc.id,
+          profilePhoto: acc.profilePhoto,
+          pass,
+        }),
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data?.error || "No se pudo generar el código.");
+      }
+
+      const data = await res.json();
+      setCode(data.code);
+      setPoints(Number(data.points) || 2);
+      setState("done");
+      setSecondsLeft(15);
+    } catch (err) {
+      setState("error");
+      setError(err instanceof Error ? err.message : "No se pudo generar el código.");
+    }
+  }, []);
+
+  /* Genera al entrar (una sola vez). */
+  useEffect(() => {
+    if (requestedRef.current) return;
+    const timer = setTimeout(() => generate(), 400);
+    return () => clearTimeout(timer);
+  }, [generate]);
+
+  /* Cuenta regresiva: en 15 s la página se retira sola. */
+  useEffect(() => {
+    if (state !== "done") return;
+    if (secondsLeft <= 0) return;
+
+    const timer = setTimeout(() => setSecondsLeft((s) => s - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [state, secondsLeft]);
+
+  const copy = async () => {
+    if (!code) return;
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {}
+  };
+
+  return (
+    <div
+      style={{
+        minHeight: "100vh",
+        backgroundColor: C.bg,
+        color: C.text,
+        fontFamily: "Inter, system-ui, sans-serif",
+        padding: "20px 14px 60px",
+      }}
+    >
+      <div style={{ maxWidth: 560, margin: "0 auto" }}>
+        <Link
+          href="/ranking"
+          className="bounce-click"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+            marginBottom: 18,
+            padding: "8px 14px",
+            borderRadius: 10,
+            backgroundColor: "rgba(15,23,42,0.06)",
+            color: C.muted,
+            textDecoration: "none",
+            fontWeight: 600,
+            fontSize: 14,
+          }}
+        >
+          ← Volver al ranking
+        </Link>
+
+        <div style={{ textAlign: "center", marginBottom: 20 }}>
+          <div
+            style={{
+              display: "inline-block",
+              backgroundColor: C.yellow,
+              color: "#000",
+              fontSize: "11px",
+              fontWeight: 700,
+              padding: "4px 14px",
+              borderRadius: "20px",
+              marginBottom: 10,
+            }}
+          >
+            🎁 CÓDIGO ALPHA
+          </div>
+          <h1 style={{ fontSize: "22px", fontWeight: 800, margin: 0 }}>
+            Tu código de puntos
+          </h1>
+          <p style={{ fontSize: "13px", color: C.muted, margin: "6px 0 0 0" }}>
+            Genera un código válido y suma {2} puntos a tu ranking.
+          </p>
+        </div>
+
+        {/* Estado: generando */}
+        {(state === "loading" || state === "generating") && (
+          <div
+            style={{
+              backgroundColor: C.card,
+              border: `1px solid ${C.border}`,
+              borderRadius: "18px",
+              padding: "32px",
+              textAlign: "center",
+            }}
+          >
+            <p style={{ fontSize: "16px", fontWeight: 700, margin: 0 }}>
+              ⏳ Generando tu código...
+            </p>
+            <p style={{ fontSize: "12px", color: C.muted, margin: "10px 0 0 0" }}>
+              Esto toma un segundo.
+            </p>
+          </div>
+        )}
+
+        {/* Estado: código generado */}
+        {state === "done" && code && (
+          <>
+            <div
+              style={{
+                backgroundColor: "#f0fdf4",
+                border: "1px solid #bbf7d0",
+                borderRadius: "18px",
+                padding: "24px",
+                textAlign: "center",
+                marginBottom: "16px",
+              }}
+            >
+              <p
+                style={{
+                  fontSize: "12px",
+                  color: "#15803d",
+                  fontWeight: 700,
+                  margin: "0 0 10px 0",
+                  textTransform: "uppercase",
+                  letterSpacing: "0.6px",
+                }}
+              >
+                Tu código
+              </p>
+              <p
+                style={{
+                  fontSize: "30px",
+                  fontWeight: 800,
+                  margin: "0 0 14px 0",
+                  letterSpacing: "2px",
+                  fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+                  wordBreak: "break-all",
+                }}
+              >
+                {code}
+              </p>
+              <button
+                onClick={copy}
+                className="bounce-click"
+                style={{
+                  padding: "10px 20px",
+                  borderRadius: 10,
+                  border: "none",
+                  background: copied ? C.greenDark : C.green,
+                  color: "#fff",
+                  fontWeight: 700,
+                  fontSize: 14,
+                  cursor: "pointer",
+                }}
+              >
+                {copied ? "✓ Copiado" : "📋 Copiar código"}
+              </button>
+            </div>
+
+            <div
+              style={{
+                backgroundColor: "rgba(250,204,21,0.10)",
+                border: "1px solid rgba(250,204,21,0.35)",
+                borderRadius: "16px",
+                padding: "16px",
+                marginBottom: "16px",
+              }}
+            >
+              <p style={{ fontSize: "14px", fontWeight: 700, margin: "0 0 6px 0" }}>
+                ⭐ +{points} puntos para tu ranking
+              </p>
+              <p style={{ fontSize: "12px", color: C.muted, margin: 0, lineHeight: 1.5 }}>
+                Canjea el código en <b>Cuenta → Códigos</b> para obtener 30 minutos
+                sin pasos de verificación.
+              </p>
+            </div>
+
+            <div
+              style={{
+                backgroundColor: "#fffbeb",
+                border: "2px solid #fde68a",
+                borderRadius: "16px",
+                padding: "18px",
+                textAlign: "center",
+                marginBottom: "16px",
+              }}
+            >
+              <p style={{ fontSize: "14px", color: "#92400e", fontWeight: 700, margin: "0 0 6px 0" }}>
+                ⏳ Esta página se retirará sola en{" "}
+                <b style={{ fontSize: "20px" }}>{secondsLeft}s</b>
+              </p>
+              <p style={{ fontSize: "12px", color: "#a16207", margin: 0, lineHeight: 1.5 }}>
+                Para generar otro código tienes que ver los anuncios de alpha
+                nuevamente: entra otra vez por el link del ranking.
+              </p>
+            </div>
+
+            <a
+              href={alphaLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="bounce-click"
+              style={{
+                display: "block",
+                width: "100%",
+                padding: "16px 24px",
+                borderRadius: "14px",
+                backgroundColor: C.green,
+                color: "#ffffff",
+                fontWeight: 700,
+                fontSize: "16px",
+                border: "none",
+                cursor: "pointer",
+                letterSpacing: "0.5px",
+                textTransform: "uppercase",
+                textDecoration: "none",
+                textAlign: "center",
+                boxShadow: "0 8px 26px rgba(34, 197, 94, 0.4)",
+              }}
+            >
+              🎬 Ver otro anuncio y generar más
+            </a>
+          </>
+        )}
+
+        {/* Estado: error */}
+        {state === "error" && (
+          <div
+            style={{
+              backgroundColor: C.card,
+              border: `1px solid ${C.border}`,
+              borderRadius: "18px",
+              padding: "24px",
+              textAlign: "center",
+              marginBottom: "16px",
+            }}
+          >
+            <p style={{ fontSize: "15px", fontWeight: 700, margin: "0 0 8px 0" }}>
+              ⚠️ {error}
+            </p>
+            <a
+              href={alphaLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="bounce-click"
+              style={{
+                display: "inline-block",
+                marginTop: 10,
+                padding: "12px 20px",
+                borderRadius: 10,
+                border: "none",
+                background: C.green,
+                color: "#ffffff",
+                fontWeight: 700,
+                fontSize: 14,
+                textDecoration: "none",
+              }}
+            >
+              🎬 Entrar por el link de alpha
+            </a>
+          </div>
+        )}
+
+        <div style={{ textAlign: "center", marginTop: 20 }}>
+          <Link
+            href="/ranking"
+            style={{
+              fontSize: "13px",
+              color: C.muted,
+              textDecoration: "none",
+              fontWeight: 600,
+            }}
+          >
+            ← Volver al ranking
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
