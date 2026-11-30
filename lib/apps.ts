@@ -6374,6 +6374,62 @@ export const apps: {
     "Monedas infinitas",
     "Compra y mejora de vehículos sin límites",
   ],
+},
+{
+  slug: "shoujo-city-3d",
+  name: "Shoujo City 3D",
+  description: "Simulador de ciudad 3D con dinero ilimitado.",
+  longDescription:
+    "Shoujo City 3D es un simulador de ciudad en 3D para Android donde tomas el control de una pequeña ciudad: construyes edificios, mejoras tus servicios, gestionas el presupuesto y ves crecer tu urbe día a día. Esta versión MOD incluye dinero ilimitado para que compres todas las mejoras y desbloqueos sin preocuparte por los créditos. ⚠️ Contenido del juego con dinero ilimitado.",
+  link: "https://alpharede.com/mj9UpgPIP0E",
+  altLinks: [],
+  iconUrl: "https://i.postimg.cc/8kbqFmtR/IMG-20261130-011022-529.jpg",
+  emoji: "🏙️",
+  category: "Juegos",
+  isTop: false,
+  isNew: true,
+  version: "1.20",
+  size: "400 MB",
+  updated: "Nov 2026",
+  glow: "rgba(34, 197, 94, 0.4)",
+  border: "rgba(34, 197, 94, 0.6)",
+  text: "#86efac",
+  rating: 4.4,
+  downloads: 0,
+  hasPremiumSection: false,
+  modFeatures: [
+    "Dinero ilimitado",
+    "Compra y desbloqueo sin límites",
+  ],
+},
+{
+  slug: "perplexity-ask-anything",
+  name: "Perplexity - Ask Anything",
+  description: "Buscador conversacional con Premium desbloqueado.",
+  longDescription:
+    "Perplexity - Ask Anything es el buscador conversacional con IA que responde preguntas, resume documentos, compara productos y te da fuentes citadas para que verifiques cada dato. Esta versión MOD tiene el Premium desbloqueado: acceso a los modelos Pro, búsquedas ilimitadas, historial ampliado y todas las funciones de la cuenta de pago.",
+  link: "https://alpharede.com/Hgj8QbIA63H",
+  altLinks: [],
+  iconUrl: "https://i.postimg.cc/SNT3dN0C/c9ce6aef541247b92c25dbf3b3cd2d8d.jpg",
+  emoji: "🔍",
+  category: "Herramientas",
+  isTop: false,
+  isNew: true,
+  version: "2.103.0-b260673",
+  size: "17 MB",
+  updated: "Nov 2026",
+  glow: "rgba(59, 130, 246, 0.4)",
+  border: "rgba(59, 130, 246, 0.6)",
+  text: "#60a5fa",
+  developer: "Perplexity AI",
+  rating: 4.6,
+  downloads: 0,
+  hasPremiumSection: false,
+  modFeatures: [
+    "Premium desbloqueado",
+    "Modelos Pro sin límites",
+    "Búsquedas ilimitadas",
+  ],
 }
 ];
 
@@ -6390,6 +6446,8 @@ export type App = (typeof apps)[number];
 
 /* Orden manual de 'Últimas actualizaciones': lo más nuevo arriba. */
 export const recentOrder: string[] = [
+  "perplexity-ask-anything",
+  "shoujo-city-3d",
   "outlets-rush",
   "toca-world",
   "raft-survival-ocean-nomad",
