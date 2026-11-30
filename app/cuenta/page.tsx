@@ -131,8 +131,8 @@ export default function CuentaPage() {
               Entra por el link de alpha para ver los anuncios y recibir un
               código nuevo de un solo uso.
             </p>
-            <Link
-              href="/codigos"
+            <a
+              href="/api/codes/go"
               className="bounce-click"
               style={{
                 display: "inline-block",
@@ -147,7 +147,7 @@ export default function CuentaPage() {
               }}
             >
               Ir al generador
-            </Link>
+            </a>
           </div>
           <div
             style={{

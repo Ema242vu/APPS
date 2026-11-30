@@ -1,8 +1,7 @@
 /* ============================================================
    POST /api/codes/generate
 
-   Genera 1 código por visita y suma 2 puntos al ranking de la
-   cuenta.
+   Genera 1 código y suma 2 puntos al ranking de la cuenta.
 
    La página /codigos NO tiene los 4 pasos de verificación:
    el usuario llega viendo los anuncios de alpha (el enlace de
@@ -10,16 +9,19 @@
    alpha para el siguiente código.
 
    Para poder generar un código hace falta un "pase de alpha":
-   un token de un solo uso que se crea cuando la visita llega
-   desde el link de alpha y se consume al generar el código.
+   un token de un solo uso que se crea al pulsar nuestro botón
+   (/api/codes/go) y se consume al generar el código.
    ============================================================ */
 
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import {
+  ALPHA_PASS_COOKIE,
   CodeError,
   consumeAlphaPass,
   createAlphaPass,
   generateCode,
+  hasRecentRefererPass,
 } from "@/lib/codes-server";
 import { getAlphaLink, isAlphaReferer } from "@/lib/alpha-config";
 
@@ -34,41 +36,6 @@ function getIp(req: Request): string | null {
 }
 
 /**
- * GET /api/codes/generate?ref=<referer>
- * Crea el pase de alpha cuando la visita viene del link de alpha.
- */
-export async function GET(req: Request) {
-  const alphaLink = getAlphaLink();
-
-  try {
-    const url = new URL(req.url);
-    const referer = url.searchParams.get("ref") || req.headers.get("referer");
-
-    if (!isAlphaReferer(referer)) {
-      return NextResponse.json(
-        {
-          error:
-            "Entra desde el link oficial de alpha para generar tu código.",
-          alphaLink,
-        },
-        { status: 403 }
-      );
-    }
-
-    const token = await createAlphaPass(getIp(req));
-    return NextResponse.json({ token, alphaLink });
-  } catch (error) {
-    if (error instanceof CodeError) {
-      return NextResponse.json({ error: error.message }, { status: error.status });
-    }
-    return NextResponse.json(
-      { error: "No se pudo verificar la visita.", alphaLink },
-      { status: 500 }
-    );
-  }
-}
-
-/**
  * POST /api/codes/generate
  * Canjea el pase de alpha por un código + 2 puntos de ranking.
  */
@@ -77,7 +44,7 @@ export async function POST(req: Request) {
     username?: string;
     accountId?: string;
     profilePhoto?: string;
-    pass?: string;
+    ref?: string;
   } = {};
   try {
     body = await req.json();
@@ -85,15 +52,31 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Datos inválidos." }, { status: 400 });
   }
 
+  const ip = getIp(req);
+  const alphaLink = getAlphaLink();
+
   try {
-    const ip = getIp(req);
-    const ok = await consumeAlphaPass(body.pass ?? null, ip);
+    /* 1) Pase guardado en la cookie (nuestro botón → alpha → vuelta). */
+    const store = await cookies();
+    const cookieToken = store.get(ALPHA_PASS_COOKIE)?.value ?? null;
+    let ok = await consumeAlphaPass(cookieToken, ip);
+
+    /* 2) Respaldo: si el usuario llegó directamente desde alpha
+          (referer) y no pasó por nuestro botón. */
+    if (!ok && isAlphaReferer(body.ref)) {
+      const recent = await hasRecentRefererPass(ip, 60 * 1000);
+      if (!recent) {
+        const token = await createAlphaPass(ip, "r");
+        ok = await consumeAlphaPass(token, ip);
+      }
+    }
+
     if (!ok) {
       return NextResponse.json(
         {
           error:
-            "Este código ya se generó o la visita no vino desde alpha. Entra de nuevo por el link oficial.",
-          alphaLink: getAlphaLink(),
+            "Necesitas ver los anuncios de alpha para generar el código. Pulsa el botón para volver a entrar.",
+          alphaLink,
         },
         { status: 403 }
       );
@@ -113,8 +96,11 @@ export async function POST(req: Request) {
     });
   } catch (error) {
     if (error instanceof CodeError) {
-      return NextResponse.json({ error: error.message }, { status: error.status });
+      return NextResponse.json({ error: error.message, alphaLink }, { status: error.status });
     }
-    return NextResponse.json({ error: "No se pudo generar el código." }, { status: 500 });
+    return NextResponse.json(
+      { error: "No se pudo generar el código.", alphaLink },
+      { status: 500 }
+    );
   }
 }

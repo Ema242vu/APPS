@@ -28,7 +28,6 @@ export default function CodeGenerator({ alphaLink }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(15);
   const [copied, setCopied] = useState(false);
-  const passRef = useRef<string | null>(null);
   const requestedRef = useRef(false);
 
   /* Pide el pase de alpha y genera el código (una sola vez por visita). */
@@ -48,28 +47,10 @@ export default function CodeGenerator({ alphaLink }: Props) {
     setError(null);
 
     try {
-      /* 1) Pase de alpha ( sólo si la visita viene del link de alpha ).
-            El referer de la navegación se manda como parámetro: el
-            fetch interno no lo envía. */
-      let pass = passRef.current;
-      if (!pass) {
-        const ref = typeof document !== "undefined" ? document.referrer : "";
-        const passRes = await fetch(
-          `/api/codes/generate?ref=${encodeURIComponent(ref)}`,
-          { cache: "no-store" }
-        );
-        if (!passRes.ok) {
-          const data = await passRes.json().catch(() => ({}));
-          throw new Error(
-            data?.error || "Entra desde el link oficial de alpha para generar tu código."
-          );
-        }
-        const passData = await passRes.json();
-        pass = passData?.token ?? null;
-        passRef.current = pass;
-      }
-
-      /* 2) Canje del pase por un código + puntos. */
+      /* El pase de alpha llega en la cookie httpOnly que dejó
+         /api/codes/go (botón → alpha → aquí). El referer se manda
+         sólo como respaldo. */
+      const ref = typeof document !== "undefined" ? document.referrer : "";
       const res = await fetch("/api/codes/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -77,13 +58,15 @@ export default function CodeGenerator({ alphaLink }: Props) {
           username: acc.username,
           accountId: acc.id,
           profilePhoto: acc.profilePhoto,
-          pass,
+          ref,
         }),
       });
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data?.error || "No se pudo generar el código.");
+        throw new Error(
+          data?.error || "No se pudo generar el código. Vuelve a entrar por el link de alpha."
+        );
       }
 
       const data = await res.json();
@@ -265,7 +248,7 @@ export default function CodeGenerator({ alphaLink }: Props) {
               </p>
               <p style={{ fontSize: "12px", color: C.muted, margin: 0, lineHeight: 1.5 }}>
                 Canjea el código en <b>Cuenta → Códigos</b> para obtener 30 minutos
-                sin pasos de verificación.
+                de acceso directo extra.
               </p>
             </div>
 
@@ -290,9 +273,7 @@ export default function CodeGenerator({ alphaLink }: Props) {
             </div>
 
             <a
-              href={alphaLink}
-              target="_blank"
-              rel="noopener noreferrer"
+              href="/api/codes/go"
               className="bounce-click"
               style={{
                 display: "block",
@@ -314,6 +295,19 @@ export default function CodeGenerator({ alphaLink }: Props) {
             >
               🎬 Ver otro anuncio y generar más
             </a>
+            <p
+              style={{
+                fontSize: 11,
+                color: C.muted,
+                textAlign: "center",
+                margin: "10px 0 0 0",
+              }}
+            >
+              ¿Prefieres abrirlo en otra pestaña?{" "}
+              <a href={alphaLink} target="_blank" rel="noopener noreferrer" style={{ color: C.green }}>
+                Link de alpha
+              </a>
+            </p>
           </>
         )}
 
@@ -333,9 +327,7 @@ export default function CodeGenerator({ alphaLink }: Props) {
               ⚠️ {error}
             </p>
             <a
-              href={alphaLink}
-              target="_blank"
-              rel="noopener noreferrer"
+              href="/api/codes/go"
               className="bounce-click"
               style={{
                 display: "inline-block",

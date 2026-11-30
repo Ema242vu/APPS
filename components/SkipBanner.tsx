@@ -40,7 +40,7 @@ export default function SkipBanner(): JSX.Element | null {
         boxShadow: "0 4px 12px rgba(34,197,94,0.3)",
       }}
     >
-      ⚡ Acceso directo activo — te quedan <b>{mins} min</b> sin pasos de verificación.
+      ⚡ Acceso directo activo — te quedan <b>{mins} min</b> extra.
       {show && <span style={{ marginLeft: 10, fontSize: 11, opacity: 0.9 }}>¡Date prisa!</span>}
     </div>
   );

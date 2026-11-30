@@ -294,7 +294,11 @@ export async function redeemCode(input: {
     .bind(now, code)
     .run();
 
-  return { ok: true, msg: "¡Código canjeado! Tienes 30 minutos sin pasos de verificación.", code };
+  return {
+    ok: true,
+    msg: "¡Código canjeado! Tienes 30 minutos de acceso directo extra.",
+    code,
+  };
 }
 
 /** Puntos extra de un usuario (para el detalle del ranking). */
@@ -310,10 +314,20 @@ export async function getExtraPoints(username: string): Promise<number> {
 
 /* ------------------------------------------------------------
    Pase de alpha
-   El usuario llega a /codigos desde el link de alpha (ya vio los
-   anuncios). Cada visita desde alpha da derecho a 1 código.
+   El usuario hace clic en un botón nuestro → /api/codes/go le
+   guarda un pase en una cookie y lo manda a alpha. Al volver de
+   alpha a /codigos, ese pase se canjea por 1 código.
+
+   Así el flujo funciona aunque alpha quite el "Referer" (es lo que
+   pasaba antes y dejaba al usuario en un bucle sin código).
    ------------------------------------------------------------ */
 export const ALPHA_PASS_TTL_MS = 30 * 60 * 1000;
+
+/** Cookie httpOnly con el pase de alpha. */
+export const ALPHA_PASS_COOKIE = "persons_alpha_pass";
+
+/** Origen del pase: "b" = botón nuestro, "r" = referer de alpha. */
+export type AlphaPassOrigin = "b" | "r";
 
 function randomPassToken(): string {
   return (
@@ -324,15 +338,18 @@ function randomPassToken(): string {
 }
 
 /**
- * Crea un pase si la visita viene desde alpha.
- * Devuelve null si el usuario no llegó desde alpha.
+ * Crea un pase de alpha (un solo uso) y devuelve su token.
+ * origin = "b" (botón nuestro) | "r" (llegada directa por referer).
  */
-export async function createAlphaPass(ip?: string | null): Promise<string | null> {
+export async function createAlphaPass(
+  ip?: string | null,
+  origin: AlphaPassOrigin = "b"
+): Promise<string> {
   const db = await getDb();
   await ensureSchema(db);
 
   const now = Date.now();
-  const token = randomPassToken();
+  const token = `${origin}:${randomPassToken()}`;
   const ipHash = await hashIp(ip);
 
   await db
@@ -344,6 +361,33 @@ export async function createAlphaPass(ip?: string | null): Promise<string | null
     .run();
 
   return token;
+}
+
+/**
+ * ¿Hubo un pase por referer hace poco? Sirve para que recargar la
+ * página no regale códigos extra (mínimo 1 minuto entre códigos
+ * si el usuario no pasó por nuestro botón).
+ */
+export async function hasRecentRefererPass(
+  ip?: string | null,
+  withinMs = 60 * 1000
+): Promise<boolean> {
+  const ipHash = await hashIp(ip);
+  if (!ipHash) return false;
+
+  const db = await getDb();
+  await ensureSchema(db);
+
+  const row = (await db
+    .prepare(
+      `SELECT token FROM alpha_passes
+       WHERE ip_hash = ? AND token LIKE 'r:%' AND created_at > ?
+       LIMIT 1`
+    )
+    .bind(ipHash, Date.now() - withinMs)
+    .first()) as { token?: string } | null;
+
+  return Boolean(row?.token);
 }
 
 /**
@@ -364,17 +408,26 @@ export async function consumeAlphaPass(
     .prepare("SELECT * FROM alpha_passes WHERE token = ?")
     .bind(token)
     .first()) as
-    | { token: string; ip_hash: string | null; expires_at: number; used: number }
+    | {
+        token: string;
+        ip_hash: string | null;
+        created_at: number;
+        expires_at: number;
+        used: number;
+      }
     | null;
 
   if (!row) return false;
   if (row.used) return false;
   if (row.expires_at <= now) return false;
 
-  /* Si la IP no coincide con la del pase, no se acepta (anti-abuso). */
+  /* La IP debe coincidir; si el móvil cambia de IP durante la
+     visita a los anuncios, se acepta el pase si es muy reciente. */
   if (row.ip_hash) {
     const ipHash = await hashIp(ip);
-    if (!ipHash || ipHash !== row.ip_hash) return false;
+    if (!ipHash || (ipHash !== row.ip_hash && now - row.created_at > 5 * 60 * 1000)) {
+      return false;
+    }
   }
 
   const result = (await db
@@ -385,4 +438,10 @@ export async function consumeAlphaPass(
   const changes = result?.meta?.changes ?? 0;
 
   return changes > 0;
+}
+
+/** Crea las tablas de códigos/puntos si no existen (idempotente). */
+export async function ensureCodesSchema(): Promise<void> {
+  const db = await getDb();
+  await ensureSchema(db);
 }

@@ -5,8 +5,15 @@
    (Cloudflare/D1) porque también lo usa el cliente.
    ============================================================ */
 
-/** Número de pasos de verificación antes de habilitar la descarga. */
-export const RANKING_TOTAL_STEPS = 4;
+/**
+ * Número de "pasos" de verificación antes de habilitar la descarga.
+ *
+ * AHORA LA DESCARGA ES DIRECTA: no hay pasos de verificación (el
+ * anuncio lo pone el propio link de alpha de cada app). Se mantiene
+ * el valor 1 porque el servidor lo usa como estado final de la
+ * sesión de descarga.
+ */
+export const RANKING_TOTAL_STEPS = 1;
 
 /** Límites anti-abuso del ranking (se aplican en el servidor). */
 export const RANKING_LIMITS = {

@@ -3,14 +3,25 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { loadAccount } from "@/lib/accounts";
-import { getRanking, getVerifiedDownloads } from "@/lib/ranking";
+import { getRanking, getUserRanking } from "@/lib/ranking";
 
 export default function RankingPage() {
   const [acc, setAcc] = useState<ReturnType<typeof loadAccount> | null>(
     () => loadAccount() || null
   );
-  const [ranking, setRanking] = useState<Array<{ username: string; profilePhoto?: string; downloads: number; updatedAt: string }>>([]);
-  const [verified, setVerified] = useState<number | null>(null);
+  const [ranking, setRanking] = useState<
+    Array<{
+      username: string;
+      profilePhoto?: string;
+      downloads: number;
+      verifiedDownloads?: number;
+      bonus?: number;
+      updatedAt: string;
+    }>
+  >([]);
+  const [verified, setVerified] = useState<{ downloads: number; verifiedDownloads: number; bonus: number } | null>(
+    null
+  );
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -18,7 +29,7 @@ export default function RankingPage() {
       setLoading(true);
       setRanking(await getRanking());
       const account = loadAccount();
-      setVerified(account ? await getVerifiedDownloads(account.username) : null);
+      setVerified(account ? await getUserRanking(account.username) : null);
       setLoading(false);
     };
     load();
@@ -56,18 +67,17 @@ export default function RankingPage() {
 
       <h2 style={{ margin: "0 0 8px", fontSize: 20, fontWeight: 800 }}>🏆 Top descargas</h2>
       <p style={{ margin: "0 0 8px", fontSize: 13, color: "#9ca3af" }}>
-        Ranking global de quién más apps ha descargado.
+        Ranking global de quién más puntos tiene (descargas + códigos de alpha).
       </p>
       <p style={{ margin: "0 0 18px", fontSize: 12, color: "#6b7280" }}>
         ℹ️ Sólo cuentan las descargas <strong>verificadas</strong>: hay que
-        completar los 4 pasos y pulsar el enlace oficial de descarga. Cada
-        app suma una sola vez cada hora. Los códigos de alpha suman{" "}
-        <strong>2 puntos</strong> extra.
+        pulsar el enlace oficial de descarga. Cada app suma una sola vez
+        cada hora. Los códigos de alpha suman <strong>2 puntos</strong> extra.
       </p>
 
       {/* Generador de códigos: el enlace de alpha apunta a /codigos */}
       <a
-        href="/codigos"
+        href="/api/codes/go"
         className="bounce-click"
         style={{
           display: "block",
@@ -93,7 +103,7 @@ export default function RankingPage() {
           textAlign: "center",
         }}
       >
-        Entra por el link de alpha para ver los anuncios y recibir tu código.
+        Verás los anuncios de alpha y al volver te llegará tu código.
       </p>
 
       {!acc ? (
@@ -165,9 +175,12 @@ export default function RankingPage() {
               <p style={{ margin: 0, fontWeight: 700, fontSize: 16 }}>{acc.username}</p>
               <p style={{ margin: "2px 0 0", fontSize: 12, color: "#9ca3af" }}>
                 {myPos && myPos > 0 ? `#${myPos} del ranking` : "Fuera del top 50"} •{" "}
-                {verified !== null
-                  ? `${verified} descarga${verified !== 1 ? "s" : ""} verificada${verified !== 1 ? "s" : ""}`
+                {verified
+                  ? `${verified.verifiedDownloads} descarga${
+                      verified.verifiedDownloads !== 1 ? "s" : ""
+                    } verificada${verified.verifiedDownloads !== 1 ? "s" : ""}`
                   : "cargando..."}
+                {verified && verified.bonus > 0 ? ` • +${verified.bonus} pts` : ""}
               </p>
             </div>
           </div>
@@ -177,8 +190,7 @@ export default function RankingPage() {
           </h3>
           {ranking.length === 0 ? (
             <p style={{ color: "#9ca3af", fontSize: 13 }}>Aún no hay descargas registradas.</p>
-          ) : (
-            <div style={{ borderRadius: 14, border: "1px solid rgba(255,255,255,0.06)", overflow: "hidden" }}>
+          ) : (            <div style={{ borderRadius: 14, border: "1px solid rgba(255,255,255,0.06)", overflow: "hidden" }}>
               {ranking.map((entry, i) => {
                 const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `${i + 1}.`;
                 const isMe = acc && entry.username === acc.username;
@@ -243,6 +255,11 @@ export default function RankingPage() {
                       >
                         {entry.username}
                       </p>
+                      {entry.bonus ? (
+                        <p style={{ margin: "1px 0 0", fontSize: 11, color: "#fbbf24" }}>
+                          🎁 {entry.bonus} pts por códigos
+                        </p>
+                      ) : null}
                     </div>
                     <span
                       style={{
@@ -252,7 +269,7 @@ export default function RankingPage() {
                         whiteSpace: "nowrap",
                       }}
                     >
-                      {`${entry.downloads} descarga${entry.downloads !== 1 ? "s" : ""}`}
+                      {`${entry.downloads} punto${entry.downloads !== 1 ? "s" : ""}`}
                     </span>
                   </div>
                 );

@@ -9,7 +9,12 @@
 export type RankingEntry = {
   username: string;
   profilePhoto?: string;
+  /** Puntos totales (descargas verificadas + puntos por códigos). */
   downloads: number;
+  /** Descargas verificadas (sin los puntos extra). */
+  verifiedDownloads?: number;
+  /** Puntos extra por códigos de alpha. */
+  bonus?: number;
   updatedAt: string;
 };
 
@@ -17,6 +22,9 @@ type RankingRow = {
   username?: string;
   profile_photo?: string | null;
   downloads?: number;
+  verified_downloads?: number;
+  verifiedDownloads?: number;
+  bonus?: number;
   updated_at?: string;
 };
 
@@ -50,6 +58,8 @@ export async function getRanking(): Promise<RankingEntry[]> {
           username: row.username ?? "",
           profilePhoto: row.profile_photo ?? undefined,
           downloads: row.downloads ?? 0,
+          verifiedDownloads: row.verifiedDownloads ?? row.downloads ?? 0,
+          bonus: row.bonus ?? 0,
           updatedAt: row.updated_at ?? new Date().toISOString(),
         }));
       }
@@ -66,7 +76,7 @@ export async function getRanking(): Promise<RankingEntry[]> {
   }
 }
 
-/** Descargas verificadas (las que cuentan de verdad) de un usuario. */
+/** Puntos del ranking de un usuario (descargas + códigos). */
 export async function getVerifiedDownloads(username: string): Promise<number> {
   try {
     const res = await fetch(`/api/ranking?user=${encodeURIComponent(username)}`, {
@@ -77,6 +87,26 @@ export async function getVerifiedDownloads(username: string): Promise<number> {
     return typeof data?.downloads === "number" ? data.downloads : 0;
   } catch {
     return 0;
+  }
+}
+
+/** Detalle del ranking de un usuario (descargas verificadas + puntos extra). */
+export async function getUserRanking(
+  username: string
+): Promise<{ downloads: number; verifiedDownloads: number; bonus: number }> {
+  try {
+    const res = await fetch(`/api/ranking?user=${encodeURIComponent(username)}`, {
+      cache: "no-store",
+    });
+    if (!res.ok) return { downloads: 0, verifiedDownloads: 0, bonus: 0 };
+    const data = await res.json();
+    return {
+      downloads: Number(data?.downloads ?? 0),
+      verifiedDownloads: Number(data?.verifiedDownloads ?? 0),
+      bonus: Number(data?.bonus ?? 0),
+    };
+  } catch {
+    return { downloads: 0, verifiedDownloads: 0, bonus: 0 };
   }
 }
 

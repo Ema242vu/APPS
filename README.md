@@ -27,8 +27,8 @@ instrucciones completas están en [`supabase/README.md`](supabase/README.md).
 
 ## Códigos de alpha y puntos extra
 
-La subpágina `/codigos` genera 1 código por visita (sin los 4 pasos de
-verificación) y da **2 puntos** al ranking de quien lo genera.
+La subpágina `/codigos` genera 1 código por visita (sin pasos de verificación)
+y da **2 puntos** al ranking de quien lo genera.
 
 **Configuración** (Cloudflare Pages → Settings → Variables, o `wrangler.toml`):
 
@@ -37,12 +37,29 @@ ALPHA_LINK=https://alpharede.com/545PJix1p3B   # link de alpha que redirige a /c
 ALPHA_DOMAIN=alpharede.com                   # dominio para validar el Referer
 ```
 
-Flujo: el usuario entra por el link de alpha → ve los anuncios → llega a
-`/codigos` → recibe su código (1 por visita) → canjea en **Cuenta → Códigos**
-por 30 minutos sin pasos.
+Flujo:
 
-El paso de alpha se valida con un token de un solo uso vinculado a la IP
-(`alpha_passes`), así que no se puede generar códigos falsos.
+1. El usuario pulsa **"🎁 Generar código (+2 puntos)"** (ranking o Cuenta).
+2. `/api/codes/go` le guarda un pase de un solo uso en una cookie httpOnly y
+   lo redirige (302) al link de alpha.
+3. Alpha muestra los anuncios y devuelve al usuario a `/codigos`.
+4. `/codigos` canjea el pase por **1 código** (`PERS-XXXXXXX`) + **2 puntos**.
+5. El código se canjea en **Cuenta → Códigos** por 30 minutos de acceso
+   directo extra.
+
+Como el pase viaja en una cookie (y no en el `Referer`), el ciclo funciona
+aunque alpha quite la cabecera de referencia. Cada pase es de un solo uso y
+está vinculado a la IP (`alpha_passes`), así que no se pueden generar códigos
+falsos ni repetir el mismo pase.
+
+## Descargas de las APKs
+
+Las descargas son **directas**: no hay pasos de verificación. Al pulsar
+"⬇ Descargar" el servidor (`/api/download/go`) redirige al link oficial de
+alpha de cada app, que es donde están los anuncios y el archivo.
+
+El punto del ranking se concede en ese momento (al pulsar el enlace
+oficial), con un cooldown de 1 punto por app cada hora.
 
 
 ## Learn More

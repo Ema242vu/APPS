@@ -214,10 +214,12 @@ export async function startOrResumeSession(input: {
 
   const id = randomToken();
   const token = randomToken();
-  const skip = Boolean(input.skip);
-  const step = skip ? RANKING_TOTAL_STEPS : 1;
-  const status: SessionStatus = skip ? "ready" : "active";
-  const goToken = skip ? randomToken() : null;
+  /* La descarga es directa: no hay pasos de verificación. La sesión
+     nace "lista" y con su token de clic, así el punto del ranking se
+     concede cuando el usuario pulsa el enlace oficial. */
+  const step = RANKING_TOTAL_STEPS;
+  const status: SessionStatus = "ready";
+  const goToken = randomToken();
   const expiresAt = now + RANKING_LIMITS.sessionTtlMs;
 
   await db

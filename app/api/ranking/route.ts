@@ -1,18 +1,47 @@
-import { getCloudflareContext } from "@opennextjs/cloudflare";
+/* ============================================================
+   API del ranking de descargas.
+
+   Devuelve la lista de usuarios ordenada por puntos:
+   descargas verificadas + puntos extra por códigos de alpha.
+
+   IMPORTANTE: la tabla ranking_points se crea sola la primera vez
+   (ver ensureCodesSchema). Si por lo que sea no existiera, la API
+   cae en una consulta de respaldo para que el ranking NUNCA
+   aparezca vacío.
+   ============================================================ */
+
 import { NextResponse } from "next/server";
+import { ensureCodesSchema } from "@/lib/codes-server";
 
 export const dynamic = "force-dynamic";
 
+type Row = {
+  username: string;
+  profile_photo?: string | null;
+  downloads?: number;
+  bonus?: number;
+  updated_at?: string;
+};
+
 export async function GET(req: Request) {
+  const user = new URL(req.url).searchParams.get("user");
+
   try {
+    /* Asegura que existan las tablas de puntos (idempotente). */
+    await ensureCodesSchema();
+  } catch {
+    /* Si falla, seguimos: la consulta de respaldo no necesita la tabla. */
+  }
+
+  try {
+    const { getCloudflareContext } = await import("@opennextjs/cloudflare");
     const { env } = await getCloudflareContext();
-    const user = new URL(req.url).searchParams.get("user");
     const db = env.DB;
     if (!db) return NextResponse.json([], { status: 200 });
 
-    /* Descargas verificadas + puntos por códigos de un usuario concreto. */
+    /* Detalle de un usuario concreto. */
     if (user) {
-      const row = await db
+      const row = (await db
         .prepare(
           `SELECT a.username, a.profile_photo, a.downloads, a.updated_at,
                   COALESCE(p.points, 0) AS bonus
@@ -21,16 +50,24 @@ export async function GET(req: Request) {
            WHERE a.username = ?`
         )
         .bind(user)
-        .first();
-      const bonus = Number((row as { bonus?: number } | null)?.bonus ?? 0);
-      const downloads = Number((row as { downloads?: number } | null)?.downloads ?? 0);
+        .first()) as Row | null;
+
+      const bonus = Number(row?.bonus ?? 0);
+      const downloads = Number(row?.downloads ?? 0);
+
       return NextResponse.json(
         row
-          ? { ...row, downloads: downloads + bonus, verifiedDownloads: downloads, bonus }
+          ? {
+              ...row,
+              downloads: downloads + bonus,
+              verifiedDownloads: downloads,
+              bonus,
+            }
           : { username: user, downloads: bonus, verifiedDownloads: 0, bonus }
       );
     }
 
+    /* Lista general (top 50). */
     const { results } = await db
       .prepare(
         `SELECT a.username, a.profile_photo, a.downloads, a.updated_at,
@@ -41,18 +78,53 @@ export async function GET(req: Request) {
          ORDER BY total DESC LIMIT 50`
       )
       .all();
-    const rows = (results ?? []) as Array<{
-      downloads?: number;
-      bonus?: number;
-      [key: string]: unknown;
-    }>;
+
+    const rows = (results ?? []) as Row[];
     return NextResponse.json(
       rows.map((row) => ({
         ...row,
         downloads: Number(row.downloads ?? 0) + Number(row.bonus ?? 0),
+        verifiedDownloads: Number(row.downloads ?? 0),
+        bonus: Number(row.bonus ?? 0),
       }))
     );
   } catch {
-    return NextResponse.json([], { status: 200 });
+    /* Respaldo: sólo la tabla accounts (el ranking nunca se pierde). */
+    try {
+      const { getCloudflareContext } = await import("@opennextjs/cloudflare");
+      const { env } = await getCloudflareContext();
+      const db = env.DB;
+      if (!db) return NextResponse.json([], { status: 200 });
+
+      if (user) {
+        const row = (await db
+          .prepare("SELECT username, profile_photo, downloads, updated_at FROM accounts WHERE username = ?")
+          .bind(user)
+          .first()) as Row | null;
+        const downloads = Number(row?.downloads ?? 0);
+        return NextResponse.json(
+          row
+            ? { ...row, downloads, verifiedDownloads: downloads, bonus: 0 }
+            : { username: user, downloads: 0, verifiedDownloads: 0, bonus: 0 }
+        );
+      }
+
+      const { results } = await db
+        .prepare(
+          "SELECT username, profile_photo, downloads, updated_at FROM accounts ORDER BY downloads DESC LIMIT 50"
+        )
+        .all();
+      const rows = (results ?? []) as Row[];
+      return NextResponse.json(
+        rows.map((row) => ({
+          ...row,
+          downloads: Number(row.downloads ?? 0),
+          verifiedDownloads: Number(row.downloads ?? 0),
+          bonus: 0,
+        }))
+      );
+    } catch {
+      return NextResponse.json([], { status: 200 });
+    }
   }
 }

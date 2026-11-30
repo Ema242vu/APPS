@@ -125,7 +125,7 @@ export function applyRedeemedCode(
   saveAccount(next);
   return {
     ok: true,
-    msg: "Código canjeado. Tienes 30 minutos sin pasos en las descargas.",
+    msg: "Código canjeado. Tienes 30 minutos de acceso directo extra.",
     account: next,
   };
 }

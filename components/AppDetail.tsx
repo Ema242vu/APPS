@@ -644,7 +644,8 @@ export default function AppDetail({ app }: { app: App }) {
                   textAlign: "center",
                 }}
               >
-                Ambos enlaces pasan por los 4 pasos de verificación.
+                Ambos enlaces van directo al archivo (verás los anuncios de
+                alpha).
               </p>
             </>
           ) : (
