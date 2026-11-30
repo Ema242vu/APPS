@@ -13,7 +13,7 @@
    También se pueden definir en wrangler.toml / wrangler.jsonc.
    ============================================================ */
 
-const FALLBACK_ALPHA_LINK = "https://alpharede.com/XXXXXXXX";
+const FALLBACK_ALPHA_LINK = "https://alpharede.com/545PJix1p3B";
 const FALLBACK_ALPHA_DOMAIN = "alpharede.com";
 
 /** Link de alpha al que se manda al usuario para ver los anuncios. */

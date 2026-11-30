@@ -33,7 +33,7 @@ verificación) y da **2 puntos** al ranking de quien lo genera.
 **Configuración** (Cloudflare Pages → Settings → Variables, o `wrangler.toml`):
 
 ```
-ALPHA_LINK=https://alpharede.com/XXXXXXXX   # link de alpha que redirige a /codigos
+ALPHA_LINK=https://alpharede.com/545PJix1p3B   # link de alpha que redirige a /codigos
 ALPHA_DOMAIN=alpharede.com                   # dominio para validar el Referer
 ```
 

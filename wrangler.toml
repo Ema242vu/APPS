@@ -5,5 +5,5 @@ pages_build_dir = ".next"
 [vars]
 NEXT_PUBLIC_SITE_URL = "https://mi-sitio.pages.dev"
 # Link de alpha que redirige a /codigos (el usuario ve los anuncios y recibe su código)
-ALPHA_LINK = "https://alpharede.com/XXXXXXXX"
+ALPHA_LINK = "https://alpharede.com/545PJix1p3B"
 ALPHA_DOMAIN = "alpharede.com"
