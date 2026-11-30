@@ -1,0 +1,402 @@
+/* ============================================================
+   Ruleta de premios — lógica de servidor (Cloudflare D1).
+
+   Reglas:
+   1. Cada giro necesita un código (el que se consigue después de
+      ver los anuncios de alpha). 1 código = 1 giro.
+   2. El premio lo decide el servidor (nada deTrucos en el cliente).
+   3. Cada 250 giros de la misma persona se entrega un regalo
+      garantizado.
+   4. Los premios grandes (80 robux / 100 diamantes) tienen poca
+      probabilidad (1 sector de 20 en cada uno).
+
+   Tablas:
+   - roulette_spins   → nº de giros por cuenta
+   - roulette_tickets → códigos ya usados para girar
+   - roulette_prizes  → premios entregados
+   ============================================================ */
+
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+import type { D1DatabaseLike } from "@/lib/d1-types";
+import { hashIp } from "@/lib/ranking-server";
+import { ensureCodesSchema, generateCode } from "@/lib/codes-server";
+import {
+  ROULETTE_GIFT,
+  ROULETTE_GIFT_EVERY,
+  ROULETTE_SEGMENTS,
+} from "@/lib/roulette-constants";
+
+type Db = D1DatabaseLike;
+
+export class RouletteError extends Error {
+  status: number;
+
+  constructor(message: string, status = 400) {
+    super(message);
+    this.name = "RouletteError";
+    this.status = status;
+  }
+}
+
+export type RoulettePrize = {
+  code: string;
+  label: string;
+  kind: "nada" | "robux" | "diamantes" | "regalo";
+  amount: number;
+  spins: number;
+  createdAt: number;
+};
+
+export type SpinResult = {
+  /** Índice del sector (0-19) donde paró la ruleta. */
+  index: number;
+  /** Premio del sector. */
+  prize: { kind: RoulettePrize["kind"]; amount: number; label: string; code: string | null };
+  /** Giros totales de la cuenta. */
+  spins: number;
+  /** Giros que faltan para el siguiente regalo garantizado. */
+  nextGiftIn: number;
+  /** Premio del regalo garantizado (si este giro lo desbloqueó). */
+  gift: { label: string; code: string } | null;
+};
+
+let schemaPromise: Promise<void> | null = null;
+
+async function getDb(): Promise<Db> {
+  const { env } = await getCloudflareContext();
+  const db = env.DB;
+  if (!db) throw new RouletteError("Base de datos no disponible", 503);
+  return db;
+}
+
+async function ensureSchema(db: Db): Promise<void> {
+  if (!schemaPromise) {
+    schemaPromise = (async () => {
+      await db
+        .prepare(
+          `CREATE TABLE IF NOT EXISTS roulette_spins (
+             username TEXT PRIMARY KEY,
+             spins INTEGER NOT NULL DEFAULT 0,
+             updated_at INTEGER NOT NULL
+           )`
+        )
+        .run();
+      await db
+        .prepare(
+          `CREATE TABLE IF NOT EXISTS roulette_tickets (
+             code TEXT PRIMARY KEY,
+             username TEXT NOT NULL,
+             created_at INTEGER NOT NULL,
+             ip_hash TEXT
+           )`
+        )
+        .run();
+      await db
+        .prepare(
+          `CREATE TABLE IF NOT EXISTS roulette_prizes (
+             id TEXT PRIMARY KEY,
+             username TEXT NOT NULL,
+             code TEXT NOT NULL,
+             label TEXT NOT NULL,
+             kind TEXT NOT NULL,
+             amount INTEGER NOT NULL DEFAULT 0,
+             spins INTEGER NOT NULL DEFAULT 0,
+             created_at INTEGER NOT NULL
+           )`
+        )
+        .run();
+      await db
+        .prepare(
+          `CREATE INDEX IF NOT EXISTS idx_roulette_prizes_user
+             ON roulette_prizes (username, created_at)`
+        )
+        .run();
+    })().catch((error) => {
+      schemaPromise = null;
+      throw error;
+    });
+  }
+  return schemaPromise;
+}
+
+/** Crea las tablas de la ruleta si no existen (idempotente). */
+export async function ensureRouletteSchema(): Promise<void> {
+  const db = await getDb();
+  await ensureSchema(db);
+  await ensureCodesSchema();
+}
+
+function normalizeUsername(value: unknown): string {
+  if (typeof value !== "string") return "";
+  return value.trim().slice(0, 40);
+}
+
+function normalizeCode(value: unknown): string {
+  if (typeof value !== "string") return "";
+  return value.trim().toUpperCase().slice(0, 40);
+}
+
+/* Alfabeto sin caracteres ambiguos (0/O, 1/I/L). */
+const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+
+function randomSuffix(length = 6): string {
+  let out = "";
+  const values = new Uint32Array(length);
+  if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+    crypto.getRandomValues(values);
+  }
+  for (let i = 0; i < length; i += 1) {
+    const n = values[i] ?? Math.floor(Math.random() * 0xffffffff);
+    out += ALPHABET[n % ALPHABET.length];
+  }
+  return out;
+}
+
+/** Elige el sector del premio (decisión del servidor). */
+function pickSegment(): number {
+  const total = ROULETTE_SEGMENTS.length;
+  if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+    const value = new Uint32Array(1);
+    crypto.getRandomValues(value);
+    return (value[0] ?? 0) % total;
+  }
+  return Math.floor(Math.random() * total);
+}
+
+function prizeCode(kind: RoulettePrize["kind"], amount: number): string {
+  if (kind === "regalo") return `PREMIO-GIFT-${randomSuffix(6)}`;
+  if (kind === "robux") return `PREMIO-RBX${amount}-${randomSuffix(6)}`;
+  if (kind === "diamantes") return `PREMIO-DIA${amount}-${randomSuffix(6)}`;
+  return "";
+}
+
+/**
+ * Crea un código para girar (el mismo sistema que /codigos: tras ver
+ * los anuncios de alpha). Suma los mismos puntos al ranking.
+ */
+export async function createSpinTicket(input: {
+  username: string;
+  accountId?: string | null;
+  profilePhoto?: string | null;
+  ip?: string | null;
+}): Promise<{ code: string; points: number }> {
+  const username = normalizeUsername(input.username);
+  if (!username) throw new RouletteError("Crea tu cuenta para girar.", 400);
+
+  const result = await generateCode({
+    username,
+    accountId: input.accountId ?? null,
+    profilePhoto: input.profilePhoto ?? null,
+    ip: input.ip ?? null,
+  });
+
+  return { code: result.code, points: result.points };
+}
+
+/** Código válido del usuario que todavía no se ha usado para girar. */
+export async function getAvailableCode(username: string): Promise<string | null> {
+  const user = normalizeUsername(username);
+  if (!user) return null;
+
+  const db = await getDb();
+  await ensureSchema(db);
+  await ensureCodesSchema();
+
+  const row = (await db
+    .prepare(
+      `SELECT code FROM user_codes
+       WHERE username = ? AND expires_at > ?
+         AND code NOT IN (SELECT code FROM roulette_tickets)
+       ORDER BY created_at DESC LIMIT 1`
+    )
+    .bind(user, Date.now())
+    .first()) as { code?: string } | null;
+
+  return row?.code ?? null;
+}
+
+/** Giros totales de una cuenta. */
+export async function getSpinCount(username: string): Promise<number> {
+  const user = normalizeUsername(username);
+  if (!user) return 0;
+
+  const db = await getDb();
+  await ensureSchema(db);
+
+  const row = (await db
+    .prepare("SELECT spins FROM roulette_spins WHERE username = ?")
+    .bind(user)
+    .first()) as { spins?: number } | null;
+
+  return Number(row?.spins ?? 0);
+}
+
+/** Premios entregados a una cuenta (los últimos). */
+export async function getPrizes(username: string): Promise<RoulettePrize[]> {
+  const user = normalizeUsername(username);
+  if (!user) return [];
+
+  const db = await getDb();
+  await ensureSchema(db);
+
+  const { results } = await db
+    .prepare(
+      `SELECT code, label, kind, amount, spins, created_at
+       FROM roulette_prizes WHERE username = ?
+       ORDER BY created_at DESC LIMIT 25`
+    )
+    .bind(user)
+    .all();
+
+  const rows = (results ?? []) as Array<{
+    code?: string;
+    label?: string;
+    kind?: string;
+    amount?: number;
+    spins?: number;
+    created_at?: number;
+  }>;
+
+  return rows.map((row) => ({
+    code: row.code ?? "",
+    label: row.label ?? "",
+    kind: (row.kind as RoulettePrize["kind"]) ?? "nada",
+    amount: Number(row.amount ?? 0),
+    spins: Number(row.spins ?? 0),
+    createdAt: Number(row.created_at ?? 0),
+  }));
+}
+
+/**
+ * Gira la ruleta: consume el código, cuenta el giro y devuelve el
+ * premio. El premio grande se decide en el servidor.
+ */
+export async function spinRoulette(input: {
+  code: string;
+  username: string;
+  ip?: string | null;
+}): Promise<SpinResult> {
+  const code = normalizeCode(input.code);
+  const username = normalizeUsername(input.username);
+
+  if (!code) throw new RouletteError("Escribe un código para girar.", 400);
+  if (!username) throw new RouletteError("Inicia sesión para girar.", 400);
+
+  const db = await getDb();
+  await ensureSchema(db);
+  await ensureCodesSchema();
+
+  const now = Date.now();
+
+  /* 1) El código existe, es del usuario y no ha caducado. */
+  const row = (await db
+    .prepare("SELECT * FROM user_codes WHERE code = ?")
+    .bind(code)
+    .first()) as
+    | { code: string; username: string; expires_at: number }
+    | null;
+
+  if (!row)
+    throw new RouletteError(
+      "Ese código no existe. Consigue uno nuevo viendo los anuncios de alpha.",
+      404
+    );
+  if (row.username !== username)
+    throw new RouletteError("Ese código no pertenece a tu cuenta.", 403);
+  if (row.expires_at <= now)
+    throw new RouletteError("Ese código ya caducó. Pide uno nuevo.", 410);
+
+  /* 2) Un código = un giro (no se puede reutilizar). */
+  const ipHash = await hashIp(input.ip);
+  try {
+    await db
+      .prepare(
+        `INSERT INTO roulette_tickets (code, username, created_at, ip_hash)
+         VALUES (?, ?, ?, ?)`
+      )
+      .bind(code, username, now, ipHash)
+      .run();
+  } catch {
+    throw new RouletteError("Ese código ya se usó en un giro.", 409);
+  }
+
+  /* 3) Contador de giros de la cuenta. */
+  const current = (await db
+    .prepare("SELECT spins FROM roulette_spins WHERE username = ?")
+    .bind(username)
+    .first()) as { spins?: number } | null;
+
+  const spins = Number(current?.spins ?? 0) + 1;
+
+  await db
+    .prepare(
+      `INSERT INTO roulette_spins (username, spins, updated_at)
+       VALUES (?, ?, ?)
+       ON CONFLICT(username) DO UPDATE SET
+         spins = excluded.spins,
+         updated_at = excluded.updated_at`
+    )
+    .bind(username, spins, now)
+    .run();
+
+  /* 4) El premio lo decide el servidor. */
+  const index = pickSegment();
+  const segment = ROULETTE_SEGMENTS[index];
+
+  let prize: SpinResult["prize"] = {
+    kind: segment.kind,
+    amount: segment.amount,
+    label: segment.label,
+    code: null,
+  };
+
+  if (segment.kind !== "nada") {
+    const pCode = prizeCode(segment.kind, segment.amount);
+    await db
+      .prepare(
+        `INSERT INTO roulette_prizes
+           (id, username, code, label, kind, amount, spins, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .bind(
+        `${pCode}-${now}`,
+        username,
+        pCode,
+        segment.label,
+        segment.kind,
+        segment.amount,
+        spins,
+        now
+      )
+      .run();
+    prize = { ...prize, code: pCode };
+  }
+
+  /* 5) Regalo garantizado cada 250 giros. */
+  let gift: SpinResult["gift"] = null;
+  if (spins % ROULETTE_GIFT_EVERY === 0) {
+    const gCode = prizeCode("regalo", ROULETTE_GIFT.robux);
+    await db
+      .prepare(
+        `INSERT INTO roulette_prizes
+           (id, username, code, label, kind, amount, spins, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .bind(
+        `${gCode}-${now}`,
+        username,
+        gCode,
+        ROULETTE_GIFT.label,
+        "regalo",
+        ROULETTE_GIFT.robux,
+        spins,
+        now
+      )
+      .run();
+    gift = { label: ROULETTE_GIFT.label, code: gCode };
+  }
+
+  const nextGiftIn = ROULETTE_GIFT_EVERY - (spins % ROULETTE_GIFT_EVERY);
+
+  return { index, prize, spins, nextGiftIn, gift };
+}

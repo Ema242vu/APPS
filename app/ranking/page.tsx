@@ -106,6 +106,37 @@ export default function RankingPage() {
         Verás los anuncios de alpha y al volver te llegará tu código.
       </p>
 
+      {/* Ruleta de premios */}
+      <Link
+        href="/ruleta"
+        className="bounce-click"
+        style={{
+          display: "block",
+          marginBottom: 18,
+          padding: "16px 18px",
+          borderRadius: 16,
+          background: "linear-gradient(135deg, #a855f7, #6366f1)",
+          color: "#ffffff",
+          fontWeight: 800,
+          fontSize: 15,
+          textDecoration: "none",
+          textAlign: "center",
+          boxShadow: "0 8px 24px rgba(168,85,247,0.25)",
+        }}
+      >
+        🎡 Ruleta de premios (Robux y diamantes)
+      </Link>
+      <p
+        style={{
+          margin: "-8px 0 18px",
+          fontSize: 12,
+          color: "#6b7280",
+          textAlign: "center",
+        }}
+      >
+        Cada código de alpha te da 1 giro. Cada 250 giros, regalo garantizado.
+      </p>
+
       {!acc ? (
         <div
           style={{

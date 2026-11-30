@@ -149,15 +149,22 @@ function normalizeCode(value: unknown): string {
 /**
  * Genera un código para la cuenta indicada y suma los puntos.
  * Solo 1 código por visita (la página lo pide una sola vez al cargar).
+ *
+ * options.rankingPoints: cuántos puntos suma al ranking (0 = ninguno).
  */
-export async function generateCode(input: {
-  username: string;
-  accountId?: string | null;
-  profilePhoto?: string | null;
-  ip?: string | null;
-}): Promise<GeneratedCode> {
+export async function generateCode(
+  input: {
+    username: string;
+    accountId?: string | null;
+    profilePhoto?: string | null;
+    ip?: string | null;
+  },
+  options?: { rankingPoints?: number }
+): Promise<GeneratedCode> {
   const username = normalizeUsername(input.username);
   if (!username) throw new CodeError("Necesitas una cuenta para generar códigos.", 400);
+
+  const rankingPoints = options?.rankingPoints ?? CODE_POINTS;
 
   const db = await getDb();
   await ensureSchema(db);
@@ -224,36 +231,41 @@ export async function generateCode(input: {
       code,
       username,
       typeof input.accountId === "string" ? input.accountId.slice(0, 64) : null,
-      CODE_POINTS,
+      rankingPoints,
       now,
       expiresAt,
       ipHash
     )
     .run();
 
-  /* Que la cuenta exista en el ranking aunque no haya descargado nada. */
-  await db
-    .prepare(
-      `INSERT INTO accounts (username, profile_photo, downloads, updated_at)
-       VALUES (?, ?, 0, datetime('now'))
-       ON CONFLICT(username) DO NOTHING`
-    )
-    .bind(username, typeof input.profilePhoto === "string" ? input.profilePhoto.slice(0, 500000) : null)
-    .run();
+  if (rankingPoints > 0) {
+    /* Que la cuenta exista en el ranking aunque no haya descargado nada. */
+    await db
+      .prepare(
+        `INSERT INTO accounts (username, profile_photo, downloads, updated_at)
+         VALUES (?, ?, 0, datetime('now'))
+         ON CONFLICT(username) DO NOTHING`
+      )
+      .bind(
+        username,
+        typeof input.profilePhoto === "string" ? input.profilePhoto.slice(0, 500000) : null
+      )
+      .run();
 
-  /* Puntos extra para el ranking. */
-  await db
-    .prepare(
-      `INSERT INTO ranking_points (username, points, updated_at)
-       VALUES (?, ?, ?)
-       ON CONFLICT(username) DO UPDATE SET
-         points = points + excluded.points,
-         updated_at = excluded.updated_at`
-    )
-    .bind(username, CODE_POINTS, now)
-    .run();
+    /* Puntos extra para el ranking. */
+    await db
+      .prepare(
+        `INSERT INTO ranking_points (username, points, updated_at)
+         VALUES (?, ?, ?)
+         ON CONFLICT(username) DO UPDATE SET
+           points = points + excluded.points,
+           updated_at = excluded.updated_at`
+      )
+      .bind(username, rankingPoints, now)
+      .run();
+  }
 
-  return { code, username, points: CODE_POINTS, expiresAt };
+  return { code, username, points: rankingPoints, expiresAt };
 }
 
 /** Canjea un código: sólo una vez y sólo por la cuenta que lo generó. */

@@ -7,3 +7,5 @@ NEXT_PUBLIC_SITE_URL = "https://mi-sitio.pages.dev"
 # Link de alpha que redirige a /codigos (el usuario ve los anuncios y recibe su código)
 ALPHA_LINK = "https://alpharede.com/545PJix1p3B"
 ALPHA_DOMAIN = "alpharede.com"
+# Link de alpha de la ruleta de premios (si no se define, se usa ALPHA_LINK)
+ROULETTE_ALPHA_LINK = "https://alpharede.com/545PJix1p3B"

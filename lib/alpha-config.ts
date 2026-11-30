@@ -23,6 +23,16 @@ export function getAlphaLink(): string {
   return link || FALLBACK_ALPHA_LINK;
 }
 
+/**
+ * Link de alpha de la ruleta de premios.
+ * Si no se define ROULETTE_ALPHA_LINK se usa el de /codigos.
+ */
+export function getRouletteAlphaLink(): string {
+  const env = process.env as Record<string, string | undefined>;
+  const link = (env.ROULETTE_ALPHA_LINK || "").trim();
+  return link || getAlphaLink();
+}
+
 /** Dominio de alpha: se usa para validar el Referer de entrada. */
 export function getAlphaDomain(): string {
   const env = process.env as Record<string, string | undefined>;

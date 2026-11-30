@@ -154,6 +154,40 @@ export default function CuentaPage() {
               marginTop: 16,
               padding: 14,
               borderRadius: 10,
+              background: "rgba(168,85,247,0.10)",
+              border: "1px solid rgba(168,85,247,0.25)",
+            }}
+          >
+            <h3 style={{ margin: "0 0 8px", fontSize: 14, fontWeight: 700 }}>
+              🎡 Ruleta de premios
+            </h3>
+            <p style={{ margin: "0 0 10px", fontSize: 13, color: "#9ca3af" }}>
+              Gira la ruleta con tus códigos de alpha y gana Robux y diamantes.
+              Cada 250 giros te toca un regalo garantizado.
+            </p>
+            <Link
+              href="/ruleta"
+              className="bounce-click"
+              style={{
+                display: "inline-block",
+                padding: "10px 16px",
+                borderRadius: 10,
+                border: "none",
+                background: "linear-gradient(135deg, #a855f7, #6366f1)",
+                color: "#ffffff",
+                fontWeight: 700,
+                fontSize: 13,
+                textDecoration: "none",
+              }}
+            >
+              Ir a la ruleta
+            </Link>
+          </div>
+          <div
+            style={{
+              marginTop: 16,
+              padding: 14,
+              borderRadius: 10,
               background: "rgba(250,204,21,0.08)",
               border: "1px solid rgba(250,204,21,0.2)",
             }}

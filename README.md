@@ -53,13 +53,38 @@ está vinculado a la IP (`alpha_passes`), así que no se pueden generar códigos
 falsos ni repetir el mismo pase.
 
 ## Descargas de las APKs
-
 Las descargas son **directas**: no hay pasos de verificación. Al pulsar
 "⬇ Descargar" el servidor (`/api/download/go`) redirige al link oficial de
 alpha de cada app, que es donde están los anuncios y el archivo.
 
 El punto del ranking se concede en ese momento (al pulsar el enlace
 oficial), con un cooldown de 1 punto por app cada hora.
+
+## Ruleta de premios
+
+La subpágina `/ruleta` gira una ruleta con premios: **80 Robux**, **100
+diamantes** y más (5/10/25/50). El premio lo decide el servidor.
+
+- **1 código de alpha = 1 giro** (el código se consigue tras ver los anuncios).
+- Cada **250 giros** de la misma cuenta se entrega un **regalo garantizado**
+  (500 Robux + 1.000 Diamantes).
+- Los premios grandes tienen **poca probabilidad**: 80 Robux y 100 Diamantes
+  son 1 sector de 20 cada uno (5% cada uno).
+- Cada premio se entrega como código (`PREMIO-RBX80-XXXXXX`, `PREMIO-DIA100-...`)
+  que el usuario copia y el administrador entrega.
+
+**Configuración**:
+
+```
+ROULETTE_ALPHA_LINK=https://alpharede.com/XXXXXXXX   # link de alpha de la ruleta
+```
+
+Si no se define `ROULETTE_ALPHA_LINK`, se usa `ALPHA_LINK`.
+
+La ruleta usa el mismo sistema de pases que `/codigos`: el botón "🎬 Ver
+anuncios y conseguir un código" (`/api/roulette/go`) guarda un pase de un
+solo uso en una cookie y redirige a alpha; al volver a `/ruleta` ese pase se
+canjea por el código del giro.
 
 
 ## Learn More
