@@ -1,17 +1,19 @@
 /* ============================================================
-   Ranking de descargas (cliente).
+   Ranking de puntos (cliente).
 
    IMPORTANTE: el contador real del ranking lo decide el servidor
-   (ver /api/download/go). Aquí sólo se guarda una copia local para
-   poder mostrarla si la API no responde.
+   (tabla ranking_points). Los puntos sólo vienen del link de alpha
+   del ranking (códigos + ruleta): las descargas de apps NO suman.
+   Aquí sólo se guarda una copia local para poder mostrarla si la
+   API no responde.
    ============================================================ */
 
 export type RankingEntry = {
   username: string;
   profilePhoto?: string;
-  /** Puntos totales (descargas verificadas + puntos por códigos). */
+  /** Puntos totales (sólo por códigos de alpha). */
   downloads: number;
-  /** Descargas verificadas (sin los puntos extra). */
+  /** Descargas verificadas (a día de hoy: 0, las apps no suman). */
   verifiedDownloads?: number;
   /** Puntos extra por códigos de alpha. */
   bonus?: number;
@@ -76,7 +78,7 @@ export async function getRanking(): Promise<RankingEntry[]> {
   }
 }
 
-/** Puntos del ranking de un usuario (descargas + códigos). */
+/** Puntos del ranking de un usuario (sólo por códigos de alpha). */
 export async function getVerifiedDownloads(username: string): Promise<number> {
   try {
     const res = await fetch(`/api/ranking?user=${encodeURIComponent(username)}`, {
@@ -90,7 +92,7 @@ export async function getVerifiedDownloads(username: string): Promise<number> {
   }
 }
 
-/** Detalle del ranking de un usuario (descargas verificadas + puntos extra). */
+/** Detalle del ranking de un usuario (puntos por códigos de alpha). */
 export async function getUserRanking(
   username: string
 ): Promise<{ downloads: number; verifiedDownloads: number; bonus: number }> {

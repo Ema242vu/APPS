@@ -7,8 +7,6 @@ import {
   ROULETTE_GIFT,
   ROULETTE_GIFT_EVERY,
   ROULETTE_MIN,
-  ROULETTE_NOTHING_ODDS,
-  ROULETTE_PRIZE_LIST,
   ROULETTE_SEGMENTS,
 } from "@/lib/roulette-constants";
 
@@ -47,8 +45,6 @@ const C = {
 const SEGMENT_ANGLE = 360 / ROULETTE_SEGMENTS.length;
 /* Con muchos sectores el texto tiene que ser más pequeño para no solaparse. */
 const LABEL_FONT_SIZE = ROULETTE_SEGMENTS.length > 24 ? 6 : 7.5;
-/* Formatea porcentajes en español (2,5%). */
-const pct = (value: number) => value.toLocaleString("es-ES");
 
 export default function RouletteWheel({ alphaLink }: Props) {
   const [acc] = useState(() => loadAccount());
@@ -159,7 +155,14 @@ export default function RouletteWheel({ alphaLink }: Props) {
             ref,
           }),
         });
-        if (!res.ok) return;
+        if (!res.ok) {
+          /* Si volvió demasiado rápido de alpha, se le avisa. */
+          const data = await res.json().catch(() => null);
+          if (!cancelled && data?.reason === "too_fast") {
+            setError(String(data.error || "Has vuelto de alpha demasiado rápido."));
+          }
+          return;
+        }
         const data = await res.json();
         if (cancelled || !data?.code) return;
         setCode(String(data.code));
@@ -325,36 +328,9 @@ export default function RouletteWheel({ alphaLink }: Props) {
             Gana Robux y diamantes
           </h1>
           <p style={{ fontSize: "13px", color: C.muted, margin: "6px 0 0 0" }}>
-            1 código de alpha = 1 giro. Cada premio tiene un{" "}
-            {pct(ROULETTE_PRIZE_LIST[0]?.odds ?? 0)}% de probabilidad y el{" "}
-            {pct(ROULETTE_NOTHING_ODDS)}% de los giros son nada.
+            1 código de alpha = 1 giro. ¡Los premios son raresimos, mucha
+            suerte!
           </p>
-          <div
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              gap: 6,
-              justifyContent: "center",
-              marginTop: 10,
-            }}
-          >
-            {ROULETTE_PRIZE_LIST.map((p) => (
-              <span
-                key={p.label}
-                style={{
-                  fontSize: 11,
-                  fontWeight: 700,
-                  padding: "4px 10px",
-                  borderRadius: 20,
-                  background: `${p.color}22`,
-                  color: p.color,
-                  border: `1px solid ${p.color}55`,
-                }}
-              >
-                {p.label} · {p.odds}%
-              </span>
-            ))}
-          </div>
           <p
             style={{
               fontSize: 12,

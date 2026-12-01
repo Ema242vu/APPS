@@ -10,7 +10,6 @@ import {
   remainingSkipMinutes,
   incrementDownloads,
 } from "@/lib/accounts";
-import { recordLocalDownload } from "@/lib/ranking";
 import SkipBanner from "@/components/SkipBanner";
 
 const C = {
@@ -65,8 +64,8 @@ type Props = {
    /api/download/go) le redirige al link oficial de alpha, que es
    donde ve los anuncios y donde está el APK.
 
-   El punto del ranking lo concede el servidor en ese momento,
-   así que sólo cuenta si el usuario pulsa realmente el enlace.
+   Las descargas de apps NO suman puntos al ranking: los puntos
+   sólo vienen del link de alpha del ranking (códigos y ruleta).
    ============================================================ */
 export default function DownloadFlow(props: Props) {
   const searchParams = useSearchParams();
@@ -84,8 +83,7 @@ export default function DownloadFlow(props: Props) {
   const [goUrl, setGoUrl] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
 
-  /* Pide al servidor el enlace de clic (token de un solo uso).
-     El punto del ranking se concede en /api/download/go. */
+  /* Pide al servidor el enlace de clic (token de un solo uso). */
   useEffect(() => {
     let cancelled = false;
 
@@ -109,8 +107,8 @@ export default function DownloadFlow(props: Props) {
         if (cancelled) return;
         if (data?.goUrl) setGoUrl(data.goUrl);
       } catch {
-        /* Sin verificador (API caída): la descarga sigue funcionando,
-           pero esta descarga no suma al ranking. */
+        /* Sin verificador (API caída): la descarga sigue funcionando
+           con el enlace directo. */
       } finally {
         if (!cancelled) setReady(true);
       }
@@ -123,13 +121,12 @@ export default function DownloadFlow(props: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.slug]);
 
-  /* Contador local + referidos (el ranking global lo lleva el servidor). */
+  /* Contador local + referidos (las descargas no suman puntos al ranking). */
   const handleDownload = () => {
     trackReferralEvent("download", props.slug);
     const account = loadAccount();
     if (account) {
-      const next = incrementDownloads(account);
-      recordLocalDownload(next.username, next.profilePhoto);
+      incrementDownloads(account);
     }
     try {
       const key = `downloads-${selectedUrl}`;

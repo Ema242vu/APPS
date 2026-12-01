@@ -69,8 +69,17 @@ Las descargas son **directas**: no hay pasos de verificación. Al pulsar
 "⬇ Descargar" el servidor (`/api/download/go`) redirige al link oficial de
 alpha de cada app, que es donde están los anuncios y el archivo.
 
-El punto del ranking se concede en ese momento (al pulsar el enlace
-oficial), con un cooldown de 1 punto por app cada hora.
+**Las descargas de apps NO suman puntos al ranking.** Los puntos del ranking
+vienen **sólo del link de alpha que se da en la página `/ranking`** (el botón
+"🎁 Generar código (+2 puntos)" y la ruleta): cada código = 2 puntos.
+
+### Tiempo mínimo en alpha
+
+Un pase creado con nuestro botón sólo vale si el usuario ha estado **al menos
+10 segundos** en alpha (`ALPHA_MIN_DWELL_MS`). Si vuelve a los 2 segundos (sin
+ver el anuncio) el pase se **quema** y no recibe ningún código: tiene que
+pulsar el botón otra vez y esperar. Si tarda más de 10 minutos en volver, el
+pase también caduca.
 
 ## Ruleta de premios
 
@@ -82,15 +91,16 @@ diamantes** y premios pequeños de 5 a 25 (los mínimos para poder canjear son
 - Cada **250 giros** de la misma cuenta se entrega un **regalo garantizado**:
   el servidor sortea **una sola** de las dos opciones, **400 Robux** o
   **510 Diamantes** (nunca las dos).
-- Los premios grandes salen un **10%** cada uno (2 sectores de 20) y los
-  pequeños un **5%** (1 sector de 20):
+- La ruleta tiene **40 sectores**: cada premio sale un **2,5%** y el **80%** de
+  los giros son "Nada". Las probabilidades **no se muestran** en la web (sólo
+  en este README):
 
   | Premio | Probabilidad | Premio | Probabilidad |
   | --- | --- | --- | --- |
-  | 80 Robux | 10% | 20 Robux | 5% |
-  | 100 Diamantes | 10% | 15 Robux | 5% |
-  | 25 Diamantes | 5% | 10 Robux | 5% |
-  | 10 Diamantes | 5% | 5 Diamantes | 5% |
+  | 80 Robux | 2,5% | 20 Robux | 2,5% |
+  | 100 Diamantes | 2,5% | 15 Robux | 2,5% |
+  | 25 Diamantes | 2,5% | 10 Robux | 2,5% |
+  | 10 Diamantes | 2,5% | 5 Diamantes | 2,5% |
 
   El resto (50%) es "Nada". Para cambiar hace falta llegar al mínimo
   (80 Robux o 100 Diamantes), así que los premios pequeños sirven para ir
@@ -119,7 +129,18 @@ Si no se define `ROULETTE_ALPHA_LINK`, se usa el valor por defecto.
 La ruleta usa el mismo sistema de pases que `/codigos`: el botón "🎬 Ver
 anuncios y conseguir un código" (`/api/roulette/go`) guarda un pase de un
 solo uso en una cookie y redirige a alpha; al volver a `/ruleta` ese pase se
-canjea por el código del giro.
+canjea por el código del giro (si el usuario ha estado al menos 10 segundos
+en alpha).
+
+## Ranking
+
+El ranking (`/ranking`) muestra los puntos de cada usuario:
+
+- **Sólo cuentan los puntos del link de alpha de esa página**: cada código
+  generado suma **2 puntos** y cada giro de la ruleta también.
+- **Las descargas de apps ya no suman nada** al ranking.
+- Los puntos se guardan en la tabla `ranking_points` (D1); la API los lee de
+  ahí, así que los recuentos antiguos de descargas quedan fuera del ranking.
 
 
 ## Learn More

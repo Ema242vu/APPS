@@ -17,6 +17,7 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import {
   ALPHA_FREE_COOKIE,
+  ALPHA_MIN_DWELL_MS,
   ALPHA_PASS_COOKIE,
   CodeError,
   consumeAlphaPass,
@@ -61,29 +62,37 @@ export async function POST(req: Request) {
     /* 1) Pase guardado en la cookie (nuestro botón → alpha → vuelta). */
     const store = await cookies();
     const cookieToken = store.get(ALPHA_PASS_COOKIE)?.value ?? null;
-    let ok = await consumeAlphaPass(cookieToken, ip);
+    const pass = await consumeAlphaPass(cookieToken, ip);
+    let ok = pass.ok;
+    let reason = pass.reason;
 
     /* 2) Respaldo: si el usuario llegó directamente desde alpha
           (referer) y no pasó por nuestro botón.
           Bloqueado si este navegador ya tiene un código reciente:
           así recargar la página no regala códigos extra. */
     const refererBlocked = isFreeWindowBlocked(store.get(ALPHA_FREE_COOKIE)?.value);
+    const canTryReferer = !cookieToken && !refererBlocked && isAlphaReferer(body.ref);
 
-    if (!ok && !refererBlocked && isAlphaReferer(body.ref)) {
+    if (!ok && canTryReferer) {
       const recent = await hasRecentRefererPass(ip, 60 * 1000);
       if (!recent) {
         const token = await createAlphaPass(ip, "r");
-        ok = await consumeAlphaPass(token, ip);
+        const refererPass = await consumeAlphaPass(token, ip);
+        ok = refererPass.ok;
+        reason = refererPass.reason;
       }
     }
 
     if (!ok) {
+      const error =
+        reason === "too_fast"
+          ? `Has vuelto de alpha demasiado rápido. Tienes que ver el anuncio al menos ${Math.round(
+              ALPHA_MIN_DWELL_MS / 1000
+            )} segundos. Pulsa el botón otra vez y espera.`
+          : "Necesitas ver los anuncios de alpha para generar el código. Pulsa el botón para volver a entrar.";
+
       return NextResponse.json(
-        {
-          error:
-            "Necesitas ver los anuncios de alpha para generar el código. Pulsa el botón para volver a entrar.",
-          alphaLink,
-        },
+        { error, alphaLink, reason: reason ?? "invalid" },
         { status: 403 }
       );
     }

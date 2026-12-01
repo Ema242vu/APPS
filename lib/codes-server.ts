@@ -354,6 +354,29 @@ export const ALPHA_FREE_COOLDOWN_MS = 15 * 60 * 1000;
 /** Origen del pase: "b" = botón nuestro, "r" = referer de alpha. */
 export type AlphaPassOrigin = "b" | "r";
 
+/**
+ * Tiempo mínimo que el usuario tiene que estar en alpha para que el
+ * pase valga (10 segundos).
+ *
+ * Sin esto, el usuario pulsaba el botón, se saltaba el anuncio a los
+ * 2 segundos y al volver ya tenía su código. Si vuelve antes de
+ * tiempo, el pase se quema y tiene que ver el anuncio entero.
+ */
+export const ALPHA_MIN_DWELL_MS = 10 * 1000;
+
+/**
+ * Tiempo máximo: si el usuario tarda más de 10 minutos en volver, el
+ * pase ya está caducado (pulse el botón otra vez).
+ */
+export const ALPHA_MAX_DWELL_MS = 10 * 60 * 1000;
+
+/** Resultado de canjear un pase de alpha. */
+export type AlphaPassResult = {
+  ok: boolean;
+  /** Motivo del fallo: "too_fast" = volvió antes de tiempo. */
+  reason?: "too_fast" | "invalid";
+};
+
 function randomPassToken(): string {
   return (
     typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
@@ -418,12 +441,17 @@ export async function hasRecentRefererPass(
 /**
  * Consume un pase de alpha (1 código por pase).
  * Los pases usados o caducados no sirven.
+ *
+ * Los pases de nuestro botón ("b:") sólo valen si el usuario ha
+ * estado en alpha al menos ALPHA_MIN_DWELL_MS (si vuelve a los pocos
+ * segundos no cuenta: no ha visto el anuncio). En ese caso el pase
+ * se quema y tiene que pulsar el botón otra vez.
  */
 export async function consumeAlphaPass(
   token: string | null | undefined,
   ip?: string | null
-): Promise<boolean> {
-  if (!token) return false;
+): Promise<AlphaPassResult> {
+  if (!token) return { ok: false, reason: "invalid" };
 
   const db = await getDb();
   await ensureSchema(db);
@@ -442,16 +470,32 @@ export async function consumeAlphaPass(
       }
     | null;
 
-  if (!row) return false;
-  if (row.used) return false;
-  if (row.expires_at <= now) return false;
+  if (!row) return { ok: false, reason: "invalid" };
+  if (row.used) return { ok: false, reason: "invalid" };
+  if (row.expires_at <= now) return { ok: false, reason: "invalid" };
 
   /* La IP debe coincidir; si el móvil cambia de IP durante la
      visita a los anuncios, se acepta el pase si es muy reciente. */
   if (row.ip_hash) {
     const ipHash = await hashIp(ip);
     if (!ipHash || (ipHash !== row.ip_hash && now - row.created_at > 5 * 60 * 1000)) {
-      return false;
+      return { ok: false, reason: "invalid" };
+    }
+  }
+
+  /* Tiempo en alpha: sólo se exige en los pases de nuestro botón
+     (en el respaldo por referer no sabemos cuándo empezó el anuncio). */
+  if (row.token.startsWith("b:")) {
+    const dwell = now - row.created_at;
+    if (dwell < ALPHA_MIN_DWELL_MS || dwell > ALPHA_MAX_DWELL_MS) {
+      await db
+        .prepare("UPDATE alpha_passes SET used = 1 WHERE token = ? AND used = 0")
+        .bind(row.token)
+        .run();
+      return {
+        ok: false,
+        reason: dwell < ALPHA_MIN_DWELL_MS ? "too_fast" : "invalid",
+      };
     }
   }
 
@@ -462,7 +506,7 @@ export async function consumeAlphaPass(
 
   const changes = result?.meta?.changes ?? 0;
 
-  return changes > 0;
+  return { ok: changes > 0, reason: changes > 0 ? undefined : "invalid" };
 }
 
 /** Crea las tablas de códigos/puntos si no existen (idempotente). */

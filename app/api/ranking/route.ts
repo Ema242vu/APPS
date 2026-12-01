@@ -1,13 +1,16 @@
 /* ============================================================
-   API del ranking de descargas.
+   API del ranking de puntos.
 
-   Devuelve la lista de usuarios ordenada por puntos:
-   descargas verificadas + puntos extra por códigos de alpha.
+   Devuelve la lista de usuarios ordenada por puntos.
 
-   IMPORTANTE: la tabla ranking_points se crea sola la primera vez
-   (ver ensureCodesSchema). Si por lo que sea no existiera, la API
-   cae en una consulta de respaldo para que el ranking NUNCA
-   aparezca vacío.
+   IMPORTANTE: desde ahora SOLO cuentan los puntos del link de
+   alpha que se da en el ranking (el botón "🎁 Generar código" y la
+   ruleta): cada código = 2 puntos. Las descargas de apps NO suman
+   nada al ranking.
+
+   Los puntos viven en la tabla ranking_points (ver ensureCodesSchema).
+   Si por lo que sea no existiera, la API cae en una consulta de
+   respaldo sobre accounts para que el ranking NUNCA aparezca vacío.
    ============================================================ */
 
 import { NextResponse } from "next/server";
@@ -18,8 +21,9 @@ export const dynamic = "force-dynamic";
 type Row = {
   username: string;
   profile_photo?: string | null;
-  downloads?: number;
+  points?: number;
   bonus?: number;
+  downloads?: number;
   updated_at?: string;
 };
 
@@ -43,50 +47,51 @@ export async function GET(req: Request) {
     if (user) {
       const row = (await db
         .prepare(
-          `SELECT a.username, a.profile_photo, a.downloads, a.updated_at,
-                  COALESCE(p.points, 0) AS bonus
-           FROM accounts a
-           LEFT JOIN ranking_points p ON p.username = a.username
-           WHERE a.username = ?`
+          `SELECT p.username, a.profile_photo, p.points, p.updated_at
+           FROM ranking_points p
+           LEFT JOIN accounts a ON a.username = p.username
+           WHERE p.username = ?`
         )
         .bind(user)
         .first()) as Row | null;
 
-      const bonus = Number(row?.bonus ?? 0);
-      const downloads = Number(row?.downloads ?? 0);
+      const points = Number(row?.points ?? 0);
 
       return NextResponse.json(
         row
           ? {
               ...row,
-              downloads: downloads + bonus,
-              verifiedDownloads: downloads,
-              bonus,
+              points,
+              downloads: points,
+              verifiedDownloads: 0,
+              bonus: points,
             }
-          : { username: user, downloads: bonus, verifiedDownloads: 0, bonus }
+          : { username: user, points: 0, downloads: 0, verifiedDownloads: 0, bonus: 0 }
       );
     }
 
-    /* Lista general (top 50). */
+    /* Lista general (top 50): sólo los que tienen puntos. */
     const { results } = await db
       .prepare(
-        `SELECT a.username, a.profile_photo, a.downloads, a.updated_at,
-                COALESCE(p.points, 0) AS bonus,
-                (a.downloads + COALESCE(p.points, 0)) AS total
-         FROM accounts a
-         LEFT JOIN ranking_points p ON p.username = a.username
-         ORDER BY total DESC LIMIT 50`
+        `SELECT p.username, a.profile_photo, p.points, p.updated_at
+         FROM ranking_points p
+         LEFT JOIN accounts a ON a.username = p.username
+         ORDER BY p.points DESC LIMIT 50`
       )
       .all();
 
     const rows = (results ?? []) as Row[];
     return NextResponse.json(
-      rows.map((row) => ({
-        ...row,
-        downloads: Number(row.downloads ?? 0) + Number(row.bonus ?? 0),
-        verifiedDownloads: Number(row.downloads ?? 0),
-        bonus: Number(row.bonus ?? 0),
-      }))
+      rows.map((row) => {
+        const points = Number(row.points ?? 0);
+        return {
+          ...row,
+          points,
+          downloads: points,
+          verifiedDownloads: 0,
+          bonus: points,
+        };
+      })
     );
   } catch {
     /* Respaldo: sólo la tabla accounts (el ranking nunca se pierde). */
@@ -104,8 +109,8 @@ export async function GET(req: Request) {
         const downloads = Number(row?.downloads ?? 0);
         return NextResponse.json(
           row
-            ? { ...row, downloads, verifiedDownloads: downloads, bonus: 0 }
-            : { username: user, downloads: 0, verifiedDownloads: 0, bonus: 0 }
+            ? { ...row, points: downloads, downloads, verifiedDownloads: 0, bonus: downloads }
+            : { username: user, points: 0, downloads: 0, verifiedDownloads: 0, bonus: 0 }
         );
       }
 
@@ -116,12 +121,16 @@ export async function GET(req: Request) {
         .all();
       const rows = (results ?? []) as Row[];
       return NextResponse.json(
-        rows.map((row) => ({
-          ...row,
-          downloads: Number(row.downloads ?? 0),
-          verifiedDownloads: Number(row.downloads ?? 0),
-          bonus: 0,
-        }))
+        rows.map((row) => {
+          const downloads = Number(row?.downloads ?? 0);
+          return {
+            ...row,
+            points: downloads,
+            downloads,
+            verifiedDownloads: 0,
+            bonus: downloads,
+          };
+        })
       );
     } catch {
       return NextResponse.json([], { status: 200 });

@@ -65,14 +65,14 @@ export default function RankingPage() {
         ← Volver a la tienda
       </Link>
 
-      <h2 style={{ margin: "0 0 8px", fontSize: 20, fontWeight: 800 }}>🏆 Top descargas</h2>
+      <h2 style={{ margin: "0 0 8px", fontSize: 20, fontWeight: 800 }}>🏆 Top de puntos</h2>
       <p style={{ margin: "0 0 8px", fontSize: 13, color: "#9ca3af" }}>
-        Ranking global de quién más puntos tiene (descargas + códigos de alpha).
+        Ranking global de quién más puntos tiene (sólo los códigos de alpha).
       </p>
       <p style={{ margin: "0 0 18px", fontSize: 12, color: "#6b7280" }}>
-        ℹ️ Sólo cuentan las descargas <strong>verificadas</strong>: hay que
-        pulsar el enlace oficial de descarga. Cada app suma una sola vez
-        cada hora. Los códigos de alpha suman <strong>2 puntos</strong> extra.
+        ℹ️ Sólo cuentan los puntos del <strong>link de alpha de esta página</strong>:
+        cada código que genera suma <strong>2 puntos</strong> y cada giro de la
+        ruleta también. <strong>Descargar apps no suma nada</strong> al ranking.
       </p>
 
       {/* Generador de códigos: el enlace de alpha apunta a /codigos */}
@@ -148,7 +148,7 @@ export default function RankingPage() {
           }}
         >
           <p style={{ margin: "0 0 10px", fontSize: 14, color: "#9ca3af" }}>
-            Inicia sesión en <strong>Cuenta</strong> para que tus descargas cuenten en el ranking.
+            Inicia sesión en <strong>Cuenta</strong> para que tus puntos cuenten en el ranking.
           </p>
           <Link
             href="/cuenta"
@@ -207,11 +207,8 @@ export default function RankingPage() {
               <p style={{ margin: "2px 0 0", fontSize: 12, color: "#9ca3af" }}>
                 {myPos && myPos > 0 ? `#${myPos} del ranking` : "Fuera del top 50"} •{" "}
                 {verified
-                  ? `${verified.verifiedDownloads} descarga${
-                      verified.verifiedDownloads !== 1 ? "s" : ""
-                    } verificada${verified.verifiedDownloads !== 1 ? "s" : ""}`
+                  ? `${verified.downloads} punto${verified.downloads !== 1 ? "s" : ""}`
                   : "cargando..."}
-                {verified && verified.bonus > 0 ? ` • +${verified.bonus} pts` : ""}
               </p>
             </div>
           </div>
@@ -220,7 +217,7 @@ export default function RankingPage() {
             📊 Top general
           </h3>
           {ranking.length === 0 ? (
-            <p style={{ color: "#9ca3af", fontSize: 13 }}>Aún no hay descargas registradas.</p>
+            <p style={{ color: "#9ca3af", fontSize: 13 }}>Aún no hay puntos registrados.</p>
           ) : (            <div style={{ borderRadius: 14, border: "1px solid rgba(255,255,255,0.06)", overflow: "hidden" }}>
               {ranking.map((entry, i) => {
                 const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `${i + 1}.`;
@@ -290,8 +287,7 @@ export default function RankingPage() {
                         <p style={{ margin: "1px 0 0", fontSize: 11, color: "#fbbf24" }}>
                           🎁 {entry.bonus} pts por códigos
                         </p>
-                      ) : null}
-                    </div>
+                      ) : null}                    </div>
                     <span
                       style={{
                         fontSize: 14,

@@ -407,8 +407,11 @@ async function canCount(
 }
 
 /**
- * Consume la sesión (clic final). Sólo cuenta UNA vez.
+ * Consume la sesión (clic final).
  * Devuelve el slug para poder redirigir al enlace real.
+ *
+ * Las descargas de apps ya NO suman puntos al ranking: sólo cuentan
+ * los códigos de alpha (el link del ranking) y los giros de la ruleta.
  */
 export async function consumeSession(input: {
   sessionId: string;
@@ -438,20 +441,22 @@ export async function consumeSession(input: {
   let counted = false;
   let reason: string | undefined = check.reason;
 
+  /* IMPORTANTE: las descargas de apps NO suman puntos al ranking.
+     Sólo cuentan los códigos de alpha (el link del ranking) y la
+     ruleta. Aquí sólo se guarda la foto para el perfil. */
   if (check.ok && session.username) {
     await db
       .prepare(
         `INSERT INTO accounts (username, profile_photo, downloads, updated_at)
-         VALUES (?, ?, 1, datetime('now'))
+         VALUES (?, ?, 0, datetime('now'))
          ON CONFLICT(username) DO UPDATE SET
-           downloads = downloads + 1,
            profile_photo = COALESCE(excluded.profile_photo, accounts.profile_photo),
            updated_at = datetime('now')`
       )
       .bind(session.username, session.profile_photo ?? null)
       .run();
-    counted = true;
-    reason = undefined;
+    counted = false;
+    reason = "sin_puntos";
   }
 
   await db
