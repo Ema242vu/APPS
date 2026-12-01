@@ -41,7 +41,12 @@ export function getAlphaDomain(): string {
   return (domain || FALLBACK_ALPHA_DOMAIN).replace(/^https?:\/\//, "").replace(/\/.*$/, "");
 }
 
-/** ¿El Referer viene de alpha? (el usuario ya vio los anuncios). */
+/**
+ * ¿El Referer viene de alpha? (el usuario ya vio los anuncios).
+ *
+ * NOTA: la vía del referer está **desactivada** (sólo cuenta el botón
+ * oficial + los 30 segundos en alpha). Se queda por si hay que reactivarla.
+ */
 export function isAlphaReferer(referer: string | null | undefined): boolean {
   if (!referer) return false;
   const domain = getAlphaDomain().toLowerCase();

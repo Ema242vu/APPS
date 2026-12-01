@@ -27,8 +27,9 @@ instrucciones completas están en [`supabase/README.md`](supabase/README.md).
 
 ## Códigos de alpha y puntos extra
 
-La subpágina `/codigos` genera 1 código por visita (sin pasos de verificación)
-y da **2 puntos** al ranking de quien lo genera.
+La subpágina `/codigos` genera 1 código por visita (sin pasos de verificación).
+El código **no suma puntos al generarse**: los 2 puntos se suman sólo cuando el
+usuario **escribe el código a mano** en el ranking (`Ranking → Canjear código`).
 
 **Configuración** (Cloudflare Pages → Settings → Variables, o `wrangler.toml`):
 
@@ -39,12 +40,15 @@ ALPHA_DOMAIN=alpharede.com                   # dominio para validar el Referer
 
 Flujo:
 
-1. El usuario pulsa **"🎁 Generar código (+2 puntos)"** (ranking o Cuenta).
+1. El usuario pulsa **"🎁 Generar código"** (ranking o Cuenta).
 2. `/api/codes/go` le guarda un pase de un solo uso en una cookie httpOnly y
    lo redirige (302) al link de alpha.
-3. Alpha muestra los anuncios y devuelve al usuario a `/codigos`.
-4. `/codigos` canjea el pase por **1 código** (`PERS-XXXXXXX`) + **2 puntos**.
-5. El código se canjea en **Cuenta → Códigos** por 30 minutos de acceso
+3. Alpha muestra los anuncios (los 6 pasos) y devuelve al usuario a `/codigos`.
+4. `/codigos` canjea el pase por **1 código** (`PERS-XXXXXXX`) — sin puntos.
+5. El usuario copia el código y lo **escribe a mano** en `/ranking`
+   (`POST /api/codes/claim`): ahí se suman sus **2 puntos**. Cada código se
+   puede cobrar una sola vez.
+6. El código también se canjea en **Cuenta → Códigos** por 30 minutos de acceso
    directo extra.
 
 Como el pase viaja en una cookie (y no en el `Referer`), el ciclo funciona
@@ -52,17 +56,27 @@ aunque alpha quite la cabecera de referencia. Cada pase es de un solo uso y
 está vinculado a la IP (`alpha_passes`), así que no se pueden generar códigos
 falsos ni repetir el mismo pase.
 
-### Sin códigos gratis al recargar
+### Sólo el botón oficial (sin códigos gratis)
 
-Cuando el usuario llega a `/codigos` o `/ruleta` **directamente desde alpha**
-(sin pasar por nuestro botón), el servidor usa el `Referer` como prueba de
-que vio los anuncios. Como el `Referer` sigue siendo el link de alpha al
-recargar la página o al navegar dentro del sitio, eso regalaba códigos.
+La vía antigua que aceptaba el `Referer` de alpha como prueba de que el usuario
+había visto los anuncios está **desactivada**: al recargar `/codigos` o
+`/ruleta` (donde el `Referer` sigue siendo el link de alpha) el usuario ya no
+consigue códigos gratis.
 
-Para evitarlo, al entregar un código se guarda una cookie httpOnly
-(`persons_alpha_free_until`) que **bloquea la vía referer durante 15
-minutos**. Pasado ese tiempo, o al pulsar nuestro botón (que crea un pase
-nuevo de un solo uso), el usuario puede volver a conseguir un código.
+- El único camino válido es **pulsar nuestro botón** (`/api/codes/go` o
+  `/api/roulette/go`), que crea el pase de un solo uso.
+- Al entregar un código se guarda además una cookie httpOnly
+  (`persons_alpha_free_until`) que bloquea esa vía durante **15 minutos**.
+
+### Tiempo mínimo en alpha (los 6 pasos)
+
+Un pase creado con nuestro botón sólo vale si el usuario ha estado **al menos
+30 segundos** en alpha (`ALPHA_MIN_DWELL_MS`). Si vuelve antes (por ejemplo, a
+los 2 segundos, saltándose los 6 pasos del anuncio) el pase se **quema** y no
+recibe ningún código: tiene que pulsar el botón otra vez y esperar. Si tarda
+más de 10 minutos en volver, el pase también caduca.
+
+El valor se cambia en una sola línea: `ALPHA_MIN_DWELL_MS` (`lib/codes-server.ts`).
 
 ## Descargas de las APKs
 Las descargas son **directas**: no hay pasos de verificación. Al pulsar
@@ -71,15 +85,8 @@ alpha de cada app, que es donde están los anuncios y el archivo.
 
 **Las descargas de apps NO suman puntos al ranking.** Los puntos del ranking
 vienen **sólo del link de alpha que se da en la página `/ranking`** (el botón
-"🎁 Generar código (+2 puntos)" y la ruleta): cada código = 2 puntos.
-
-### Tiempo mínimo en alpha
-
-Un pase creado con nuestro botón sólo vale si el usuario ha estado **al menos
-10 segundos** en alpha (`ALPHA_MIN_DWELL_MS`). Si vuelve a los 2 segundos (sin
-ver el anuncio) el pase se **quema** y no recibe ningún código: tiene que
-pulsar el botón otra vez y esperar. Si tarda más de 10 minutos en volver, el
-pase también caduca.
+"🎁 Generar código" y la ruleta): cada código = 2 puntos, y sólo cuando el
+usuario escribe el código a mano.
 
 ## Ruleta de premios
 
@@ -129,15 +136,19 @@ Si no se define `ROULETTE_ALPHA_LINK`, se usa el valor por defecto.
 La ruleta usa el mismo sistema de pases que `/codigos`: el botón "🎬 Ver
 anuncios y conseguir un código" (`/api/roulette/go`) guarda un pase de un
 solo uso en una cookie y redirige a alpha; al volver a `/ruleta` ese pase se
-canjea por el código del giro (si el usuario ha estado al menos 10 segundos
-en alpha).
+canjea por el código del giro (si el usuario ha estado al menos **30 segundos**
+en alpha). Los **2 puntos del giro se suman cuando el usuario escribe el
+código y gira**, no al crear el código.
 
 ## Ranking
 
 El ranking (`/ranking`) muestra los puntos de cada usuario:
 
 - **Sólo cuentan los puntos del link de alpha de esa página**: cada código
-  generado suma **2 puntos** y cada giro de la ruleta también.
+  suma **2 puntos**, pero **sólo cuando el usuario lo escribe a mano** en el
+  campo "🏆 Canjear código" de `/ranking` (`POST /api/codes/claim`). Cada
+  código se puede cobrar una sola vez. Cada giro de la ruleta también suma
+  sus 2 puntos (al escribir el código y girar).
 - **Las descargas de apps ya no suman nada** al ranking.
 - Los puntos se guardan en la tabla `ranking_points` (D1); la API los lee de
   ahí, así que los recuentos antiguos de descargas quedan fuera del ranking.

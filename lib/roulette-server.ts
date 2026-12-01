@@ -19,7 +19,12 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { D1DatabaseLike } from "@/lib/d1-types";
 import { hashIp } from "@/lib/ranking-server";
-import { ensureCodesSchema, generateCode } from "@/lib/codes-server";
+import {
+  CODE_POINTS,
+  addRankingPoints,
+  ensureCodesSchema,
+  generateCode,
+} from "@/lib/codes-server";
 import {
   ROULETTE_GIFT,
   ROULETTE_GIFT_EVERY,
@@ -204,7 +209,10 @@ function prizeCode(kind: RoulettePrize["kind"], amount: number): string {
 
 /**
  * Crea un código para girar (el mismo sistema que /codigos: tras ver
- * los anuncios de alpha). Suma los mismos puntos al ranking.
+ * los anuncios de alpha).
+ *
+ * El código se genera SIN puntos: los puntos del ranking se suman
+ * cuando el usuario escribe el código y gira la ruleta.
  */
 export async function createSpinTicket(input: {
   username: string;
@@ -215,14 +223,17 @@ export async function createSpinTicket(input: {
   const username = normalizeUsername(input.username);
   if (!username) throw new RouletteError("Crea tu cuenta para girar.", 400);
 
-  const result = await generateCode({
-    username,
-    accountId: input.accountId ?? null,
-    profilePhoto: input.profilePhoto ?? null,
-    ip: input.ip ?? null,
-  });
+  const result = await generateCode(
+    {
+      username,
+      accountId: input.accountId ?? null,
+      profilePhoto: input.profilePhoto ?? null,
+      ip: input.ip ?? null,
+    },
+    { rankingPoints: 0 }
+  );
 
-  return { code: result.code, points: result.points };
+  return { code: result.code, points: CODE_POINTS };
 }
 
 /** Código válido del usuario que todavía no se ha usado para girar. */
@@ -352,6 +363,24 @@ export async function spinRoulette(input: {
       .run();
   } catch {
     throw new RouletteError("Ese código ya se usó en un giro.", 409);
+  }
+
+  /* 2b) Puntos del ranking: se suman al escribir el código y girar.
+         El código se marca como "cobrado" para que no se pueda volver
+         a canjear a mano por sus puntos. */
+  try {
+    await db
+      .prepare("UPDATE user_codes SET points = ? WHERE code = ?")
+      .bind(CODE_POINTS, code)
+      .run();
+  } catch {
+    /* si falla, el giro sigue funcionando */
+  }
+
+  try {
+    await addRankingPoints(username, CODE_POINTS, null, db, now);
+  } catch {
+    /* Si falla la tabla de puntos, el giro sigue funcionando. */
   }
 
   /* 3) Contador de giros de la cuenta. */

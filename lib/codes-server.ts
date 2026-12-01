@@ -239,33 +239,125 @@ export async function generateCode(
     .run();
 
   if (rankingPoints > 0) {
-    /* Que la cuenta exista en el ranking aunque no haya descargado nada. */
-    await db
-      .prepare(
-        `INSERT INTO accounts (username, profile_photo, downloads, updated_at)
-         VALUES (?, ?, 0, datetime('now'))
-         ON CONFLICT(username) DO NOTHING`
-      )
-      .bind(
-        username,
-        typeof input.profilePhoto === "string" ? input.profilePhoto.slice(0, 500000) : null
-      )
-      .run();
-
-    /* Puntos extra para el ranking. */
-    await db
-      .prepare(
-        `INSERT INTO ranking_points (username, points, updated_at)
-         VALUES (?, ?, ?)
-         ON CONFLICT(username) DO UPDATE SET
-           points = points + excluded.points,
-           updated_at = excluded.updated_at`
-      )
-      .bind(username, rankingPoints, now)
-      .run();
+    await addRankingPoints(username, rankingPoints, input.profilePhoto ?? null, db, now);
   }
 
   return { code, username, points: rankingPoints, expiresAt };
+}
+
+/**
+ * Suma puntos al ranking de una cuenta.
+ * Se usa al generar un código con puntos, al canjear un código a mano
+ * y al girar la ruleta.
+ */
+export async function addRankingPoints(
+  username: string,
+  points: number,
+  profilePhoto?: string | null,
+  db?: Db,
+  now?: number
+): Promise<void> {
+  if (!username || points <= 0) return;
+
+  const database = db ?? (await getDb());
+  await ensureSchema(database);
+  const stamp = now ?? Date.now();
+
+  /* Que la cuenta exista en el ranking aunque no haya descargado nada. */
+  await database
+    .prepare(
+      `INSERT INTO accounts (username, profile_photo, downloads, updated_at)
+       VALUES (?, ?, 0, datetime('now'))
+       ON CONFLICT(username) DO NOTHING`
+    )
+    .bind(
+      username,
+      typeof profilePhoto === "string" ? profilePhoto.slice(0, 500000) : null
+    )
+    .run();
+
+  /* Puntos extra para el ranking. */
+  await database
+    .prepare(
+      `INSERT INTO ranking_points (username, points, updated_at)
+       VALUES (?, ?, ?)
+       ON CONFLICT(username) DO UPDATE SET
+         points = points + excluded.points,
+         updated_at = excluded.updated_at`
+    )
+    .bind(username, points, stamp)
+    .run();
+}
+
+/**
+ * Canjea un código escrito a mano y suma sus puntos al ranking.
+ *
+ * Cada código se puede cobrar una sola vez: la columna `points` del
+ * código pasa de 0 a 2 cuando se cobra (con un UPDATE condicional,
+ * así que dos navegadores a la vez no pueden cobrarlo dos veces).
+ */
+export async function claimCodePoints(input: {
+  code: string;
+  username: string;
+  profilePhoto?: string | null;
+}): Promise<{ ok: boolean; msg: string; points?: number }> {
+  const code = normalizeCode(input.code);
+  const username = normalizeUsername(input.username);
+
+  if (!code) return { ok: false, msg: "Escribe un código." };
+  if (!username) return { ok: false, msg: "Inicia sesión para canjear tu código." };
+
+  const db = await getDb();
+  await ensureSchema(db);
+
+  const now = Date.now();
+  const row = (await db
+    .prepare("SELECT * FROM user_codes WHERE code = ?")
+    .bind(code)
+    .first()) as
+    | {
+        code: string;
+        username: string;
+        points: number;
+        expires_at: number;
+        account_id: string | null;
+      }
+    | null;
+
+  if (!row) return { ok: false, msg: "Ese código no existe." };
+  if (row.username !== username)
+    return { ok: false, msg: "Ese código no pertenece a tu cuenta." };
+  if (row.expires_at <= now) return { ok: false, msg: "Ese código ya caducó." };
+  if (Number(row.points ?? 0) > 0)
+    return { ok: false, msg: "Ese código ya se canjeó." };
+
+  /* Si el código ya se usó en un giro de la ruleta, sus puntos
+     se dieron al girar: no se pueden cobrar otra vez. */
+  try {
+    const spin = await db
+      .prepare("SELECT code FROM roulette_tickets WHERE code = ?")
+      .bind(code)
+      .first();
+    if (spin) return { ok: false, msg: "Ese código ya se usó en un giro." };
+  } catch {
+    /* Si la tabla de la ruleta no existe todavía, se ignora. */
+  }
+
+  /* Cobro único: sólo el primero que llegue cambia los puntos. */
+  const result = (await db
+    .prepare(
+      "UPDATE user_codes SET points = ? WHERE code = ? AND username = ? AND points = 0"
+    )
+    .bind(CODE_POINTS, code, username)
+    .run()) as { meta?: { changes?: number } } | null;
+
+  if ((result?.meta?.changes ?? 0) === 0) {
+    return { ok: false, msg: "Ese código ya se canjeó." };
+  }
+
+  await addRankingPoints(username, CODE_POINTS, input.profilePhoto ?? null, db, now);
+
+  return { ok: true, msg: `¡Código canjeado! +${CODE_POINTS} puntos para tu ranking.`, points: CODE_POINTS };
 }
 
 /** Canjea un código: sólo una vez y sólo por la cuenta que lo generó. */
@@ -356,13 +448,13 @@ export type AlphaPassOrigin = "b" | "r";
 
 /**
  * Tiempo mínimo que el usuario tiene que estar en alpha para que el
- * pase valga (10 segundos).
+ * pase valga (30 segundos ≈ los 6 pasos del anuncio).
  *
  * Sin esto, el usuario pulsaba el botón, se saltaba el anuncio a los
  * 2 segundos y al volver ya tenía su código. Si vuelve antes de
  * tiempo, el pase se quema y tiene que ver el anuncio entero.
  */
-export const ALPHA_MIN_DWELL_MS = 10 * 1000;
+export const ALPHA_MIN_DWELL_MS = 30 * 1000;
 
 /**
  * Tiempo máximo: si el usuario tarda más de 10 minutos en volver, el
@@ -415,6 +507,9 @@ export async function createAlphaPass(
  * ¿Hubo un pase por referer hace poco? Sirve para que recargar la
  * página no regale códigos extra (mínimo 1 minuto entre códigos
  * si el usuario no pasó por nuestro botón).
+ *
+ * NOTA: la vía del referer está **desactivada** (sólo cuenta el botón
+ * oficial). Esta función se queda por si hay que reactivarla.
  */
 export async function hasRecentRefererPass(
   ip?: string | null,

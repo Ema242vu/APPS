@@ -48,9 +48,9 @@ export default function CodeGenerator({ alphaLink }: Props) {
 
     try {
       /* El pase de alpha llega en la cookie httpOnly que dejó
-         /api/codes/go (botón → alpha → aquí). El referer se manda
-         sólo como respaldo. */
-      const ref = typeof document !== "undefined" ? document.referrer : "";
+         /api/codes/go (botón → alpha → aquí). El pase sólo vale si
+         el usuario estuvo en alpha al menos 30 segundos (los 6
+         pasos del anuncio). */
       const res = await fetch("/api/codes/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -58,7 +58,6 @@ export default function CodeGenerator({ alphaLink }: Props) {
           username: acc.username,
           accountId: acc.id,
           profilePhoto: acc.profilePhoto,
-          ref,
         }),
       });
 
@@ -155,7 +154,7 @@ export default function CodeGenerator({ alphaLink }: Props) {
             Tu código de puntos
           </h1>
           <p style={{ fontSize: "13px", color: C.muted, margin: "6px 0 0 0" }}>
-            Genera un código válido y suma {2} puntos a tu ranking.
+            Genera tu código y llévalo al ranking para sumar {2} puntos.
           </p>
         </div>
 
@@ -244,11 +243,31 @@ export default function CodeGenerator({ alphaLink }: Props) {
               }}
             >
               <p style={{ fontSize: "14px", fontWeight: 700, margin: "0 0 6px 0" }}>
-                ⭐ +{points} puntos para tu ranking
+                ⭐ Canjea este código en el ranking para sumar +{points} puntos
               </p>
-              <p style={{ fontSize: "12px", color: C.muted, margin: 0, lineHeight: 1.5 }}>
-                Canjea el código en <b>Cuenta → Códigos</b> para obtener 30 minutos
-                de acceso directo extra.
+              <p style={{ fontSize: "12px", color: C.muted, margin: "0 0 10px 0", lineHeight: 1.5 }}>
+                Los puntos sólo se suman cuando escribes el código a mano en{" "}
+                <b>Ranking → Canjear código</b>. Copia el código y pégalo allí.
+              </p>
+              <Link
+                href="/ranking"
+                className="bounce-click"
+                style={{
+                  display: "inline-block",
+                  padding: "10px 18px",
+                  borderRadius: 10,
+                  background: "linear-gradient(135deg, #facc15, #f59e0b)",
+                  color: "#000",
+                  fontWeight: 800,
+                  fontSize: 13,
+                  textDecoration: "none",
+                }}
+              >
+                🏆 Ir al ranking a canjearlo
+              </Link>
+              <p style={{ fontSize: "12px", color: C.muted, margin: "12px 0 0 0", lineHeight: 1.5 }}>
+                También puedes canjearlo en <b>Cuenta → Códigos</b> para obtener
+                30 minutos de acceso directo extra.
               </p>
             </div>
 

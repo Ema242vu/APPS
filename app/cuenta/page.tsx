@@ -125,11 +125,12 @@ export default function CuentaPage() {
             }}
           >
             <h3 style={{ margin: "0 0 8px", fontSize: 14, fontWeight: 700 }}>
-              🎁 Generar código (+2 puntos)
+              🎁 Generar código
             </h3>
             <p style={{ margin: "0 0 10px", fontSize: 13, color: "#9ca3af" }}>
-              Entra por el link de alpha para ver los anuncios y recibir un
-              código nuevo de un solo uso.
+              Entra por el link de alpha para ver los anuncios (todos los pasos)
+              y recibir un código nuevo de un solo uso. Después escríbelo en{" "}
+              <b>Ranking → Canjear código</b> para sumar tus 2 puntos.
             </p>
             <a
               href="/api/codes/go"

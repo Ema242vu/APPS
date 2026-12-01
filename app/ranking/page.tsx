@@ -23,6 +23,63 @@ export default function RankingPage() {
     null
   );
   const [loading, setLoading] = useState(true);
+  const [claimCode, setClaimCode] = useState("");
+  const [claiming, setClaiming] = useState(false);
+  const [claimMsg, setClaimMsg] = useState("");
+  const [claimOk, setClaimOk] = useState(false);
+
+  /* Canjea un código escrito a mano: suma sus puntos al ranking. */
+  const claimPoints = async () => {
+    const code = claimCode.trim().toUpperCase();
+    if (!code) {
+      setClaimOk(false);
+      setClaimMsg("Escribe tu código.");
+      return;
+    }
+
+    const account = loadAccount();
+    if (!account) {
+      setClaimOk(false);
+      setClaimMsg("Inicia sesión en Cuenta para canjear códigos.");
+      return;
+    }
+
+    setClaiming(true);
+    setClaimMsg("");
+
+    try {
+      const res = await fetch("/api/codes/claim", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code,
+          username: account.username,
+          profilePhoto: account.profilePhoto,
+        }),
+      });
+      const data = await res.json().catch(() => null);
+
+      if (!res.ok || !data?.ok) {
+        setClaimOk(false);
+        setClaimMsg(data?.msg || data?.error || "No se pudo canjear el código.");
+        return;
+      }
+
+      setClaimOk(true);
+      setClaimMsg(data.msg || "¡Código canjeado!");
+      setClaimCode("");
+      /* Recargamos el ranking para ver los puntos nuevos. */
+      const list = await getRanking();
+      setRanking(list);
+      const me = await getUserRanking(account.username);
+      setVerified(me);
+    } catch {
+      setClaimOk(false);
+      setClaimMsg("No se pudo canjear el código.");
+    } finally {
+      setClaiming(false);
+    }
+  };
 
   useEffect(() => {
     const load = async () => {
@@ -93,7 +150,7 @@ export default function RankingPage() {
           boxShadow: "0 8px 24px rgba(250,204,21,0.25)",
         }}
       >
-        🎁 Generar código (+2 puntos)
+        🎁 Generar código
       </a>
       <p
         style={{
@@ -103,8 +160,76 @@ export default function RankingPage() {
           textAlign: "center",
         }}
       >
-        Verás los anuncios de alpha y al volver te llegará tu código.
+        Verás los anuncios de alpha (todos los pasos) y al volver te llegará tu
+        código.
       </p>
+
+      {/* Canjear un código a mano: aquí es donde se suman los puntos */}
+      <div
+        style={{
+          marginBottom: 18,
+          padding: 16,
+          borderRadius: 16,
+          background: "rgba(255,255,255,0.03)",
+          border: "1px solid rgba(255,255,255,0.08)",
+        }}
+      >
+        <p style={{ margin: "0 0 4px 0", fontSize: 14, fontWeight: 700, color: "#facc15" }}>
+          🏆 Canjear código (+2 puntos)
+        </p>
+        <p style={{ margin: "0 0 10px 0", fontSize: 12, color: "#9ca3af" }}>
+          Escribe aquí el código que te dio alpha y te sumamos sus 2 puntos.
+        </p>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <input
+            value={claimCode}
+            onChange={(e) => setClaimCode(e.target.value.toUpperCase())}
+            placeholder="PERS-XXXXXXX"
+            disabled={claiming}
+            style={{
+              flex: 1,
+              minWidth: 180,
+              padding: "12px 14px",
+              borderRadius: 12,
+              border: "1px solid rgba(255,255,255,0.12)",
+              background: "rgba(0,0,0,0.25)",
+              color: "#fff",
+              fontSize: 14,
+              fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+              letterSpacing: "1px",
+            }}
+          />
+          <button
+            onClick={claimPoints}
+            disabled={claiming}
+            className="bounce-click"
+            style={{
+              padding: "12px 20px",
+              borderRadius: 12,
+              border: "none",
+              background: claiming ? "#64748b" : "#22c55e",
+              color: "#fff",
+              fontWeight: 800,
+              fontSize: 14,
+              cursor: claiming ? "wait" : "pointer",
+            }}
+          >
+            {claiming ? "Canjeando..." : "Canjear"}
+          </button>
+        </div>
+        {claimMsg && (
+          <p
+            style={{
+              margin: "10px 0 0 0",
+              fontSize: 12,
+              fontWeight: 700,
+              color: claimOk ? "#4ade80" : "#fca5a5",
+            }}
+          >
+            {claimMsg}
+          </p>
+        )}
+      </div>
 
       {/* Ruleta de premios */}
       <Link

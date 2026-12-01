@@ -46,6 +46,15 @@ const SEGMENT_ANGLE = 360 / ROULETTE_SEGMENTS.length;
 /* Con muchos sectores el texto tiene que ser más pequeño para no solaparse. */
 const LABEL_FONT_SIZE = ROULETTE_SEGMENTS.length > 24 ? 6 : 7.5;
 
+/* Bombillas del marco: 24 puntos alrededor de la ruleta. */
+const BULBS = Array.from({ length: 24 }, (_, i) => {
+  const angle = (i / 24) * Math.PI * 2 - Math.PI / 2;
+  return {
+    x: 100 + 96 * Math.cos(angle),
+    y: 100 + 96 * Math.sin(angle),
+  };
+});
+
 export default function RouletteWheel({ alphaLink }: Props) {
   const [acc] = useState(() => loadAccount());
   const [code, setCode] = useState("");
@@ -58,6 +67,10 @@ export default function RouletteWheel({ alphaLink }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
+  const [winIndex, setWinIndex] = useState<number | null>(null);
+  const [confetti, setConfetti] = useState<
+    { id: number; left: number; color: string; delay: number; duration: number }[]
+  >([]);
   const resultRef = useRef<HTMLDivElement | null>(null);
 
   /* Sectors de la ruleta (SVG) */
@@ -144,7 +157,6 @@ export default function RouletteWheel({ alphaLink }: Props) {
     let cancelled = false;
     (async () => {
       try {
-        const ref = typeof document !== "undefined" ? document.referrer : "";
         const res = await fetch("/api/roulette/code", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -152,7 +164,6 @@ export default function RouletteWheel({ alphaLink }: Props) {
             username: account.username,
             accountId: account.id,
             profilePhoto: account.profilePhoto,
-            ref,
           }),
         });
         if (!res.ok) {
@@ -195,6 +206,8 @@ export default function RouletteWheel({ alphaLink }: Props) {
     setNotice(null);
     setSpinning(true);
     setResult(null);
+    setWinIndex(null);
+    setConfetti([]);
 
     try {
       const res = await fetch("/api/roulette/spin", {
@@ -212,16 +225,40 @@ export default function RouletteWheel({ alphaLink }: Props) {
       const spinData = data as SpinResult;
       const index = Number(spinData.index) || 0;
 
-      /* La animación dura ~4 s; el premio ya está decided en el servidor. */
-      const target = rotation + 360 * 5 + (360 - (index * SEGMENT_ANGLE + SEGMENT_ANGLE / 2));
+      /* La animación dura ~4 s; el premio ya está decidido en el servidor.
+         La rotación final debe ser ≡ -(índice * ángulo + ángulo/2) (mod 360)
+         para que el puntero caiga EXACTAMENTE en el sector del premio. */
+      const desired = -((index * SEGMENT_ANGLE + SEGMENT_ANGLE / 2) % 360);
+      const current = ((rotation % 360) + 360) % 360;
+      let delta = desired - current;
+      while (delta <= 0) delta += 360;
+      const target = rotation + 360 * 5 + delta;
+
       setRotation(target);
 
       setTimeout(() => {
         setResult(spinData);
+        /* El sector ganador se resalta al terminar el giro. */
+        setWinIndex(index);
         setSpins(Number(spinData.spins) || 0);
         setNextGiftIn(Number(spinData.nextGiftIn) || ROULETTE_GIFT_EVERY);
         setSpinning(false);
         setCode("");
+
+        /* Confeti si hubo premio. */
+        if (spinData.prize?.kind !== "nada") {
+          const colors = ["#facc15", "#22c55e", "#38bdf8", "#f472b6", "#a855f7", "#fb923c"];
+          setConfetti(
+            Array.from({ length: 22 }, (_, i) => ({
+              id: i,
+              left: Math.random() * 100,
+              color: colors[i % colors.length],
+              delay: Math.random() * 0.6,
+              duration: 1.5 + Math.random() * 1.1,
+            }))
+          );
+        }
+
         refreshState();
         resultRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
       }, 4000);
@@ -350,28 +387,81 @@ export default function RouletteWheel({ alphaLink }: Props) {
         </div>
 
         {/* Ruleta */}
-        <div style={{ position: "relative", width: "100%", maxWidth: 340, margin: "0 auto" }}>
+        <div
+          style={{
+            position: "relative",
+            width: "100%",
+            maxWidth: 340,
+            margin: "0 auto",
+          }}
+          className={spinning ? "" : "spin-hint"}
+        >
+          {/* Marco con bombillas */}
           <div
             style={{
               position: "absolute",
-              top: -6,
+              inset: -14,
+              borderRadius: "50%",
+              pointerEvents: "none",
+              zIndex: 2,
+            }}
+          >
+            <svg viewBox="0 0 200 200" width="100%" height="100%">
+              {BULBS.map((b, i) => (
+                <circle
+                  key={i}
+                  cx={b.x}
+                  cy={b.y}
+                  r="2.6"
+                  fill="#fde68a"
+                  className="bulb"
+                  style={{ animationDelay: `${(i % 6) * 0.16}s` }}
+                />
+              ))}
+            </svg>
+          </div>
+
+          {/* Puntero */}
+          <div
+            className="pointer-bob"
+            style={{
+              position: "absolute",
+              top: -14,
               left: "50%",
               transform: "translateX(-50%)",
-              zIndex: 3,
+              zIndex: 4,
               width: 0,
               height: 0,
-              borderLeft: "14px solid transparent",
-              borderRight: "14px solid transparent",
-              borderTop: "26px solid #0f172a",
-              filter: "drop-shadow(0 2px 3px rgba(0,0,0,0.35))",
+              borderLeft: "6px solid transparent",
+              borderRight: "6px solid transparent",
+              borderTop: "22px solid #facc15",
+              filter: "drop-shadow(0 2px 4px rgba(0,0,0,0.45))",
             }}
           />
           <div
             style={{
+              position: "absolute",
+              top: -16,
+              left: "50%",
+              transform: "translateX(-50%)",
+              zIndex: 4,
+              width: 14,
+              height: 14,
+              borderRadius: "50%",
+              background: "radial-gradient(circle at 35% 30%, #fff7cc, #facc15 60%, #b45309)",
+              boxShadow: "0 0 12px rgba(250,204,21,0.8)",
+              pointerEvents: "none",
+            }}
+          />
+
+          <div
+            style={{
+              position: "relative",
               borderRadius: "50%",
               overflow: "hidden",
               border: "8px solid #0f172a",
-              boxShadow: "0 10px 30px rgba(15,23,42,0.25)",
+              boxShadow:
+                "0 0 0 3px rgba(250,204,21,0.55), 0 14px 38px rgba(15,23,42,0.35)",
               transform: `rotate(${rotation}deg)`,
               transition: spinning
                 ? "transform 4s cubic-bezier(0.15, 0.9, 0.2, 1)"
@@ -407,7 +497,18 @@ export default function RouletteWheel({ alphaLink }: Props) {
                   </text>
                 ) : null
               )}
-              <circle cx="100" cy="100" r="16" fill="#0f172a" />
+              {/* Sector ganador resaltado */}
+              {winIndex !== null && sectors[winIndex] && (
+                <path
+                  d={sectors[winIndex].d}
+                  fill="none"
+                  stroke="#facc15"
+                  strokeWidth="3"
+                  className="win-sector"
+                />
+              )}
+              {/* Centro */}
+              <circle cx="100" cy="100" r="17" fill="#0f172a" stroke="#facc15" strokeWidth="2" />
               <text
                 x="100"
                 y="100"
@@ -420,7 +521,43 @@ export default function RouletteWheel({ alphaLink }: Props) {
                 GIRA
               </text>
             </svg>
+            {/* Brillo de cristal sobre la ruleta */}
+            <div
+              style={{
+                position: "absolute",
+                inset: 0,
+                pointerEvents: "none",
+                background:
+                  "radial-gradient(circle at 30% 20%, rgba(255,255,255,0.22), rgba(255,255,255,0) 45%), radial-gradient(circle at 70% 85%, rgba(0,0,0,0.35), rgba(0,0,0,0) 55%)",
+              }}
+            />
           </div>
+
+          {/* Confeti */}
+          {confetti.length > 0 && (
+            <div
+              style={{
+                position: "absolute",
+                inset: 0,
+                pointerEvents: "none",
+                overflow: "visible",
+                zIndex: 5,
+              }}
+            >
+              {confetti.map((p) => (
+                <span
+                  key={p.id}
+                  className="confetti"
+                  style={{
+                    left: `${p.left}%`,
+                    background: p.color,
+                    animationDelay: `${p.delay}s`,
+                    animationDuration: `${p.duration}s`,
+                  }}
+                />
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Código + botón girar */}
@@ -467,7 +604,7 @@ export default function RouletteWheel({ alphaLink }: Props) {
             <button
               onClick={spin}
               disabled={spinning}
-              className="bounce-click"
+              className={`bounce-click ${spinning ? "spin-pulse" : ""}`}
               style={{
                 padding: "12px 20px",
                 borderRadius: 12,
@@ -521,6 +658,7 @@ export default function RouletteWheel({ alphaLink }: Props) {
         <div ref={resultRef} style={{ marginTop: 16 }}>
           {result && (
             <div
+              className="pop-in"
               style={{
                 padding: 20,
                 borderRadius: 18,
@@ -549,8 +687,12 @@ export default function RouletteWheel({ alphaLink }: Props) {
               {result.prize.code && (
                 <>
                   <p
+                    className="code-shine"
                     style={{
                       margin: "12px 0 8px 0",
+                      padding: "8px 10px",
+                      borderRadius: 10,
+                      background: "rgba(255,255,255,0.75)",
                       fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
                       fontSize: 16,
                       fontWeight: 700,

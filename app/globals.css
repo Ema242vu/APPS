@@ -134,6 +134,97 @@ body {
 }
 
 /* ============================================= */
+/* ANIMACIONES DE LA RULETA                      */
+/* ============================================= */
+
+/* El puntero hace un vaivén suave (como si empujase la ruleta). */
+@keyframes pointer-bob {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  50% { transform: translateX(-50%) translateY(4px); }
+}
+
+.pointer-bob {
+  animation: pointer-bob 1.7s ease-in-out infinite;
+}
+
+/* Las bombillas del marco de la ruleta. */
+@keyframes bulb-blink {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}
+
+.bulb {
+  animation: bulb-blink 1.9s ease-in-out infinite;
+}
+
+/* Sector ganador: parpadea en dorado sobre la ruleta. */
+@keyframes win-pulse {
+  0%, 100% { opacity: 0.55; stroke-width: 2; }
+  50% { opacity: 1; stroke-width: 4; }
+}
+
+.win-sector {
+  animation: win-pulse 1.1s ease-in-out infinite;
+}
+
+/* La ruleta respira un poco cuando está quieta. */
+@keyframes spin-hint {
+  0%, 100% { transform: rotate(-1.4deg); }
+  50% { transform: rotate(1.4deg); }
+}
+
+.spin-hint {
+  animation: spin-hint 2.8s ease-in-out infinite;
+}
+
+/* Aparición elástica de los tarjetas de resultado. */
+@keyframes pop-in {
+  0% { opacity: 0; transform: scale(0.82) translateY(10px); }
+  70% { transform: scale(1.05) translateY(0); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.pop-in {
+  animation: pop-in 0.5s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+
+/* Confeti al ganar. */
+@keyframes confetti-fall {
+  0% { opacity: 0; transform: translateY(-20px) rotate(0deg); }
+  12% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(260px) rotate(540deg); }
+}
+
+.confetti {
+  position: absolute;
+  top: 0;
+  width: 8px;
+  height: 12px;
+  border-radius: 2px;
+  animation: confetti-fall 1.9s ease-in forwards;
+}
+
+/* Brillo que recorre el código del premio. */
+@keyframes code-shine {
+  0%, 100% { box-shadow: 0 0 0 rgba(250, 204, 21, 0); }
+  50% { box-shadow: 0 0 18px rgba(250, 204, 21, 0.75); }
+}
+
+.code-shine {
+  animation: code-shine 1.6s ease-in-out infinite;
+}
+
+/* Botón "Girar" con latido cuando está girando. */
+@keyframes spin-pulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 rgba(34, 197, 94, 0); }
+  50% { transform: scale(1.03); box-shadow: 0 0 22px rgba(34, 197, 94, 0.65); }
+}
+
+.spin-pulse {
+  animation: spin-pulse 0.9s ease-in-out infinite;
+}
+
+/* ============================================= */
 /* EFECTOS DE CRISTAL                            */
 /* ============================================= */
 
