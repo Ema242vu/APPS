@@ -141,6 +141,9 @@ El ranking (`/ranking`) muestra los puntos de cada usuario:
 - **Las descargas de apps ya no suman nada** al ranking.
 - Los puntos se guardan en la tabla `ranking_points` (D1); la API los lee de
   ahí, así que los recuentos antiguos de descargas quedan fuera del ranking.
+- **Aparecen todas las personas** que han usado la web (la lista sale de
+  `accounts`), aunque tengan 0 puntos: sólo el orden y los puntos mostrados
+  usan `ranking_points`.
 
 
 ## Learn More

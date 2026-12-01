@@ -47,10 +47,11 @@ export async function GET(req: Request) {
     if (user) {
       const row = (await db
         .prepare(
-          `SELECT p.username, a.profile_photo, p.points, p.updated_at
-           FROM ranking_points p
-           LEFT JOIN accounts a ON a.username = p.username
-           WHERE p.username = ?`
+          `SELECT a.username, a.profile_photo, a.downloads, a.updated_at,
+                  COALESCE(p.points, 0) AS points
+           FROM accounts a
+           LEFT JOIN ranking_points p ON p.username = a.username
+           WHERE a.username = ?`
         )
         .bind(user)
         .first()) as Row | null;
@@ -70,13 +71,18 @@ export async function GET(req: Request) {
       );
     }
 
-    /* Lista general (top 50): sólo los que tienen puntos. */
+    /* Lista general (top 50).
+       La base es `accounts` (TODAS las personas aparecen, aunque tengan
+       0 puntos) y sólo los puntos de los códigos de alpha cuentan:
+       las descargas de apps no suman nada. */
     const { results } = await db
       .prepare(
-        `SELECT p.username, a.profile_photo, p.points, p.updated_at
-         FROM ranking_points p
-         LEFT JOIN accounts a ON a.username = p.username
-         ORDER BY p.points DESC LIMIT 50`
+        `SELECT a.username, a.profile_photo, a.downloads, a.updated_at,
+                COALESCE(p.points, 0) AS points
+         FROM accounts a
+         LEFT JOIN ranking_points p ON p.username = a.username
+         ORDER BY points DESC, a.downloads DESC, a.username ASC
+         LIMIT 50`
       )
       .all();
 
