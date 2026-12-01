@@ -7,6 +7,7 @@ import {
   ROULETTE_GIFT,
   ROULETTE_GIFT_EVERY,
   ROULETTE_MIN,
+  ROULETTE_NOTHING_ODDS,
   ROULETTE_PRIZE_LIST,
   ROULETTE_SEGMENTS,
 } from "@/lib/roulette-constants";
@@ -44,6 +45,10 @@ const C = {
 };
 
 const SEGMENT_ANGLE = 360 / ROULETTE_SEGMENTS.length;
+/* Con muchos sectores el texto tiene que ser más pequeño para no solaparse. */
+const LABEL_FONT_SIZE = ROULETTE_SEGMENTS.length > 24 ? 6 : 7.5;
+/* Formatea porcentajes en español (2,5%). */
+const pct = (value: number) => value.toLocaleString("es-ES");
 
 export default function RouletteWheel({ alphaLink }: Props) {
   const [acc] = useState(() => loadAccount());
@@ -320,8 +325,9 @@ export default function RouletteWheel({ alphaLink }: Props) {
             Gana Robux y diamantes
           </h1>
           <p style={{ fontSize: "13px", color: C.muted, margin: "6px 0 0 0" }}>
-            1 código de alpha = 1 giro. Los premios grandes salen un 10% cada
-            uno y los pequeños un 5%.
+            1 código de alpha = 1 giro. Cada premio tiene un{" "}
+            {pct(ROULETTE_PRIZE_LIST[0]?.odds ?? 0)}% de probabilidad y el{" "}
+            {pct(ROULETTE_NOTHING_ODDS)}% de los giros son nada.
           </p>
           <div
             style={{
@@ -408,7 +414,7 @@ export default function RouletteWheel({ alphaLink }: Props) {
                       textAnchor="middle"
                       dominantBaseline="middle"
                       fill="#ffffff"
-                      fontSize="7.5"
+                      fontSize={LABEL_FONT_SIZE}
                       fontWeight="700"
                     >
                       {s.seg.label}
