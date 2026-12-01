@@ -10,11 +10,13 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import {
+  ALPHA_FREE_COOKIE,
   ALPHA_PASS_COOKIE,
   CodeError,
   consumeAlphaPass,
   createAlphaPass,
 } from "@/lib/codes-server";
+import { isFreeWindowBlocked, lockFreeWindow } from "@/lib/alpha-guard";
 import {
   RouletteError,
   createSpinTicket,
@@ -55,8 +57,12 @@ export async function POST(req: Request) {
     const cookieToken = store.get(ALPHA_PASS_COOKIE)?.value ?? null;
     let ok = await consumeAlphaPass(cookieToken, ip);
 
-    /* 2) Respaldo: llegada directa por referer de alpha. */
-    if (!ok && isAlphaReferer(body.ref)) {
+    /* 2) Respaldo: llegada directa por referer de alpha.
+          Sólo si este navegador no acaba de recibir un código
+          (si no, recargar la página daría códigos gratis). */
+    const refererBlocked = isFreeWindowBlocked(store.get(ALPHA_FREE_COOKIE)?.value);
+
+    if (!ok && !refererBlocked && isAlphaReferer(body.ref)) {
       const token = await createAlphaPass(ip, "r");
       ok = await consumeAlphaPass(token, ip);
     }
@@ -78,7 +84,12 @@ export async function POST(req: Request) {
       ip,
     });
 
-    return NextResponse.json({ code: ticket.code, points: ticket.points });
+    const res = NextResponse.json({ code: ticket.code, points: ticket.points });
+
+    /* Código entregado → se cierra la vía referer y se gasta el pase. */
+    lockFreeWindow(res);
+
+    return res;
   } catch (error) {
     if (error instanceof RouletteError || error instanceof CodeError) {
       const status = error instanceof RouletteError ? error.status : error.status;

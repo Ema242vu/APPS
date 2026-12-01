@@ -52,6 +52,18 @@ aunque alpha quite la cabecera de referencia. Cada pase es de un solo uso y
 está vinculado a la IP (`alpha_passes`), así que no se pueden generar códigos
 falsos ni repetir el mismo pase.
 
+### Sin códigos gratis al recargar
+
+Cuando el usuario llega a `/codigos` o `/ruleta` **directamente desde alpha**
+(sin pasar por nuestro botón), el servidor usa el `Referer` como prueba de
+que vio los anuncios. Como el `Referer` sigue siendo el link de alpha al
+recargar la página o al navegar dentro del sitio, eso regalaba códigos.
+
+Para evitarlo, al entregar un código se guarda una cookie httpOnly
+(`persons_alpha_free_until`) que **bloquea la vía referer durante 15
+minutos**. Pasado ese tiempo, o al pulsar nuestro botón (que crea un pase
+nuevo de un solo uso), el usuario puede volver a conseguir un código.
+
 ## Descargas de las APKs
 Las descargas son **directas**: no hay pasos de verificación. Al pulsar
 "⬇ Descargar" el servidor (`/api/download/go`) redirige al link oficial de

@@ -338,6 +338,19 @@ export const ALPHA_PASS_TTL_MS = 30 * 60 * 1000;
 /** Cookie httpOnly con el pase de alpha. */
 export const ALPHA_PASS_COOKIE = "persons_alpha_pass";
 
+/**
+ * Cookie que marca hasta cuándo este navegador NO puede conseguir
+ * códigos gratis por la vía "referer" (llegada directa desde alpha).
+ *
+ * Sin esto, recargar la página generaba un código nuevo cada vez
+ * (document.referrer sigue siendo el link de alpha), así que el
+ * usuario se llevaba códigos gratis sin ver los anuncios.
+ */
+export const ALPHA_FREE_COOKIE = "persons_alpha_free_until";
+
+/** Tiempo de espera para la vía referer (15 minutos). */
+export const ALPHA_FREE_COOLDOWN_MS = 15 * 60 * 1000;
+
 /** Origen del pase: "b" = botón nuestro, "r" = referer de alpha. */
 export type AlphaPassOrigin = "b" | "r";
 

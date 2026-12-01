@@ -16,6 +16,7 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import {
+  ALPHA_FREE_COOKIE,
   ALPHA_PASS_COOKIE,
   CodeError,
   consumeAlphaPass,
@@ -23,6 +24,7 @@ import {
   generateCode,
   hasRecentRefererPass,
 } from "@/lib/codes-server";
+import { isFreeWindowBlocked, lockFreeWindow } from "@/lib/alpha-guard";
 import { getAlphaLink, isAlphaReferer } from "@/lib/alpha-config";
 
 export const dynamic = "force-dynamic";
@@ -62,8 +64,12 @@ export async function POST(req: Request) {
     let ok = await consumeAlphaPass(cookieToken, ip);
 
     /* 2) Respaldo: si el usuario llegó directamente desde alpha
-          (referer) y no pasó por nuestro botón. */
-    if (!ok && isAlphaReferer(body.ref)) {
+          (referer) y no pasó por nuestro botón.
+          Bloqueado si este navegador ya tiene un código reciente:
+          así recargar la página no regala códigos extra. */
+    const refererBlocked = isFreeWindowBlocked(store.get(ALPHA_FREE_COOKIE)?.value);
+
+    if (!ok && !refererBlocked && isAlphaReferer(body.ref)) {
       const recent = await hasRecentRefererPass(ip, 60 * 1000);
       if (!recent) {
         const token = await createAlphaPass(ip, "r");
@@ -89,11 +95,16 @@ export async function POST(req: Request) {
       ip,
     });
 
-    return NextResponse.json({
+    const res = NextResponse.json({
       code: result.code,
       points: result.points,
       expiresAt: result.expiresAt,
     });
+
+    /* Código entregado → se cierra la vía referer y se gasta el pase. */
+    lockFreeWindow(res);
+
+    return res;
   } catch (error) {
     if (error instanceof CodeError) {
       return NextResponse.json({ error: error.message, alphaLink }, { status: error.status });
