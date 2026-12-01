@@ -7,8 +7,8 @@
    2. El premio lo decide el servidor (nada deTrucos en el cliente).
    3. Cada 250 giros de la misma persona se entrega un regalo
       garantizado.
-   4. Los premios grandes (80 robux / 100 diamantes) tienen poca
-      probabilidad (1 sector de 20 en cada uno).
+   4. Los premios tienen poca probabilidad (1 sector de 80 en cada
+      uno: 1,25% por premio y 90% de "Nada").
 
    Tablas:
    - roulette_spins   → nº de giros por cuenta

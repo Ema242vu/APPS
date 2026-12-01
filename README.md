@@ -91,16 +91,16 @@ diamantes** y premios pequeños de 5 a 25 (los mínimos para poder canjear son
 - Cada **250 giros** de la misma cuenta se entrega un **regalo garantizado**:
   el servidor sortea **una sola** de las dos opciones, **400 Robux** o
   **510 Diamantes** (nunca las dos).
-- La ruleta tiene **40 sectores**: cada premio sale un **2,5%** y el **80%** de
+- La ruleta tiene **80 sectores**: cada premio sale un **1,25%** y el **90%** de
   los giros son "Nada". Las probabilidades **no se muestran** en la web (sólo
   en este README):
 
   | Premio | Probabilidad | Premio | Probabilidad |
   | --- | --- | --- | --- |
-  | 80 Robux | 2,5% | 20 Robux | 2,5% |
-  | 100 Diamantes | 2,5% | 15 Robux | 2,5% |
-  | 25 Diamantes | 2,5% | 10 Robux | 2,5% |
-  | 10 Diamantes | 2,5% | 5 Diamantes | 2,5% |
+  | 80 Robux | 1,25% | 20 Robux | 1,25% |
+  | 100 Diamantes | 1,25% | 15 Robux | 1,25% |
+  | 25 Diamantes | 1,25% | 10 Robux | 1,25% |
+  | 10 Diamantes | 1,25% | 5 Diamantes | 1,25% |
 
   El resto (50%) es "Nada". Para cambiar hace falta llegar al mínimo
   (80 Robux o 100 Diamantes), así que los premios pequeños sirven para ir

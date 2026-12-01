@@ -379,25 +379,34 @@ export default function RouletteWheel({ alphaLink }: Props) {
             }}
           >
             <svg viewBox="0 0 200 200" width="100%" style={{ display: "block" }}>
+              {/* Primero todos los sectores... */}
               {sectors.map((s, i) => (
-                <g key={i}>
-                  <path d={s.d} fill={s.seg.color} stroke="#0f172a" strokeWidth="0.6" />
-                  {s.seg.kind !== "nada" && (
-                    <text
-                      x={s.lx}
-                      y={s.ly}
-                      transform={`rotate(${s.rot} ${s.lx} ${s.ly})`}
-                      textAnchor="middle"
-                      dominantBaseline="middle"
-                      fill="#ffffff"
-                      fontSize={LABEL_FONT_SIZE}
-                      fontWeight="700"
-                    >
-                      {s.seg.label}
-                    </text>
-                  )}
-                </g>
+                <path
+                  key={`p-${i}`}
+                  d={s.d}
+                  fill={s.seg.color}
+                  stroke="#0f172a"
+                  strokeWidth="0.6"
+                />
               ))}
+              {/* ...y después los textos, para que ningún sector los tape. */}
+              {sectors.map((s, i) =>
+                s.seg.kind !== "nada" ? (
+                  <text
+                    key={`t-${i}`}
+                    x={s.lx}
+                    y={s.ly}
+                    transform={`rotate(${s.rot} ${s.lx} ${s.ly})`}
+                    textAnchor="middle"
+                    dominantBaseline="middle"
+                    fill="#ffffff"
+                    fontSize={LABEL_FONT_SIZE}
+                    fontWeight="700"
+                  >
+                    {s.seg.label}
+                  </text>
+                ) : null
+              )}
               <circle cx="100" cy="100" r="16" fill="#0f172a" />
               <text
                 x="100"
