@@ -6492,6 +6492,39 @@ export const apps: {
     "Funciones Pro sin límites",
     "Sin anuncios",
   ],
+},
+{
+  slug: "spotiduck",
+  name: "SpotiDuck",
+  description: "Cliente de Spotify sin necesidad de certificado.",
+  longDescription:
+    "SpotiDuck es un cliente de Spotify de alto rendimiento para Android, basado en una WebView que envuelve la web de Spotify. Trae bloqueo de anuncios a nivel de hardware, control del servicio en segundo plano, controles multimedia nativos, sesiones en la pantalla de bloqueo, widgets para la pantalla de inicio e integración con Android Auto. Esta versión MOD funciona con tu propia cuenta y NO necesita certificado: no tienes que instalar ni reescribir nada para usarla. Incluye reproductor a pantalla completa, modo apaisado, listas de bloqueo y filtros personalizables, escalado del User-Agent, soporte para DRM y las tuberías de medios, y menú con la biblioteca integrada.",
+  link: "https://alpharede.com/YaAE5gxKKyI",
+  altLinks: [],
+  iconUrl: "https://i.postimg.cc/zfFkzL2N/logo.webp",
+  emoji: "🦆",
+  category: "Música",
+  isTop: false,
+  isNew: true,
+  version: "1.2.9-b7e8143 (beta)",
+  size: "Por confirmar",
+  updated: "Dic 2026",
+  glow: "rgba(34, 197, 94, 0.4)",
+  border: "rgba(34, 197, 94, 0.6)",
+  text: "#86efac",
+  developer: "SpotiDuck",
+  rating: 4.5,
+  downloads: 0,
+  hasPremiumSection: false,
+  modFeatures: [
+    "Sin necesidad de certificado",
+    "Bloqueo de anuncios a nivel de hardware",
+    "Controles multimedia nativos",
+    "Sesiones en la pantalla de bloqueo",
+    "Widgets y Android Auto",
+    "Listas de bloqueo y filtros personalizables",
+    "Reproductor a pantalla completa y modo apaisado",
+  ],
 }
 ];
 
@@ -6508,6 +6541,7 @@ export type App = (typeof apps)[number];
 
 /* Orden manual de 'Últimas actualizaciones': lo más nuevo arriba. */
 export const recentOrder: string[] = [
+  "spotiduck",
   "wallcandy",
   "sweet-ai",
   "perplexity-ask-anything",
