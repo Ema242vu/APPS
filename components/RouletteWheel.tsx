@@ -897,6 +897,8 @@ export default function RouletteWheel({ alphaLink }: Props) {
           Cada código de alpha da 1 giro y 30 minutos de acceso directo extra en{" "}
           <b>Cuenta → Códigos</b>.
           <br />
+          Sólo cuenta el botón de los anuncios (tienes que ver los 6 pasos):
+          <br />
           <a href={alphaLink} target="_blank" rel="noopener noreferrer" style={{ color: C.green }}>
             Abrir el link de alpha
           </a>

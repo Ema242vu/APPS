@@ -326,6 +326,10 @@ export default function CodeGenerator({ alphaLink }: Props) {
               <a href={alphaLink} target="_blank" rel="noopener noreferrer" style={{ color: C.green }}>
                 Link de alpha
               </a>
+              <br />
+              <span style={{ color: "#b45309" }}>
+                Ojo: sólo cuenta el botón de arriba (hay que ver los 6 pasos).
+              </span>
             </p>
           </>
         )}
