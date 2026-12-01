@@ -17,34 +17,42 @@ export type RouletteSegment = {
 };
 
 /**
- * 20 sectores. Los premios grandes (80 robux y 100 diamantes) tienen
- * sólo 1 sector cada uno → 5% de probabilidad cada uno.
+ * 20 sectores (cada uno = 5%).
  *
- * IMPORTANTE: el mínimo para canjear es 80 Robux o 100 Diamantes,
- * por eso no hay premios más pequeños: si no se pueden cambiar, no
- * tienen sentido.
+ * Premios grandes (2 sectores cada uno → 10%):
+ *   - 80 Robux
+ *   - 100 Diamantes
+ *
+ * Premios pequeños (1 sector cada uno → 5%):
+ *   - 20, 15 y 10 Robux
+ *   - 25, 10 y 5 Diamantes
+ *
+ * El resto (10 sectores → 50%) es "Nada".
+ *
+ * El mínimo para canjear sigue siendo 80 Robux o 100 Diamantes
+ * (los premios pequeños sirven para ir sumando).
  */
 export const ROULETTE_SEGMENTS: RouletteSegment[] = [
   { label: "Nada", kind: "nada", amount: 0, color: "#334155" },
+  { label: "80 Robux", kind: "robux", amount: 80, color: "#f59e0b" },
+  { label: "Nada", kind: "nada", amount: 0, color: "#1e293b" },
+  { label: "20 Robux", kind: "robux", amount: 20, color: "#fb923c" },
+  { label: "Nada", kind: "nada", amount: 0, color: "#334155" },
+  { label: "100 Diamantes", kind: "diamantes", amount: 100, color: "#0ea5e9" },
+  { label: "Nada", kind: "nada", amount: 0, color: "#1e293b" },
+  { label: "15 Robux", kind: "robux", amount: 15, color: "#f97316" },
   { label: "Nada", kind: "nada", amount: 0, color: "#334155" },
   { label: "80 Robux", kind: "robux", amount: 80, color: "#f59e0b" },
   { label: "Nada", kind: "nada", amount: 0, color: "#1e293b" },
+  { label: "10 Diamantes", kind: "diamantes", amount: 10, color: "#38bdf8" },
   { label: "Nada", kind: "nada", amount: 0, color: "#334155" },
-  { label: "Nada", kind: "nada", amount: 0, color: "#334155" },
-  { label: "Nada", kind: "nada", amount: 0, color: "#1e293b" },
-  { label: "Nada", kind: "nada", amount: 0, color: "#334155" },
-  { label: "Nada", kind: "nada", amount: 0, color: "#334155" },
-  { label: "Nada", kind: "nada", amount: 0, color: "#1e293b" },
-  { label: "Nada", kind: "nada", amount: 0, color: "#334155" },
-  { label: "Nada", kind: "nada", amount: 0, color: "#334155" },
-  { label: "Nada", kind: "nada", amount: 0, color: "#1e293b" },
   { label: "100 Diamantes", kind: "diamantes", amount: 100, color: "#0ea5e9" },
-  { label: "Nada", kind: "nada", amount: 0, color: "#334155" },
   { label: "Nada", kind: "nada", amount: 0, color: "#1e293b" },
+  { label: "10 Robux", kind: "robux", amount: 10, color: "#fdba74" },
   { label: "Nada", kind: "nada", amount: 0, color: "#334155" },
-  { label: "Nada", kind: "nada", amount: 0, color: "#334155" },
+  { label: "25 Diamantes", kind: "diamantes", amount: 25, color: "#22d3ee" },
   { label: "Nada", kind: "nada", amount: 0, color: "#1e293b" },
-  { label: "Nada", kind: "nada", amount: 0, color: "#334155" },
+  { label: "5 Diamantes", kind: "diamantes", amount: 5, color: "#67e8f9" },
 ];
 
 /** Mínimos para poder canjear un premio. */
@@ -56,16 +64,69 @@ export const ROULETTE_MIN = {
 /** Cada cuántos giros se garantiza un regalo. */
 export const ROULETTE_GIFT_EVERY = 250;
 
-/** Regalo garantizado (se entrega en el giro 250, 500, 750...). */
-export const ROULETTE_GIFT = {
-  label: "500 Robux + 1.000 Diamantes",
-  robux: 500,
-  diamantes: 1000,
+export type RouletteGiftOption = {
+  kind: "robux" | "diamantes";
+  amount: number;
+  label: string;
+};
+
+/**
+ * Regalo garantizado (se entrega en el giro 250, 500, 750...).
+ * El servidor sortea SIEMPRE una sola de las dos opciones:
+ * 400 Robux o 510 Diamantes (nunca las dos).
+ */
+export const ROULETTE_GIFT: {
+  label: string;
+  options: RouletteGiftOption[];
+  color: string;
+} = {
+  label: "400 Robux o 510 Diamantes",
+  options: [
+    { kind: "robux", amount: 400, label: "🎁 400 Robux" },
+    { kind: "diamantes", amount: 510, label: "🎁 510 Diamantes" },
+  ],
   color: "#facc15",
 };
 
-/** Probabilidad (en %) de los premios grandes, para mostrarlo en la UI. */
-export const ROULETTE_ODDS = {
-  robux80: 5,
-  diamantes100: 5,
-} as const;
+/** Probabilidad de cada premio (en %), calculada de los sectores. */
+export const ROULETTE_ODDS: Record<string, number> = (() => {
+  const out: Record<string, number> = {};
+  const per = 100 / ROULETTE_SEGMENTS.length;
+  for (const seg of ROULETTE_SEGMENTS) {
+    if (seg.kind === "nada") continue;
+    out[seg.label] = (out[seg.label] ?? 0) + per;
+  }
+  return out;
+})();
+
+/** Lista de premios de la ruleta con su probabilidad (para la UI). */
+export const ROULETTE_PRIZE_LIST: {
+  label: string;
+  kind: "robux" | "diamantes";
+  amount: number;
+  color: string;
+  odds: number;
+}[] = (() => {
+  const map = new Map<
+    string,
+    { label: string; kind: "robux" | "diamantes"; amount: number; color: string; odds: number }
+  >();
+
+  for (const seg of ROULETTE_SEGMENTS) {
+    if (seg.kind === "nada") continue;
+    const current = map.get(seg.label);
+    if (current) {
+      current.odds += 100 / ROULETTE_SEGMENTS.length;
+    } else {
+      map.set(seg.label, {
+        label: seg.label,
+        kind: seg.kind,
+        amount: seg.amount,
+        color: seg.color,
+        odds: 100 / ROULETTE_SEGMENTS.length,
+      });
+    }
+  }
+
+  return [...map.values()].sort((a, b) => b.odds - a.odds || b.amount - a.amount);
+})();

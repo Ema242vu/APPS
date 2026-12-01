@@ -406,10 +406,14 @@ export async function spinRoulette(input: {
     prize = { ...prize, code: pCode };
   }
 
-  /* 5) Regalo garantizado cada 250 giros. */
+  /* 5) Regalo garantizado cada 250 giros.
+        El servidor sortea UNA sola de las dos opciones:
+        400 Robux o 510 Diamantes (nunca las dos). */
   let gift: SpinResult["gift"] = null;
   if (spins % ROULETTE_GIFT_EVERY === 0) {
-    const gCode = prizeCode("regalo", ROULETTE_GIFT.robux);
+    const options = ROULETTE_GIFT.options;
+    const option = options[Math.floor(Math.random() * options.length)];
+    const gCode = prizeCode("regalo", option.amount);
     await db
       .prepare(
         `INSERT INTO roulette_prizes
@@ -420,14 +424,14 @@ export async function spinRoulette(input: {
         `${gCode}-${now}`,
         username,
         gCode,
-        ROULETTE_GIFT.label,
+        option.label,
         "regalo",
-        ROULETTE_GIFT.robux,
+        option.amount,
         spins,
         now
       )
       .run();
-    gift = { label: ROULETTE_GIFT.label, code: gCode };
+    gift = { label: option.label, code: gCode };
   }
 
   const nextGiftIn = ROULETTE_GIFT_EVERY - (spins % ROULETTE_GIFT_EVERY);
@@ -585,8 +589,14 @@ export async function getAdminRouletteStats(): Promise<AdminRouletteStats> {
   const prizes = (await db
     .prepare(
       `SELECT COUNT(*) AS total,
-              COALESCE(SUM(CASE WHEN kind = 'robux' THEN amount ELSE 0 END), 0) AS robux,
-              COALESCE(SUM(CASE WHEN kind = 'diamantes' THEN amount ELSE 0 END), 0) AS diamantes,
+              COALESCE(SUM(CASE
+                WHEN kind = 'robux' THEN amount
+                WHEN kind = 'regalo' AND label LIKE '%Robux%' THEN amount
+                ELSE 0 END), 0) AS robux,
+              COALESCE(SUM(CASE
+                WHEN kind = 'diamantes' THEN amount
+                WHEN kind = 'regalo' AND label LIKE '%Diamantes%' THEN amount
+                ELSE 0 END), 0) AS diamantes,
               COALESCE(SUM(CASE WHEN kind = 'regalo' THEN 1 ELSE 0 END), 0) AS regalos,
               COALESCE(SUM(CASE WHEN delivered = 1 THEN 1 ELSE 0 END), 0) AS entregados
        FROM roulette_prizes`

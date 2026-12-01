@@ -7,7 +7,7 @@ import {
   ROULETTE_GIFT,
   ROULETTE_GIFT_EVERY,
   ROULETTE_MIN,
-  ROULETTE_ODDS,
+  ROULETTE_PRIZE_LIST,
   ROULETTE_SEGMENTS,
 } from "@/lib/roulette-constants";
 
@@ -320,10 +320,35 @@ export default function RouletteWheel({ alphaLink }: Props) {
             Gana Robux y diamantes
           </h1>
           <p style={{ fontSize: "13px", color: C.muted, margin: "6px 0 0 0" }}>
-            1 código de alpha = 1 giro. Los premios grandes son raros:{" "}
-            {ROULETTE_ODDS.robux80}% 80 Robux y {ROULETTE_ODDS.diamantes100}% 100
-            diamantes.
+            1 código de alpha = 1 giro. Los premios grandes salen un 10% cada
+            uno y los pequeños un 5%.
           </p>
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: 6,
+              justifyContent: "center",
+              marginTop: 10,
+            }}
+          >
+            {ROULETTE_PRIZE_LIST.map((p) => (
+              <span
+                key={p.label}
+                style={{
+                  fontSize: 11,
+                  fontWeight: 700,
+                  padding: "4px 10px",
+                  borderRadius: 20,
+                  background: `${p.color}22`,
+                  color: p.color,
+                  border: `1px solid ${p.color}55`,
+                }}
+              >
+                {p.label} · {p.odds}%
+              </span>
+            ))}
+          </div>
           <p
             style={{
               fontSize: 12,
@@ -337,7 +362,8 @@ export default function RouletteWheel({ alphaLink }: Props) {
             }}
           >
             💡 Para canjear: mínimo <b>{ROULETTE_MIN.robux} Robux</b> o{" "}
-            <b>{ROULETTE_MIN.diamantes} Diamantes</b>
+            <b>{ROULETTE_MIN.diamantes} Diamantes</b> (los premios pequeños los
+            vas sumando)
           </p>
         </div>
 
@@ -654,8 +680,8 @@ export default function RouletteWheel({ alphaLink }: Props) {
             />
           </div>
           <p style={{ fontSize: 11, color: C.muted, margin: "8px 0 0 0" }}>
-            Cada {ROULETTE_GIFT_EVERY} giros te toca un regalo de{" "}
-            {ROULETTE_GIFT.label}.
+            Cada {ROULETTE_GIFT_EVERY} giros te toca un regalo:{" "}
+            {ROULETTE_GIFT.label} (el servidor sortea cuál te toca).
           </p>
         </div>
 
@@ -675,8 +701,8 @@ export default function RouletteWheel({ alphaLink }: Props) {
             </h3>
             <p style={{ margin: "0 0 10px 0", fontSize: 11, color: C.muted }}>
               Para canjearlos hacen falta {ROULETTE_MIN.robux} Robux o{" "}
-              {ROULETTE_MIN.diamantes} Diamantes como mínimo. Envía el código al
-              admin y te lo entregamos.
+              {ROULETTE_MIN.diamantes} Diamantes como mínimo (los pequeños los
+              vas sumando). Envía el código al admin y te lo entregamos.
             </p>
             {prizes.map((p) => (
               <div
