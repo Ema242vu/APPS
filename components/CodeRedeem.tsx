@@ -2,7 +2,8 @@
 
 import type { JSX } from "react";
 import { useState } from "react";
-import { applyRedeemedCode, loadAccount } from "@/lib/accounts";
+import { applyRedeemedCode } from "@/lib/accounts";
+import { useAccount } from "@/lib/use-account";
 import { VALID_CODES } from "@/lib/valid-codes";
 
 export default function CodeRedeem(): JSX.Element {
@@ -11,7 +12,8 @@ export default function CodeRedeem(): JSX.Element {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const acc = loadAccount();
+  const { account: acc, ready } = useAccount();
+  if (!ready) return <div>Cargando cuenta...</div>;
   if (!acc) return <div>Inicia sesión para canjear códigos.</div>;
 
   const handle = async (e: React.FormEvent) => {

@@ -1,14 +1,13 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import {
-  loadAccount,
-  saveAccount,
   isSkipActive,
   remainingSkipMinutes,
   grantSkip,
 } from "@/lib/accounts";
+import { useAccount } from "@/lib/use-account";
 import AuthForm from "@/components/AuthForm";
 import ProfileEditor from "@/components/ProfileEditor";
 import CodeRedeem from "@/components/CodeRedeem";
@@ -17,24 +16,24 @@ import SkipBanner from "@/components/SkipBanner";
 
 export default function CuentaPage() {
   const [tab, setTab] = useState<"perfil" | "codigos" | "ruleta">("perfil");
-  const [acc, setAcc] = useState<ReturnType<typeof loadAccount> | null>(
-    () => loadAccount() || null
-  );
-
-  useEffect(() => {
-    const handle = () => setAcc(loadAccount());
-    window.addEventListener("persons-account-change", handle);
-    return () => window.removeEventListener("persons-account-change", handle);
-  }, []);
+  const { account: acc, ready, refresh } = useAccount();
 
   const active = isSkipActive(acc);
   const mins = active ? remainingSkipMinutes(acc!) : 0;
 
   const handleShortlinks = () => {
     if (!acc) return;
-    const next = grantSkip(acc, 30);
-    setAcc(next);
+    grantSkip(acc, 30);
+    refresh();
   };
+
+  if (!ready) {
+    return (
+      <div style={{ maxWidth: 640, margin: "0 auto", padding: "40px 16px", textAlign: "center", color: "#9ca3af" }}>
+        Cargando cuenta…
+      </div>
+    );
+  }
 
   return (
     <div style={{ maxWidth: 640, margin: "0 auto", padding: "20px 16px 120px" }}>
@@ -72,7 +71,7 @@ export default function CuentaPage() {
             👤 Tu cuenta
           </h2>
           {!acc ? (
-            <AuthForm onReady={() => setAcc(loadAccount())} />
+            <AuthForm onReady={refresh} />
           ) : (
             <>
               <p style={{ margin: "0 0 14px", fontSize: 13, color: "#9ca3af" }}>

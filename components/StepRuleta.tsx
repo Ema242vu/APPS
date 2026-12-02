@@ -2,7 +2,8 @@
 
 import type { JSX } from "react";
 import { useState, useEffect } from "react";
-import { loadAccount, spinRuleta } from "@/lib/accounts";
+import { spinRuleta } from "@/lib/accounts";
+import { useAccount } from "@/lib/use-account";
 
 const SEGMENTS = [
   { label: "30 min", color: "#22c55e", prize: true },
@@ -18,9 +19,7 @@ const SEGMENTS = [
 ];
 
 export default function StepRuleta(): JSX.Element {
-  const [acc, setAcc] = useState<ReturnType<typeof loadAccount> | null>(
-    () => loadAccount() || null
-  );
+  const { account: acc, refresh } = useAccount();
   const [spinning, setSpinning] = useState(false);
   const [result, setResult] = useState<{ label: string; minutes: number; won: boolean } | null>(null);
   const [now, setNow] = useState(0);
@@ -54,8 +53,9 @@ export default function StepRuleta(): JSX.Element {
     style.setProperty("--ruleta-rotate", `${rotateTo}deg`);
 
     setTimeout(() => {
-      const next = spinRuleta(acc!);
-      setAcc(next.account);
+      if (!acc) return;
+      const next = spinRuleta(acc);
+      refresh();
       setResult({ label: next.label, minutes: next.minutes, won: next.won });
       setSpinning(false);
     }, 4200);

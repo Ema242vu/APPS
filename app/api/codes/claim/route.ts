@@ -38,7 +38,11 @@ export async function POST(request: Request) {
     if (error instanceof CodeError) {
       return NextResponse.json({ error: error.message }, { status: error.status });
     }
-    console.error("[codes-claim]", error);
+    /* Se registra como texto: si se pasa el objeto, algunos entornos
+       de desarrollo fallan al pintarlo y la respuesta se queda vacía. */
+    try {
+      console.error("[codes-claim]", String(error));
+    } catch {}
     return NextResponse.json(
       { error: "No se pudo canjear el código." },
       { status: 500 }

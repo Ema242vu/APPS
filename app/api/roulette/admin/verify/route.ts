@@ -59,7 +59,9 @@ export async function POST(request: Request) {
     const result = await verifyPrizeCode(body.code ?? "");
     return NextResponse.json(result);
   } catch (error) {
-    console.error("[roulette-admin-verify]", error);
+    try {
+      console.error(`[roulette-admin-verify]: ${String(error)}`);
+    } catch {}
     return NextResponse.json(
       { error: "Error al verificar el código." },
       { status: 500 }

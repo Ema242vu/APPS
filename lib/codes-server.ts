@@ -72,77 +72,105 @@ async function getDb(): Promise<Db> {
   return db;
 }
 
+/**
+ * Ejecuta una sentencia de la base de datos sin romper el flujo si
+ * falla (por ejemplo, si una columna ya existe o si D1 rechaza un
+ * ALTER). Los errores se anotan en los logs, pero la web sigue
+ * funcionando.
+ */
+async function safeRun(db: Db, sql: string, label: string): Promise<void> {
+  try {
+    await db.prepare(sql).run();
+  } catch (error) {
+    try {
+      console.error(`[codes-schema] ${label}: ${String(error)}`);
+    } catch {}
+  }
+}
+
 async function ensureSchema(db: Db): Promise<void> {
   if (!schemaPromise) {
     schemaPromise = (async () => {
-      await db
-        .prepare(
-          `CREATE TABLE IF NOT EXISTS user_codes (
-             code TEXT PRIMARY KEY,
-             username TEXT NOT NULL,
-             account_id TEXT,
-             points INTEGER NOT NULL DEFAULT 2,
-             created_at INTEGER NOT NULL,
-             expires_at INTEGER NOT NULL,
-             claimed INTEGER NOT NULL DEFAULT 0,
-             claimed_at INTEGER,
-             ip_hash TEXT,
-             purpose TEXT NOT NULL DEFAULT 'codigos'
-           )`
-        )
-        .run();
+      await safeRun(
+        db,
+        `CREATE TABLE IF NOT EXISTS user_codes (
+           code TEXT PRIMARY KEY,
+           username TEXT NOT NULL,
+           account_id TEXT,
+           points INTEGER NOT NULL DEFAULT 2,
+           created_at INTEGER NOT NULL,
+           expires_at INTEGER NOT NULL,
+           claimed INTEGER NOT NULL DEFAULT 0,
+           claimed_at INTEGER,
+           ip_hash TEXT,
+           purpose TEXT NOT NULL DEFAULT 'codigos'
+         )`,
+        "user_codes"
+      );
+
       /* Si la tabla ya existía sin la columna nueva, se añade. */
-      await ensureColumns(db, "user_codes", [
-        { name: "purpose", type: "TEXT NOT NULL DEFAULT 'codigos'" },
-      ]);
-      await db
-        .prepare(
-          `CREATE TABLE IF NOT EXISTS ranking_points (
-             username TEXT PRIMARY KEY,
-             points INTEGER NOT NULL DEFAULT 0,
-             updated_at INTEGER NOT NULL
-           )`
-        )
-        .run();
+      try {
+        await ensureColumns(db, "user_codes", [
+          { name: "purpose", type: "TEXT NOT NULL DEFAULT 'codigos'" },
+        ]);
+      } catch (error) {
+        try {
+          console.error(`[codes-schema] user_codes.purpose: ${String(error)}`);
+        } catch {}
+      }
+
+      await safeRun(
+        db,
+        `CREATE TABLE IF NOT EXISTS ranking_points (
+           username TEXT PRIMARY KEY,
+           points INTEGER NOT NULL DEFAULT 0,
+           updated_at INTEGER NOT NULL
+         )`,
+        "ranking_points"
+      );
+
       /* Pases de alpha: 1 código por cada visita que viene de alpha. */
-      await db
-        .prepare(
-          `CREATE TABLE IF NOT EXISTS alpha_passes (
-             token TEXT PRIMARY KEY,
-             ip_hash TEXT,
-             created_at INTEGER NOT NULL,
-             expires_at INTEGER NOT NULL,
-             used INTEGER NOT NULL DEFAULT 0
-           )`
-        )
-        .run();
+      await safeRun(
+        db,
+        `CREATE TABLE IF NOT EXISTS alpha_passes (
+           token TEXT PRIMARY KEY,
+           ip_hash TEXT,
+           created_at INTEGER NOT NULL,
+           expires_at INTEGER NOT NULL,
+           used INTEGER NOT NULL DEFAULT 0
+         )`,
+        "alpha_passes"
+      );
+
       /* Tiempo acumulado de anuncios (por IP y por tipo de código).
          Sirve para que el tiempo se vaya sumando entre visitas: si los
          anuncios salen rápido, el usuario ve los que pueda y no se
          queda bloqueado para siempre. */
-      await db
-        .prepare(
-          `CREATE TABLE IF NOT EXISTS alpha_wait (
-             ip_hash TEXT NOT NULL,
-             kind TEXT NOT NULL DEFAULT 'codigos',
-             waited_ms INTEGER NOT NULL DEFAULT 0,
-             updated_at INTEGER NOT NULL,
-             PRIMARY KEY (ip_hash, kind)
-           )`
-        )
-        .run();
-      await db
-        .prepare(
-          `CREATE INDEX IF NOT EXISTS idx_user_codes_user
-             ON user_codes (username, created_at)`
-        )
-        .run();
-      await db
-        .prepare(
-          `CREATE INDEX IF NOT EXISTS idx_user_codes_ip
-             ON user_codes (ip_hash, created_at)`
-        )
-        .run();
+      await safeRun(
+        db,
+        `CREATE TABLE IF NOT EXISTS alpha_wait (
+           ip_hash TEXT NOT NULL,
+           kind TEXT NOT NULL DEFAULT 'codigos',
+           waited_ms INTEGER NOT NULL DEFAULT 0,
+           updated_at INTEGER NOT NULL,
+           PRIMARY KEY (ip_hash, kind)
+         )`,
+        "alpha_wait"
+      );
+
+      await safeRun(
+        db,
+        `CREATE INDEX IF NOT EXISTS idx_user_codes_user
+           ON user_codes (username, created_at)`,
+        "idx_user_codes_user"
+      );
+
+      await safeRun(
+        db,
+        `CREATE INDEX IF NOT EXISTS idx_user_codes_ip
+           ON user_codes (ip_hash, created_at)`,
+        "idx_user_codes_ip"
+      );
     })().catch((error) => {
       schemaPromise = null;
       throw error;

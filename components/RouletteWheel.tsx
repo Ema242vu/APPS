@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { loadAccount } from "@/lib/accounts";
+import { useAccount } from "@/lib/use-account";
 import {
   ROULETTE_GIFT,
   ROULETTE_GIFT_EVERY,
@@ -56,7 +57,7 @@ const BULBS = Array.from({ length: 24 }, (_, i) => {
 });
 
 export default function RouletteWheel({ alphaLink }: Props) {
-  const [acc] = useState(() => loadAccount());
+  const { account: acc, ready } = useAccount();
   const [code, setCode] = useState("");
   const [spins, setSpins] = useState(0);
   const [nextGiftIn, setNextGiftIn] = useState(ROULETTE_GIFT_EVERY);
@@ -277,6 +278,25 @@ export default function RouletteWheel({ alphaLink }: Props) {
       setTimeout(() => setCopied(null), 2000);
     } catch {}
   };
+
+  if (!ready) {
+    return (
+      <div
+        style={{
+          minHeight: "100vh",
+          backgroundColor: C.bg,
+          color: C.text,
+          fontFamily: "Inter, system-ui, sans-serif",
+          padding: "20px 14px 60px",
+        }}
+      >
+        <div style={{ maxWidth: 560, margin: "0 auto", textAlign: "center" }}>
+          <h1 style={{ fontSize: "22px", fontWeight: 800 }}>🎡 Ruleta de premios</h1>
+          <p style={{ fontSize: "14px", color: C.muted }}>Cargando…</p>
+        </div>
+      </div>
+    );
+  }
 
   if (!acc) {
     return (

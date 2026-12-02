@@ -131,7 +131,9 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ totales, listado: results });
   } catch (error) {
-    console.error("[referrals-admin]", error);
+    try {
+      console.error(`[referrals-admin]: ${String(error)}`);
+    } catch {}
     return NextResponse.json(
       { error: "Error al obtener estadísticas." },
       { status: 500 }

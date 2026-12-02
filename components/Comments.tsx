@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useEffect } from "react";
 
 type Comment = { name: string; text: string; date: string };
 
@@ -8,13 +8,20 @@ export default function Comments({ appName }: { appName: string }) {
   const [name, setName] = useState("");
   const [text, setText] = useState("");
 
-  const savedComments = useMemo<Comment[]>(() => {
-    if (typeof window === "undefined") return [];
-    const saved = localStorage.getItem(`comments-${appName}`);
-    return saved ? JSON.parse(saved) as Comment[] : [];
-  }, [appName]);
+  const [comments, setComments] = useState<Comment[]>([]);
 
-  const [comments, setComments] = useState<Comment[]>(savedComments);
+  /* Los comentarios guardados se cargan en el navegador: leer
+     localStorage durante el render rompería la hidratación. */
+  useEffect(() => {
+    /* eslint-disable react-hooks/set-state-in-effect */
+    try {
+      const saved = localStorage.getItem(`comments-${appName}`);
+      setComments(saved ? (JSON.parse(saved) as Comment[]) : []);
+    } catch {
+      setComments([]);
+    }
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [appName]);
 
   const addComment = () => {
     if (!name.trim() || !text.trim()) return;

@@ -24,6 +24,7 @@ export default function CodeGenerator() {
   const [code, setCode] = useState<string | null>(null);
   const [points, setPoints] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [reason, setReason] = useState<string | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(15);
   const [copied, setCopied] = useState(false);
   const requestedRef = useRef(false);
@@ -36,6 +37,7 @@ export default function CodeGenerator() {
     const acc = loadAccount();
     if (!acc) {
       setState("error");
+      setReason("no_account");
       setError("Crea tu cuenta en Cuenta para generar códigos y sumar puntos al ranking.");
       requestedRef.current = false;
       return;
@@ -43,12 +45,12 @@ export default function CodeGenerator() {
 
     setState("generating");
     setError(null);
+    setReason(null);
 
     try {
       /* El pase de alpha llega en la cookie httpOnly que dejó
          /api/codes/go (botón → alpha → aquí). El pase sólo vale si
-         el usuario estuvo en alpha al menos 3 minutos (lo que tarda
-         una persona en ver los anuncios y hacer el procedimiento). */
+         el usuario acumuló los 39 segundos de anuncios. */
       const res = await fetch("/api/codes/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -61,6 +63,7 @@ export default function CodeGenerator() {
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
+        setReason(String(data?.reason || "invalid"));
         throw new Error(
           data?.error || "No se pudo generar el código. Vuelve a entrar por el link de alpha."
         );
@@ -83,6 +86,20 @@ export default function CodeGenerator() {
     const timer = setTimeout(() => generate(), 400);
     return () => clearTimeout(timer);
   }, [generate]);
+
+  /* Si el usuario llega a esta página sin un pase válido (o sin cuenta),
+     no le mostramos un error: le llevamos al ranking, que es donde están
+     los botones para ver los anuncios. */
+  useEffect(() => {
+    if (state !== "error") return;
+    if (reason !== "invalid" && reason !== "no_account") return;
+
+    const timer = setTimeout(() => {
+      router.replace("/ranking");
+    }, 1200);
+
+    return () => clearTimeout(timer);
+  }, [state, reason, router]);
 
   /* Cuenta regresiva: en 15 s el código se oculta solo. */
   useEffect(() => {
@@ -378,34 +395,55 @@ export default function CodeGenerator() {
               marginBottom: "16px",
             }}
           >
-            <p style={{ fontSize: "15px", fontWeight: 700, margin: "0 0 8px 0" }}>
-              ⚠️ {error}
-            </p>
-            {error?.includes("faltan") && (
-              <p style={{ fontSize: "12px", color: C.muted, margin: "0 0 4px 0", lineHeight: 1.5 }}>
-                El tiempo de los anuncios <b>se va sumando</b>: si esta vez han
-                salido rápido, míralos otra vez y el tiempo se suma hasta
-                completar el tiempo total.
-              </p>
+            {reason === "invalid" || reason === "no_account" ? (
+              <>
+                <p style={{ fontSize: 15, fontWeight: 700, margin: "0 0 8px 0" }}>
+                  ↩️ Te llevamos al ranking…
+                </p>
+                <p style={{ fontSize: "12px", color: C.muted, margin: "0 0 4px 0", lineHeight: 1.5 }}>
+                  Allí están los botones para ver los anuncios y conseguir tu
+                  código.
+                </p>
+              </>
+            ) : (
+              <>
+                <p
+                  style={{
+                    fontSize: 15,
+                    fontWeight: 700,
+                    margin: "0 0 8px 0",
+                    color: reason === "too_fast" ? "#b45309" : "#dc2626",
+                  }}
+                >
+                  {reason === "too_fast" ? "⏳" : "⚠️"} {error}
+                </p>
+                {reason === "too_fast" && (
+                  <p style={{ fontSize: "12px", color: C.muted, margin: "0 0 4px 0", lineHeight: 1.5 }}>
+                    El tiempo de los anuncios <b>se va sumando</b>: si esta vez han
+                    salido rápido, míralos otra vez y el tiempo se suma hasta
+                    completar el tiempo total.
+                  </p>
+                )}
+                <Link
+                  href="/ranking"
+                  className="bounce-click"
+                  style={{
+                    display: "inline-block",
+                    marginTop: 10,
+                    padding: "12px 20px",
+                    borderRadius: 10,
+                    border: "none",
+                    background: C.green,
+                    color: "#ffffff",
+                    fontWeight: 700,
+                    fontSize: 14,
+                    textDecoration: "none",
+                  }}
+                >
+                  🏆 Ir al ranking a ver los anuncios
+                </Link>
+              </>
             )}
-            <Link
-              href="/ranking"
-              className="bounce-click"
-              style={{
-                display: "inline-block",
-                marginTop: 10,
-                padding: "12px 20px",
-                borderRadius: 10,
-                border: "none",
-                background: C.green,
-                color: "#ffffff",
-                fontWeight: 700,
-                fontSize: 14,
-                textDecoration: "none",
-              }}
-            >
-              🏆 Ir al ranking a ver los anuncios
-            </Link>
           </div>
         )}
 

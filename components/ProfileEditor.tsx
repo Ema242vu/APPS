@@ -2,7 +2,8 @@
 
 import type { JSX } from "react";
 import { useState, useEffect } from "react";
-import { loadAccount, updateProfile } from "@/lib/accounts";
+import { updateProfile } from "@/lib/accounts";
+import { useAccount } from "@/lib/use-account";
 
 function dataUrl(file: File): Promise<string> {
   return new Promise((resolve) => {
@@ -13,16 +14,19 @@ function dataUrl(file: File): Promise<string> {
 }
 
 export default function ProfileEditor(): JSX.Element {
-  const [acc, setAcc] = useState<ReturnType<typeof loadAccount> | null>(
-    () => loadAccount() || null
-  );
+  const { account: acc, ready, refresh } = useAccount();
   const [photo, setPhoto] = useState<string | null>(null);
-  const [desc, setDesc] = useState(() => {
-    const a = loadAccount();
-    return a?.description || "";
-  });
+  const [desc, setDesc] = useState("");
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
+
+  /* Cuando la cuenta termina de cargar (o cambia), rellenamos la
+     descripción. Así el servidor y el cliente pintan lo mismo. */
+  useEffect(() => {
+    /* eslint-disable react-hooks/set-state-in-effect */
+    if (acc) setDesc(acc.description || "");
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [acc]);
 
   const handlePhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -35,16 +39,16 @@ export default function ProfileEditor(): JSX.Element {
 
   const save = () => {
     if (!acc) return;
-    const next = updateProfile(acc, {
+    updateProfile(acc, {
       profilePhoto: photo ?? undefined,
       description: desc.trim() || undefined,
     });
-    setAcc(next);
+    refresh();
     setMsg("Perfil guardado.");
     setErr("");
   };
 
-  if (!acc) return <div>Cargando cuenta...</div>;
+  if (!ready || !acc) return <div>Cargando cuenta...</div>;
 
   const hasPhoto = acc.profilePhoto || photo;
 

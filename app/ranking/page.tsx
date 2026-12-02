@@ -3,12 +3,11 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { loadAccount } from "@/lib/accounts";
+import { useAccount } from "@/lib/use-account";
 import { getRanking, getUserRanking } from "@/lib/ranking";
 
 export default function RankingPage() {
-  const [acc, setAcc] = useState<ReturnType<typeof loadAccount> | null>(
-    () => loadAccount() || null
-  );
+  const { account: acc, ready } = useAccount();
   const [ranking, setRanking] = useState<
     Array<{
       username: string;
@@ -91,7 +90,6 @@ export default function RankingPage() {
     };
     load();
     const handle = () => {
-      setAcc(loadAccount());
       load();
     };
     window.addEventListener("persons-account-change", handle);
@@ -281,7 +279,7 @@ export default function RankingPage() {
         Cada código de alpha te da 1 giro. Cada 250 giros, regalo garantizado.
       </p>
 
-      {!acc ? (
+      {!ready ? null : !acc ? (
         <div
           style={{
             padding: "18px",

@@ -58,7 +58,9 @@ export async function POST(request: Request) {
 
     return NextResponse.json(result, { status: result.ok ? 200 : 400 });
   } catch (error) {
-    console.error("[roulette-admin-deliver]", error);
+    try {
+      console.error(`[roulette-admin-deliver]: ${String(error)}`);
+    } catch {}
     return NextResponse.json(
       { error: "Error al actualizar el premio." },
       { status: 500 }

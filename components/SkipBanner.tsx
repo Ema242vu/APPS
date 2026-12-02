@@ -1,19 +1,11 @@
 "use client";
 
 import type { JSX } from "react";
-import { useState, useEffect } from "react";
-import { loadAccount, isSkipActive, remainingSkipMinutes } from "@/lib/accounts";
+import { isSkipActive, remainingSkipMinutes } from "@/lib/accounts";
+import { useAccount } from "@/lib/use-account";
 
 export default function SkipBanner(): JSX.Element | null {
-  const [acc, setAcc] = useState<ReturnType<typeof loadAccount> | null>(
-    () => loadAccount() || null
-  );
-
-  useEffect(() => {
-    const handle = () => setAcc(loadAccount());
-    window.addEventListener("persons-account-change", handle);
-    return () => window.removeEventListener("persons-account-change", handle);
-  }, []);
+  const { account: acc } = useAccount();
 
   const active = isSkipActive(acc);
   const mins = active ? remainingSkipMinutes(acc!) : 0;

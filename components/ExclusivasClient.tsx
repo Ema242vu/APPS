@@ -77,22 +77,8 @@ const exclusiveApps: {
 ];
 
 export default function Exclusivas() {
-  const [unlocked, setUnlocked] = useState(() => {
-    if (typeof window === "undefined") return false;
-    const data = localStorage.getItem("exclusiveUnlock");
-    if (!data) return false;
-    const { timestamp } = JSON.parse(data);
-    const hoursPassed = (Date.now() - timestamp) / (1000 * 60 * 60);
-    if (hoursPassed < UNLOCK_HOURS) return true;
-    localStorage.removeItem("exclusiveUnlock");
-    return false;
-  });
-  const [adsWatched, setAdsWatched] = useState(() => {
-    if (typeof window === "undefined") return 0;
-    const data = localStorage.getItem("exclusiveUnlock");
-    if (!data) return 0;
-    return JSON.parse(data).ads || 0;
-  });
+  const [unlocked, setUnlocked] = useState(false);
+  const [adsWatched, setAdsWatched] = useState(0);
   const [timeLeft, setTimeLeft] = useState("");
 
   useEffect(() => {
@@ -101,21 +87,45 @@ export default function Exclusivas() {
       document.documentElement.setAttribute("data-theme", savedTheme);
     }
 
-    const interval = setInterval(() => {
-      if (typeof window === "undefined") return;
+    /* eslint-disable react-hooks/set-state-in-effect */
+    /* Estado guardado: se lee ya en el navegador, nunca durante el
+       render (así el servidor y el cliente pintan lo mismo). */
+    try {
       const data = localStorage.getItem("exclusiveUnlock");
       if (data) {
-        const { timestamp } = JSON.parse(data);
-        const expiresAt = timestamp + UNLOCK_HOURS * 60 * 60 * 1000;
-        const diff = expiresAt - Date.now();
-        if (diff > 0) {
-          const hours = Math.floor(diff / (1000 * 60 * 60));
-          const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-          setTimeLeft(`${hours}h ${minutes}m`);
+        const { timestamp, ads } = JSON.parse(data);
+        const hoursPassed = (Date.now() - timestamp) / (1000 * 60 * 60);
+        if (hoursPassed < UNLOCK_HOURS) {
+          setUnlocked(true);
+          setAdsWatched(ads || 0);
         } else {
-          setUnlocked(false);
           localStorage.removeItem("exclusiveUnlock");
         }
+      }
+    } catch {
+      /* datos corruptos: se empieza de cero */
+    }
+    /* eslint-enable react-hooks/set-state-in-effect */
+
+    const interval = setInterval(() => {
+      if (typeof window === "undefined") return;
+      try {
+        const data = localStorage.getItem("exclusiveUnlock");
+        if (data) {
+          const { timestamp } = JSON.parse(data);
+          const expiresAt = timestamp + UNLOCK_HOURS * 60 * 60 * 1000;
+          const diff = expiresAt - Date.now();
+          if (diff > 0) {
+            const hours = Math.floor(diff / (1000 * 60 * 60));
+            const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            setTimeLeft(`${hours}h ${minutes}m`);
+          } else {
+            setUnlocked(false);
+            localStorage.removeItem("exclusiveUnlock");
+          }
+        }
+      } catch {
+        /* datos corruptos: se ignoran */
       }
     }, 60000);
 

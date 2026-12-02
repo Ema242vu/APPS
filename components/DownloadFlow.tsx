@@ -11,6 +11,7 @@ import {
   incrementDownloads,
 } from "@/lib/accounts";
 import SkipBanner from "@/components/SkipBanner";
+import { useAccount } from "@/lib/use-account";
 
 const C = {
   bg: "#ffffff",
@@ -76,7 +77,7 @@ export default function DownloadFlow(props: Props) {
       ? props.altDownloadUrl
       : props.downloadUrl;
 
-  const acc = loadAccount();
+  const { account: acc } = useAccount();
   const skipActive = isSkipActive(acc);
   const minsLeft = skipActive ? remainingSkipMinutes(acc!) : 0;
 
@@ -99,7 +100,7 @@ export default function DownloadFlow(props: Props) {
             username: account?.username ?? null,
             accountId: account?.id ?? null,
             profilePhoto: photoToSend(account?.username ?? null, account?.profilePhoto ?? null),
-            skip: skipActive,
+            skip: isSkipActive(account),
           }),
         });
         if (!res.ok) throw new Error("start-failed");

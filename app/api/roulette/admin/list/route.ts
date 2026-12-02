@@ -61,7 +61,9 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ stats, listado });
   } catch (error) {
-    console.error("[roulette-admin-list]", error);
+    try {
+      console.error(`[roulette-admin-list]: ${String(error)}`);
+    } catch {}
     return NextResponse.json(
       { error: "Error al obtener los premios de la ruleta." },
       { status: 500 }

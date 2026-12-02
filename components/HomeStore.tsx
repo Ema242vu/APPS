@@ -186,15 +186,25 @@ function BottomNav({
 type Particle = { id: number; left: number; size: number; duration: number; delay: number };
 
 function FloatingParticles() {
-  const [particles, setParticles] = useState<Particle[]>(() =>
-    Array.from({ length: 6 }).map((_, i) => ({
-      id: i,
-      left: Math.random() * 100,
-      size: Math.random() * 15 + 10,
-      duration: Math.random() * 25 + 20,
-      delay: Math.random() * 20,
-    }))
-  );
+  /* Las posiciones son aleatorias: se generan ya en el navegador (no
+     durante el render) para que el servidor y el cliente pinten lo
+     mismo y no haya error de hidratación. */
+  const [particles, setParticles] = useState<Particle[]>([]);
+
+  useEffect(() => {
+    /* eslint-disable react-hooks/set-state-in-effect */
+    setParticles(
+      Array.from({ length: 6 }).map((_, i) => ({
+        id: i,
+        left: Math.random() * 100,
+        size: Math.random() * 15 + 10,
+        duration: Math.random() * 25 + 20,
+        delay: Math.random() * 20,
+      }))
+    );
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, []);
+
   return (
     <div style={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: 0, overflow: "hidden" }}>
       {particles.map((p) => (
@@ -222,38 +232,40 @@ function FloatingParticles() {
    ============================================ */
 export default function Home() {
   const router = useRouter();
-  const [hasEntered, setHasEntered] = useState(() => {
-    if (typeof sessionStorage !== "undefined") {
-      return sessionStorage.getItem("enteredStore") === "yes";
-    }
-    return false;
-  });
+  const [hasEntered, setHasEntered] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState(0);
   const [viewMode, setViewMode] = useState<ViewMode>("inicio");
-  const [theme, setTheme] = useState(() => {
-    if (typeof window === "undefined") return "dark";
-    return localStorage.getItem("theme") || "dark";
-  });
-  const [ratings, setRatings] = useState<Record<string, number>>(() => {
-    if (typeof window === "undefined") return {};
-    const saved = localStorage.getItem("ratings");
-    return saved ? JSON.parse(saved) : {};
-  });
-  const [favorites, setFavorites] = useState<string[]>(() => {
-    if (typeof window === "undefined") return [];
-    const saved = localStorage.getItem("favorites");
-    return saved ? JSON.parse(saved) : [];
-  });
+  const [theme, setTheme] = useState("dark");
+  const [ratings, setRatings] = useState<Record<string, number>>({});
+  const [favorites, setFavorites] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
-  const [showCookies, setShowCookies] = useState(() => {
-    if (typeof window === "undefined") return false;
-    return !localStorage.getItem("cookiesAccepted");
-  });
+  const [showCookies, setShowCookies] = useState(false);
   const [show18Modal, setShow18Modal] = useState(false);
   const [pending18Slug, setPending18Slug] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [detailApp, setDetailApp] = useState<App | null>(null);
+
+  /* Preferencias guardadas: se leen ya en el navegador para que el HTML
+     del servidor y el del cliente coincidan (sin errores de hidratación). */
+  useEffect(() => {
+    /* eslint-disable react-hooks/set-state-in-effect */
+    try {
+      setHasEntered(sessionStorage.getItem("enteredStore") === "yes");
+      const savedTheme = localStorage.getItem("theme");
+      if (savedTheme) setTheme(savedTheme);
+      const savedRatings = localStorage.getItem("ratings");
+      if (savedRatings) setRatings(JSON.parse(savedRatings));
+      const savedFavorites = localStorage.getItem("favorites");
+      if (savedFavorites) setFavorites(JSON.parse(savedFavorites));
+      setShowCookies(!localStorage.getItem("cookiesAccepted"));
+    } catch {
+      /* sin preferencias guardadas */
+    }
+    setHydrated(true);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, []);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
@@ -1823,7 +1835,7 @@ export default function Home() {
       )}
 
       {/* ============ GATE DE ENTRADA (overlay — no bloquea el HTML) ============ */}
-      {!hasEntered && (
+      {hydrated && !hasEntered && (
         <div
           style={{
             position: "fixed",

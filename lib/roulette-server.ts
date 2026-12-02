@@ -252,18 +252,27 @@ export async function getAvailableCode(username: string): Promise<string | null>
   await ensureSchema(db);
   await ensureCodesSchema();
 
-  const row = (await db
-    .prepare(
-      `SELECT code FROM user_codes
-       WHERE username = ? AND expires_at > ?
-         AND purpose = 'ruleta'
-         AND code NOT IN (SELECT code FROM roulette_tickets)
-       ORDER BY created_at DESC LIMIT 1`
-    )
-    .bind(user, Date.now())
-    .first()) as { code?: string } | null;
+  try {
+    const row = (await db
+      .prepare(
+        `SELECT code FROM user_codes
+         WHERE username = ? AND expires_at > ?
+           AND purpose = 'ruleta'
+           AND code NOT IN (SELECT code FROM roulette_tickets)
+         ORDER BY created_at DESC LIMIT 1`
+      )
+      .bind(user, Date.now())
+      .first()) as { code?: string } | null;
 
-  return row?.code ?? null;
+    return row?.code ?? null;
+  } catch (error) {
+    /* Si la columna 'purpose' no existiera, se devuelve null (el
+       código llega igualmente por /api/roulette/code). */
+    try {
+      console.error(`[roulette] getAvailableCode: ${String(error)}`);
+    } catch {}
+    return null;
+  }
 }
 
 /** Giros totales de una cuenta. */

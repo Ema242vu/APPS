@@ -3,6 +3,7 @@
 import type { JSX } from "react";
 import { useState } from "react";
 import { loadAccount, createAccount, ensureAccount, saveAccount } from "@/lib/accounts";
+import { useAccount } from "@/lib/use-account";
 
 export default function AuthForm({ onReady }: { onReady?: () => void }): JSX.Element {
   const [username, setUsername] = useState("");
@@ -25,7 +26,26 @@ export default function AuthForm({ onReady }: { onReady?: () => void }): JSX.Ele
     onReady?.();
   };
 
-  const acc = loadAccount();
+  const { account: acc, ready } = useAccount();
+
+  if (!ready) {
+    return (
+      <div
+        style={{
+          padding: "18px",
+          borderRadius: "16px",
+          background: "rgba(255,255,255,0.03)",
+          border: "1px solid rgba(255,255,255,0.08)",
+          textAlign: "center",
+          color: "#9ca3af",
+          fontSize: 13,
+        }}
+      >
+        Cargando cuenta…
+      </div>
+    );
+  }
+
   if (acc) {
     const hasPhoto = !!acc.profilePhoto;
     return (

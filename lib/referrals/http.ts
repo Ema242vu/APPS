@@ -82,7 +82,9 @@ export function referralErrorResponse(error: unknown) {
     return NextResponse.json({ error: error.message }, { status: error.status });
   }
 
-  console.error("[referrals]", error);
+  try {
+    console.error(`[referrals]: ${String(error)}`);
+  } catch {}
 
   const message = errorMessage(error);
 
