@@ -8,7 +8,7 @@ type Props = {
   alphaLink: string;
 };
 
-type State = "loading" | "ready" | "generating" | "done" | "error";
+type State = "loading" | "ready" | "generating" | "done" | "expired" | "error";
 
 const C = {
   bg: "#ffffff",
@@ -49,8 +49,8 @@ export default function CodeGenerator({ alphaLink }: Props) {
     try {
       /* El pase de alpha llega en la cookie httpOnly que dejó
          /api/codes/go (botón → alpha → aquí). El pase sólo vale si
-         el usuario estuvo en alpha al menos 30 segundos (los 6
-         pasos del anuncio). */
+         el usuario estuvo en alpha al menos 3 minutos (lo que tarda
+         una persona en ver los anuncios y hacer el procedimiento). */
       const res = await fetch("/api/codes/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -86,12 +86,22 @@ export default function CodeGenerator({ alphaLink }: Props) {
     return () => clearTimeout(timer);
   }, [generate]);
 
-  /* Cuenta regresiva: en 15 s la página se retira sola. */
+  /* Cuenta regresiva: en 15 s el código se oculta solo. */
   useEffect(() => {
     if (state !== "done") return;
     if (secondsLeft <= 0) return;
 
-    const timer = setTimeout(() => setSecondsLeft((s) => s - 1), 1000);
+    const timer = setTimeout(() => {
+      if (secondsLeft <= 1) {
+        /* Se acaba el tiempo → el código desaparece de la pantalla. */
+        setCode(null);
+        setCopied(false);
+        setState("expired");
+      } else {
+        setSecondsLeft((s) => s - 1);
+      }
+    }, 1000);
+
     return () => clearTimeout(timer);
   }, [state, secondsLeft]);
 
@@ -268,6 +278,9 @@ export default function CodeGenerator({ alphaLink }: Props) {
               <p style={{ fontSize: "12px", color: C.muted, margin: "12px 0 0 0", lineHeight: 1.5 }}>
                 También puedes canjearlo en <b>Cuenta → Códigos</b> para obtener
                 30 minutos de acceso directo extra.
+                <br />
+                Este código es sólo para el ranking: <b>no sirve para la ruleta</b>{" "}
+                (allí hace falta su propio código, con sus anuncios).
               </p>
             </div>
 
@@ -282,12 +295,12 @@ export default function CodeGenerator({ alphaLink }: Props) {
               }}
             >
               <p style={{ fontSize: "14px", color: "#92400e", fontWeight: 700, margin: "0 0 6px 0" }}>
-                ⏳ Esta página se retirará sola en{" "}
+                ⏳ El código se oculta solo en{" "}
                 <b style={{ fontSize: "20px" }}>{secondsLeft}s</b>
               </p>
               <p style={{ fontSize: "12px", color: "#a16207", margin: 0, lineHeight: 1.5 }}>
-                Para generar otro código tienes que ver los anuncios de alpha
-                nuevamente: entra otra vez por el link del ranking.
+                Si te lo copiaste, pégalo en <b>Ranking → Canjear código</b>. Para
+                generar otro tienes que ver los anuncios de alpha otra vez.
               </p>
             </div>
 
@@ -332,6 +345,49 @@ export default function CodeGenerator({ alphaLink }: Props) {
               </span>
             </p>
           </>
+        )}
+
+        {/* Estado: el código se ocultó solo */}
+        {state === "expired" && (
+          <div
+            style={{
+              backgroundColor: C.card,
+              border: `1px solid ${C.border}`,
+              borderRadius: "18px",
+              padding: "24px",
+              textAlign: "center",
+              marginBottom: "16px",
+            }}
+          >
+            <p style={{ fontSize: "15px", fontWeight: 700, margin: "0 0 8px 0" }}>
+              ⏰ Tu código ya no está visible
+            </p>
+            <p style={{ fontSize: "13px", color: C.muted, margin: "0 0 14px 0", lineHeight: 1.5 }}>
+              Se ocultó solo para que no se pueda reutilizar desde esta página.
+              <br />
+              Si lo copiaste, canjéalo en <b>Ranking → Canjear código</b>.
+              <br />
+              Para conseguir otro, mira los anuncios otra vez (tardas unos 3 minutos).
+            </p>
+            <a
+              href="/api/codes/go"
+              className="bounce-click"
+              style={{
+                display: "inline-block",
+                marginTop: 6,
+                padding: "12px 20px",
+                borderRadius: 10,
+                border: "none",
+                background: C.green,
+                color: "#ffffff",
+                fontWeight: 700,
+                fontSize: 14,
+                textDecoration: "none",
+              }}
+            >
+              🎬 Ver los anuncios y generar otro
+            </a>
+          </div>
         )}
 
         {/* Estado: error */}

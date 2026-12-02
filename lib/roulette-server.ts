@@ -211,8 +211,8 @@ function prizeCode(kind: RoulettePrize["kind"], amount: number): string {
  * Crea un código para girar (el mismo sistema que /codigos: tras ver
  * los anuncios de alpha).
  *
- * El código se genera SIN puntos: los puntos del ranking se suman
- * cuando el usuario escribe el código y gira la ruleta.
+ * El código es de la ruleta ("ruleta"): NO sirve para canjear puntos
+ * en el ranking (sus 2 puntos se suman al girar).
  */
 export async function createSpinTicket(input: {
   username: string;
@@ -230,13 +230,20 @@ export async function createSpinTicket(input: {
       profilePhoto: input.profilePhoto ?? null,
       ip: input.ip ?? null,
     },
-    { rankingPoints: 0 }
+    { rankingPoints: 0, purpose: "ruleta" }
   );
 
   return { code: result.code, points: CODE_POINTS };
 }
 
-/** Código válido del usuario que todavía no se ha usado para girar. */
+/**
+ * Código de la ruleta válido del usuario que todavía no se ha usado
+ * para girar.
+ *
+ * OJO: sólo los códigos de la ruleta ("ruleta"). Los códigos de
+ * /codigos (los que dan puntos al ranking) NO sirven para girar: cada
+ * cosa va por separado.
+ */
 export async function getAvailableCode(username: string): Promise<string | null> {
   const user = normalizeUsername(username);
   if (!user) return null;
@@ -249,6 +256,7 @@ export async function getAvailableCode(username: string): Promise<string | null>
     .prepare(
       `SELECT code FROM user_codes
        WHERE username = ? AND expires_at > ?
+         AND purpose = 'ruleta'
          AND code NOT IN (SELECT code FROM roulette_tickets)
        ORDER BY created_at DESC LIMIT 1`
     )
@@ -338,7 +346,7 @@ export async function spinRoulette(input: {
     .prepare("SELECT * FROM user_codes WHERE code = ?")
     .bind(code)
     .first()) as
-    | { code: string; username: string; expires_at: number }
+    | { code: string; username: string; expires_at: number; purpose?: string | null }
     | null;
 
   if (!row)
@@ -350,6 +358,14 @@ export async function spinRoulette(input: {
     throw new RouletteError("Ese código no pertenece a tu cuenta.", 403);
   if (row.expires_at <= now)
     throw new RouletteError("Ese código ya caducó. Pide uno nuevo.", 410);
+
+  /* Los códigos de /codigos (los del ranking) NO sirven para girar:
+     cada cosa va por separado. */
+  if (row.purpose && row.purpose !== "ruleta")
+    throw new RouletteError(
+      "Ese código es de los puntos del ranking. Para girar necesitas un código de la ruleta (ver anuncios).",
+      400
+    );
 
   /* 2) Un código = un giro (no se puede reutilizar). */
   const ipHash = await hashIp(input.ip);

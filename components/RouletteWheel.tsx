@@ -579,7 +579,7 @@ export default function RouletteWheel({ alphaLink }: Props) {
               marginBottom: 6,
             }}
           >
-            CÓDIGO DE ALPHA (1 código = 1 giro)
+            CÓDIGO DE LA RULETA (1 código = 1 giro)
           </label>
           <div style={{ display: "flex", gap: 8 }}>
             <input
@@ -896,6 +896,9 @@ export default function RouletteWheel({ alphaLink }: Props) {
         >
           Cada código de alpha da 1 giro y 30 minutos de acceso directo extra en{" "}
           <b>Cuenta → Códigos</b>.
+          <br />
+          El código de la ruleta es <b>independiente</b> del que da puntos en el
+          ranking: aquí hace falta ver los anuncios de la ruleta.
           <br />
           Sólo cuenta el botón de los anuncios (tienes que ver los 6 pasos):
           <br />

@@ -80,10 +80,15 @@ async function ensureSchema(db: Db): Promise<void> {
              expires_at INTEGER NOT NULL,
              claimed INTEGER NOT NULL DEFAULT 0,
              claimed_at INTEGER,
-             ip_hash TEXT
+             ip_hash TEXT,
+             purpose TEXT NOT NULL DEFAULT 'codigos'
            )`
         )
         .run();
+      /* Si la tabla ya existía sin la columna nueva, se añade. */
+      await ensureColumns(db, "user_codes", [
+        { name: "purpose", type: "TEXT NOT NULL DEFAULT 'codigos'" },
+      ]);
       await db
         .prepare(
           `CREATE TABLE IF NOT EXISTS ranking_points (
@@ -125,6 +130,28 @@ async function ensureSchema(db: Db): Promise<void> {
   return schemaPromise;
 }
 
+/** Añade columnas que falten en una tabla (idempotente). */
+async function ensureColumns(
+  db: Db,
+  table: string,
+  columns: { name: string; type: string }[]
+): Promise<void> {
+  const info = (await db
+    .prepare(`PRAGMA table_info(${table})`)
+    .all()) as { results?: { name?: string }[] };
+
+  const existing = new Set(
+    (info?.results ?? []).map((row) => String(row.name ?? "").toLowerCase())
+  );
+
+  for (const col of columns) {
+    if (existing.has(col.name.toLowerCase())) continue;
+    await db
+      .prepare(`ALTER TABLE ${table} ADD COLUMN ${col.name} ${col.type}`)
+      .run();
+  }
+}
+
 /* Alfabeto sin caracteres ambiguos (0/O, 1/I/L). */
 const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
@@ -147,10 +174,22 @@ function normalizeCode(value: unknown): string {
 }
 
 /**
+ * Para qué sirve un código:
+ *   "codigos" → el de /codigos: da puntos al ranking (al escribirlo
+ *               a mano) y 30 minutos de acceso directo extra.
+ *   "ruleta"  → el de la ruleta: da 1 giro (y sus 2 puntos).
+ *
+ * Son independientes: un código de puntos NO sirve para girar y un
+ * código de ruleta NO se canjea por puntos en el ranking.
+ */
+export type CodePurpose = "codigos" | "ruleta";
+
+/**
  * Genera un código para la cuenta indicada y suma los puntos.
  * Solo 1 código por visita (la página lo pide una sola vez al cargar).
  *
  * options.rankingPoints: cuántos puntos suma al ranking (0 = ninguno).
+ * options.purpose: para qué sirve el código (puntos o ruleta).
  */
 export async function generateCode(
   input: {
@@ -159,12 +198,13 @@ export async function generateCode(
     profilePhoto?: string | null;
     ip?: string | null;
   },
-  options?: { rankingPoints?: number }
+  options?: { rankingPoints?: number; purpose?: CodePurpose }
 ): Promise<GeneratedCode> {
   const username = normalizeUsername(input.username);
   if (!username) throw new CodeError("Necesitas una cuenta para generar códigos.", 400);
 
   const rankingPoints = options?.rankingPoints ?? CODE_POINTS;
+  const purpose: CodePurpose = options?.purpose === "ruleta" ? "ruleta" : "codigos";
 
   const db = await getDb();
   await ensureSchema(db);
@@ -224,8 +264,8 @@ export async function generateCode(
   await db
     .prepare(
       `INSERT INTO user_codes
-        (code, username, account_id, points, created_at, expires_at, claimed, ip_hash)
-       VALUES (?, ?, ?, ?, ?, ?, 0, ?)`
+        (code, username, account_id, points, created_at, expires_at, claimed, ip_hash, purpose)
+       VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)`
     )
     .bind(
       code,
@@ -234,7 +274,8 @@ export async function generateCode(
       rankingPoints,
       now,
       expiresAt,
-      ipHash
+      ipHash,
+      purpose
     )
     .run();
 
@@ -321,6 +362,7 @@ export async function claimCodePoints(input: {
         points: number;
         expires_at: number;
         account_id: string | null;
+        purpose?: string | null;
       }
     | null;
 
@@ -330,6 +372,14 @@ export async function claimCodePoints(input: {
   if (row.expires_at <= now) return { ok: false, msg: "Ese código ya caducó." };
   if (Number(row.points ?? 0) > 0)
     return { ok: false, msg: "Ese código ya se canjeó." };
+
+  /* Los códigos de la ruleta dan sus puntos al girar: no se canjean
+     aquí (si no, un mismo código sumaría 4 puntos). */
+  if (row.purpose === "ruleta")
+    return {
+      ok: false,
+      msg: "Ese código es de la ruleta: sus puntos se suman cuando giras.",
+    };
 
   /* Si el código ya se usó en un giro de la ruleta, sus puntos
      se dieron al girar: no se pueden cobrar otra vez. */
@@ -448,13 +498,34 @@ export type AlphaPassOrigin = "b" | "r";
 
 /**
  * Tiempo mínimo que el usuario tiene que estar en alpha para que el
- * pase valga (30 segundos ≈ los 6 pasos del anuncio).
+ * pase valga (3 minutos ≈ lo que tarda una persona en ver los
+ * anuncios y hacer todo el procedimiento).
  *
  * Sin esto, el usuario pulsaba el botón, se saltaba el anuncio a los
  * 2 segundos y al volver ya tenía su código. Si vuelve antes de
  * tiempo, el pase se quema y tiene que ver el anuncio entero.
+ *
+ * Se puede cambiar con la variable ALPHA_MIN_DWELL_SEC (segundos).
  */
-export const ALPHA_MIN_DWELL_MS = 30 * 1000;
+export const ALPHA_MIN_DWELL_MS = 3 * 60 * 1000;
+
+/** Tiempo mínimo real (con la opción de cambiarlo por variable de entorno). */
+export function getAlphaMinDwellMs(): number {
+  const env = process.env as Record<string, string | undefined>;
+  const raw = Number(env.ALPHA_MIN_DWELL_SEC);
+  if (Number.isFinite(raw) && raw >= 30) return Math.round(raw * 1000);
+  return ALPHA_MIN_DWELL_MS;
+}
+
+/** Texto para los avisos: "3 minutos" / "45 segundos". */
+export function describeAlphaDwell(): string {
+  const seconds = Math.round(getAlphaMinDwellMs() / 1000);
+  if (seconds >= 60 && seconds % 60 === 0) {
+    const minutes = seconds / 60;
+    return `${minutes} minuto${minutes === 1 ? "" : "s"}`;
+  }
+  return `${seconds} segundos`;
+}
 
 /**
  * Tiempo máximo: si el usuario tarda más de 10 minutos en volver, el
@@ -538,9 +609,9 @@ export async function hasRecentRefererPass(
  * Los pases usados o caducados no sirven.
  *
  * Los pases de nuestro botón ("b:") sólo valen si el usuario ha
- * estado en alpha al menos ALPHA_MIN_DWELL_MS (si vuelve a los pocos
- * segundos no cuenta: no ha visto el anuncio). En ese caso el pase
- * se quema y tiene que pulsar el botón otra vez.
+ * estado en alpha al menos ALPHA_MIN_DWELL_MS (3 minutos: si vuelve
+ * a los pocos segundos no cuenta: no ha visto el anuncio). En ese
+ * caso el pase se quema y tiene que pulsar el botón otra vez.
  */
 export async function consumeAlphaPass(
   token: string | null | undefined,
@@ -581,15 +652,16 @@ export async function consumeAlphaPass(
   /* Tiempo en alpha: sólo se exige en los pases de nuestro botón
      (en el respaldo por referer no sabemos cuándo empezó el anuncio). */
   if (row.token.startsWith("b:")) {
+    const minDwell = getAlphaMinDwellMs();
     const dwell = now - row.created_at;
-    if (dwell < ALPHA_MIN_DWELL_MS || dwell > ALPHA_MAX_DWELL_MS) {
+    if (dwell < minDwell || dwell > ALPHA_MAX_DWELL_MS) {
       await db
         .prepare("UPDATE alpha_passes SET used = 1 WHERE token = ? AND used = 0")
         .bind(row.token)
         .run();
       return {
         ok: false,
-        reason: dwell < ALPHA_MIN_DWELL_MS ? "too_fast" : "invalid",
+        reason: dwell < minDwell ? "too_fast" : "invalid",
       };
     }
   }

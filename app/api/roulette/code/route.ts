@@ -10,10 +10,10 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import {
-  ALPHA_MIN_DWELL_MS,
   ALPHA_PASS_COOKIE,
   CodeError,
   consumeAlphaPass,
+  describeAlphaDwell,
 } from "@/lib/codes-server";
 import { lockFreeWindow } from "@/lib/alpha-guard";
 import {
@@ -51,7 +51,7 @@ export async function POST(req: Request) {
 
     /* 1) Pase de alpha guardado en la cookie (botón → alpha → aquí).
           Sólo vale si el usuario ha estado en alpha al menos
-          ALPHA_MIN_DWELL_MS (los 6 pasos del anuncio). */
+          ALPHA_MIN_DWELL_MS (3 minutos). */
     const store = await cookies();
     const cookieToken = store.get(ALPHA_PASS_COOKIE)?.value ?? null;
     const pass = await consumeAlphaPass(cookieToken, ip);
@@ -59,9 +59,7 @@ export async function POST(req: Request) {
     if (!pass.ok) {
       const error =
         pass.reason === "too_fast"
-          ? `Has vuelto de alpha demasiado rápido. Tienes que ver el anuncio al menos ${Math.round(
-              ALPHA_MIN_DWELL_MS / 1000
-            )} segundos. Pulsa el botón otra vez y espera.`
+          ? `Has vuelto de alpha demasiado rápido. Tienes que ver los anuncios al menos ${describeAlphaDwell()}. Pulsa el botón otra vez y espera.`
           : "Necesitas ver los anuncios de alpha para conseguir un código de giro.";
 
       return NextResponse.json({ error, reason: pass.reason ?? "invalid" }, { status: 403 });

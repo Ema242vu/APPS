@@ -34,16 +34,22 @@ usuario **escribe el código a mano** en el ranking (`Ranking → Canjear códig
 **Configuración** (Cloudflare Pages → Settings → Variables, o `wrangler.toml`):
 
 ```
-ALPHA_LINK=https://alpharede.com/545PJix1p3B   # link de alpha que redirige a /codigos
+# Varios links de alpha (separados por comas): en cada visita se usa
+# uno al azar, así el tráfico se reparte entre las campañas.
+ALPHA_LINKS=https://alpharede.com/V3HKM3x372t,https://alpharede.com/CXzJcQsiSI8,https://alpharede.com/mUeiKiTZoy1,https://alpharede.com/oAmniC0f97u,https://alpharede.com/CPKX3z99TUM
 ALPHA_DOMAIN=alpharede.com                   # dominio para validar el Referer
 ```
+
+Si sólo quieres un link, usa `ALPHA_LINK` (tiene prioridad `ALPHA_LINKS`).
+Todos los links de alpha llevan al mismo apartado (`/codigos`): el destino es
+el mismo, sólo cambia el link de la campaña.
 
 Flujo:
 
 1. El usuario pulsa **"🎁 Generar código"** (ranking o Cuenta).
 2. `/api/codes/go` le guarda un pase de un solo uso en una cookie httpOnly y
-   lo redirige (302) al link de alpha.
-3. Alpha muestra los anuncios (los 6 pasos) y devuelve al usuario a `/codigos`.
+   lo redirige (302) a **uno de los links de alpha** (elegido al azar).
+3. Alpha muestra los anuncios (3-4 minutos) y devuelve al usuario a `/codigos`.
 4. `/codigos` canjea el pase por **1 código** (`PERS-XXXXXXX`) — sin puntos.
 5. El usuario copia el código y lo **escribe a mano** en `/ranking`
    (`POST /api/codes/claim`): ahí se suman sus **2 puntos**. Cada código se
@@ -55,6 +61,13 @@ Como el pase viaja en una cookie (y no en el `Referer`), el ciclo funciona
 aunque alpha quite la cabecera de referencia. Cada pase es de un solo uso y
 está vinculado a la IP (`alpha_passes`), así que no se pueden generar códigos
 falsos ni repetir el mismo pase.
+
+### El código se oculta solo
+
+En `/codigos` el código se muestra con una cuenta atrás de **15 segundos** y
+después **desaparece solo** (estado "tu código ya no está visible"). El
+código sigue siendo válido en el servidor: si el usuario lo copió, puede
+canjearlo en el ranking o en Cuenta → Códigos.
 
 ### Sólo el botón oficial (sin códigos gratis)
 
@@ -68,15 +81,17 @@ consigue códigos gratis.
 - Al entregar un código se guarda además una cookie httpOnly
   (`persons_alpha_free_until`) que bloquea esa vía durante **15 minutos**.
 
-### Tiempo mínimo en alpha (los 6 pasos)
+### Tiempo mínimo en alpha (el anuncio entero)
 
 Un pase creado con nuestro botón sólo vale si el usuario ha estado **al menos
-30 segundos** en alpha (`ALPHA_MIN_DWELL_MS`). Si vuelve antes (por ejemplo, a
-los 2 segundos, saltándose los 6 pasos del anuncio) el pase se **quema** y no
-recibe ningún código: tiene que pulsar el botón otra vez y esperar. Si tarda
+3 minutos** en alpha (`ALPHA_MIN_DWELL_MS`). Es el tiempo que tarda de verdad
+una persona en ver los anuncios y hacer el procedimiento: volver antes (por
+ejemplo, a los 30 segundos) hace que el pase se **queme** y el usuario no
+reciba ningún código — tiene que pulsar el botón otra vez y esperar. Si tarda
 más de 10 minutos en volver, el pase también caduca.
 
-El valor se cambia en una sola línea: `ALPHA_MIN_DWELL_MS` (`lib/codes-server.ts`).
+El valor se cambia en una sola línea: `ALPHA_MIN_DWELL_MS` (`lib/codes-server.ts`)
+o con la variable de entorno `ALPHA_MIN_DWELL_SEC` (segundos).
 
 ## Descargas de las APKs
 Las descargas son **directas**: no hay pasos de verificación. Al pulsar
@@ -94,7 +109,13 @@ La subpágina `/ruleta` gira una ruleta con premios: **80 Robux**, **100
 diamantes** y premios pequeños de 5 a 25 (los mínimos para poder canjear son
 80 Robux o 100 Diamantes). El premio lo decide el servidor.
 
-- **1 código de alpha = 1 giro** (el código se consigue tras ver los anuncios).
+- **1 código de la ruleta = 1 giro** (el código se consigue tras ver los
+  anuncios).
+- **Los códigos son independientes**: el de `/codigos` da puntos al ranking y
+  **no** sirve para girar; el de la ruleta da un giro y **no** se canjea por
+  puntos en el ranking (si no, un mismo código sumaría 4 puntos). Cada tipo de
+  código se guarda con su `purpose` en la tabla `user_codes`
+  (`codigos` / `ruleta`).
 - Cada **250 giros** de la misma cuenta se entrega un **regalo garantizado**:
   el servidor sortea **una sola** de las dos opciones, **400 Robux** o
   **510 Diamantes** (nunca las dos).
@@ -148,7 +169,7 @@ El ranking (`/ranking`) muestra los puntos de cada usuario:
   suma **2 puntos**, pero **sólo cuando el usuario lo escribe a mano** en el
   campo "🏆 Canjear código" de `/ranking` (`POST /api/codes/claim`). Cada
   código se puede cobrar una sola vez. Cada giro de la ruleta también suma
-  sus 2 puntos (al escribir el código y girar).
+  sus 2 puntos (al escribir el código de la ruleta y girar).
 - **Las descargas de apps ya no suman nada** al ranking.
 - Los puntos se guardan en la tabla `ranking_points` (D1); la API los lee de
   ahí, así que los recuentos antiguos de descargas quedan fuera del ranking.
