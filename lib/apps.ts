@@ -6661,6 +6661,27 @@ export const apps: {
   "developer": "Indie",
   "rating": 4.4
 },
+{
+  "slug": "niagara-launcher",
+  "name": "Niagara Launcher",
+  "description": "Lanzador minimalista y elegante para tu Android.",
+  "longDescription": "Niagara Launcher es un launcher minimalista que transforma tu pantalla de inicio en una lista vertical limpia y fácil de usar con una sola mano. Elimina el desorden de las cuadrículas tradicionales y te ayuda a encontrar tus apps más rápido con su animación de ola. Incluye temas personalizables, iconos, widgets, reloj y un modo de bienestar digital para reducir el tiempo de pantalla. Es completamente gratis y sin anuncios, con una versión Pro opcional que desbloquea aún más opciones de personalización.",
+  "link": "https://alpharede.com/nelddrChc8r",
+  "altLinks": [],
+  "iconUrl": "https://i.supaimg.com/1bcde049-7a5c-402a-bf6f-5b5cbca3092d/e79c9ae5-943c-4e6f-97f9-f4f47b54294c.webp",
+  "emoji": "📱",
+  "category": "Herramientas",
+  "isTop": true,
+  "isNew": true,
+  "version": "1.16.33",
+  "size": "16.3 MB",
+  "updated": "Oct 2026",
+  "glow": "rgba(148, 163, 184, 0.4)",
+  "border": "rgba(148, 163, 184, 0.6)",
+  "text": "#94a3b8",
+  "developer": "Mellowdrop Studio",
+  "rating": 4.8
+},
 ];
 
 export const categorias = ["Todas", "Video", "Música", "Social", "Herramientas", "Educación", "Juegos", "+18"];
@@ -6676,6 +6697,7 @@ export type App = (typeof apps)[number];
 
 /* Orden manual de 'Últimas actualizaciones': lo más nuevo arriba. */
 export const recentOrder: string[] = [
+  "niagara-launcher",
   "my-supermarket-simulator-3d",
   "subway-surfers-city",
   "material-capsule",
