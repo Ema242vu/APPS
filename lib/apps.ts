@@ -349,6 +349,27 @@ export const apps: {
   "rating": 4.0
   },
   {
+  "slug": "subway-surfers-city",
+  "name": "Subway Surfers City",
+  "description": "Corre, esquiva y surfea por las calles de una nueva ciudad.",
+  "longDescription": "Subway Surfers City lleva la clásica diversión de Subway Surfers a un nuevo escenario urbano lleno de color. Corre por calles, tejados y vías de tren esquivando obstáculos, saltando entre vagones y usando hoverboards para llegar lo más lejos posible. Desbloquea nuevos personajes, personaliza tu equipo, completa misiones diarias y compite por el mejor récord. Con gráficos renovados, controles intuitivos y la misma adrenalina de siempre, es perfecto para partidas rápidas en cualquier momento.",
+  "link": "https://alpharede.com/lgep8Clh3fJ",
+  "altLinks": [],
+  "iconUrl": "https://i.supaimg.com/1bcde049-7a5c-402a-bf6f-5b5cbca3092d/89698840-36d5-4eaa-8172-d47f40f88a7d.png",
+  "emoji": "🛹",
+  "category": "Juegos",
+  "isTop": true,
+  "isNew": true,
+  "version": "1.0.0",
+  "size": "301 MB",
+  "updated": "Oct 2026",
+  "glow": "rgba(59, 130, 246, 0.4)",
+  "border": "rgba(59, 130, 246, 0.6)",
+  "text": "#3b82f6",
+  "developer": "SYBO Games",
+  "rating": 4.4
+  },
+  {
     slug: "noutube",
     name: "NouTube",
     description: "Cliente ligero para ver videos sin anuncios.",
