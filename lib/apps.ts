@@ -6640,6 +6640,27 @@ export const apps: {
     "Sin anuncios",
   ],
 }
+{
+  "slug": "my-supermarket-simulator-3d",
+  "name": "My Supermarket Simulator 3D",
+  "description": "Gestiona tu propio supermercado en 3D y hazlo crecer.",
+  "longDescription": "My Supermarket Simulator 3D te pone al frente de tu propio supermercado en una experiencia en primera persona. Repone estanterías, atiende a los clientes en caja, fija precios, gestiona el almacén y amplía tu negocio para convertirte en el mejor supermercado de la ciudad. Controla las compras, evita robos y optimiza cada rincón de la tienda para maximizar tus beneficios. Con gráficos 3D, controles intuitivos y una progresión adictiva, es perfecto para los amantes de los juegos de gestión y simulación.",
+  "link": "https://alpharede.com/EQWCVha1BTg",
+  "altLinks": [],
+  "iconUrl": "https://i.supaimg.com/1bcde049-7a5c-402a-bf6f-5b5cbca3092d/bc53d98b-1f5e-4fa3-bb59-b2888cccf95c.png",
+  "emoji": "🛒",
+  "category": "Juegos",
+  "isTop": true,
+  "isNew": true,
+  "version": "1.0.0",
+  "size": "328 MB",
+  "updated": "Oct 2026",
+  "glow": "rgba(34, 197, 94, 0.4)",
+  "border": "rgba(34, 197, 94, 0.6)",
+  "text": "#22c55e",
+  "developer": "Indie",
+  "rating": 4.4
+},
 ];
 
 export const categorias = ["Todas", "Video", "Música", "Social", "Herramientas", "Educación", "Juegos", "+18"];
@@ -6655,6 +6676,7 @@ export type App = (typeof apps)[number];
 
 /* Orden manual de 'Últimas actualizaciones': lo más nuevo arriba. */
 export const recentOrder: string[] = [
+  "my-supermarket-simulator-3d",
   "subway-surfers-city",
   "material-capsule",
   "walli-4k-pro",
