@@ -110,6 +110,21 @@ async function ensureSchema(db: Db): Promise<void> {
            )`
         )
         .run();
+      /* Tiempo acumulado de anuncios (por IP y por tipo de código).
+         Sirve para que el tiempo se vaya sumando entre visitas: si los
+         anuncios salen rápido, el usuario ve los que pueda y no se
+         queda bloqueado para siempre. */
+      await db
+        .prepare(
+          `CREATE TABLE IF NOT EXISTS alpha_wait (
+             ip_hash TEXT NOT NULL,
+             kind TEXT NOT NULL DEFAULT 'codigos',
+             waited_ms INTEGER NOT NULL DEFAULT 0,
+             updated_at INTEGER NOT NULL,
+             PRIMARY KEY (ip_hash, kind)
+           )`
+        )
+        .run();
       await db
         .prepare(
           `CREATE INDEX IF NOT EXISTS idx_user_codes_user
@@ -497,13 +512,21 @@ export const ALPHA_FREE_COOLDOWN_MS = 15 * 60 * 1000;
 export type AlphaPassOrigin = "b" | "r";
 
 /**
+ * A qué sirve el pase: "codigos" (puntos del ranking) o "ruleta" (giros).
+ * El tiempo acumulado de anuncios se guarda aparte para cada uno, así
+ * que los dos sistemas son independientes.
+ */
+export type AlphaPassKind = "codigos" | "ruleta";
+
+/**
  * Tiempo mínimo que el usuario tiene que estar en alpha para que el
  * pase valga (3 minutos ≈ lo que tarda una persona en ver los
  * anuncios y hacer todo el procedimiento).
  *
- * Sin esto, el usuario pulsaba el botón, se saltaba el anuncio a los
- * 2 segundos y al volver ya tenía su código. Si vuelve antes de
- * tiempo, el pase se quema y tiene que ver el anuncio entero.
+ * IMPORTANTE: el tiempo se **acumula**. Si los anuncios de una
+ * campaña salen rápido (30 s), el usuario no se queda bloqueado: cada
+ * vez que vuelve de alpha, el tiempo visto se suma al que ya tenía y
+ * cuando llega al mínimo recibe su código.
  *
  * Se puede cambiar con la variable ALPHA_MIN_DWELL_SEC (segundos).
  */
@@ -517,14 +540,32 @@ export function getAlphaMinDwellMs(): number {
   return ALPHA_MIN_DWELL_MS;
 }
 
+/**
+ * Tiempo mínimo de UNA visita para que esa visita cuente. Por debajo
+ * de esto el usuario se ha saltado los anuncios (no cuenta nada).
+ */
+export const ALPHA_MIN_STEP_MS = 10 * 1000;
+
+/** Tiempo máximo que cuenta una sola visita (10 minutos). */
+export const ALPHA_MAX_STEP_MS = 10 * 60 * 1000;
+
+/** Cuánto tiempo se guarda el tiempo acumulado (2 horas). */
+const ALPHA_WAIT_TTL_MS = 2 * 60 * 60 * 1000;
+
 /** Texto para los avisos: "3 minutos" / "45 segundos". */
 export function describeAlphaDwell(): string {
-  const seconds = Math.round(getAlphaMinDwellMs() / 1000);
-  if (seconds >= 60 && seconds % 60 === 0) {
-    const minutes = seconds / 60;
-    return `${minutes} minuto${minutes === 1 ? "" : "s"}`;
-  }
-  return `${seconds} segundos`;
+  return formatDuration(getAlphaMinDwellMs());
+}
+
+/** Formatea un tiempo: "2 min 15 s" / "45 s" / "1 min". */
+export function formatDuration(ms: number): string {
+  const total = Math.max(0, Math.round(ms / 1000));
+  const minutes = Math.floor(total / 60);
+  const seconds = total % 60;
+
+  if (minutes === 0) return `${seconds} s`;
+  if (seconds === 0) return `${minutes} min`;
+  return `${minutes} min ${seconds} s`;
 }
 
 /**
@@ -538,6 +579,8 @@ export type AlphaPassResult = {
   ok: boolean;
   /** Motivo del fallo: "too_fast" = volvió antes de tiempo. */
   reason?: "too_fast" | "invalid";
+  /** Cuánto tiempo de anuncios le falta (si reason = "too_fast"). */
+  remainingMs?: number;
 };
 
 function randomPassToken(): string {
@@ -551,16 +594,18 @@ function randomPassToken(): string {
 /**
  * Crea un pase de alpha (un solo uso) y devuelve su token.
  * origin = "b" (botón nuestro) | "r" (llegada directa por referer).
+ * kind = "codigos" | "ruleta" (para qué sirve el pase).
  */
 export async function createAlphaPass(
   ip?: string | null,
-  origin: AlphaPassOrigin = "b"
+  origin: AlphaPassOrigin = "b",
+  kind: AlphaPassKind = "codigos"
 ): Promise<string> {
   const db = await getDb();
   await ensureSchema(db);
 
   const now = Date.now();
-  const token = `${origin}:${randomPassToken()}`;
+  const token = `${origin}:${kind === "ruleta" ? "r" : "c"}:${randomPassToken()}`;
   const ipHash = await hashIp(ip);
 
   await db
@@ -604,14 +649,85 @@ export async function hasRecentRefererPass(
   return Boolean(row?.token);
 }
 
+/** Tiempo acumulado de anuncios de esta IP (para este tipo de código). */
+async function getWaited(
+  db: Db,
+  ipHash: string | null,
+  kind: AlphaPassKind,
+  now: number
+): Promise<number> {
+  if (!ipHash) return 0;
+
+  const row = (await db
+    .prepare("SELECT waited_ms, updated_at FROM alpha_wait WHERE ip_hash = ? AND kind = ?")
+    .bind(ipHash, kind)
+    .first()) as { waited_ms?: number; updated_at?: number } | null;
+
+  if (!row) return 0;
+
+  /* Si lleva mucho tiempo sin tocarlo, se reinicia (no vale de hace
+     días). */
+  if (now - Number(row.updated_at ?? 0) > ALPHA_WAIT_TTL_MS) {
+    await db
+      .prepare("DELETE FROM alpha_wait WHERE ip_hash = ? AND kind = ?")
+      .bind(ipHash, kind)
+      .run();
+    return 0;
+  }
+
+  return Number(row.waited_ms ?? 0);
+}
+
+/** Suma tiempo al acumulado y devuelve el total. */
+async function addWaited(
+  db: Db,
+  ipHash: string | null,
+  kind: AlphaPassKind,
+  ms: number,
+  now: number
+): Promise<number> {
+  if (!ipHash || ms <= 0) return getWaited(db, ipHash, kind, now);
+
+  const total = Math.min(
+    getAlphaMinDwellMs() * 2,
+    (await getWaited(db, ipHash, kind, now)) + ms
+  );
+
+  await db
+    .prepare(
+      `INSERT INTO alpha_wait (ip_hash, kind, waited_ms, updated_at)
+       VALUES (?, ?, ?, ?)
+       ON CONFLICT(ip_hash, kind) DO UPDATE SET
+         waited_ms = excluded.waited_ms,
+         updated_at = excluded.updated_at`
+    )
+    .bind(ipHash, kind, total, now)
+    .run();
+
+  return total;
+}
+
+/** Resetea el tiempo acumulado (el usuario ya recibió su código). */
+async function clearWaited(db: Db, ipHash: string | null, kind: AlphaPassKind): Promise<void> {
+  if (!ipHash) return;
+  await db
+    .prepare("DELETE FROM alpha_wait WHERE ip_hash = ? AND kind = ?")
+    .bind(ipHash, kind)
+    .run();
+}
+
 /**
  * Consume un pase de alpha (1 código por pase).
  * Los pases usados o caducados no sirven.
  *
  * Los pases de nuestro botón ("b:") sólo valen si el usuario ha
- * estado en alpha al menos ALPHA_MIN_DWELL_MS (3 minutos: si vuelve
- * a los pocos segundos no cuenta: no ha visto el anuncio). En ese
- * caso el pase se quema y tiene que pulsar el botón otra vez.
+ * acumulado ALPHA_MIN_DWELL_MS (3 minutos) de anuncios. El tiempo se
+ * **va sumando** entre visitas: si una campaña sale rápida, el usuario
+ * ve los anuncios otra vez y el tiempo se acumula, hasta que llega al
+ * mínimo y recibe su código.
+ *
+ * Si vuelve antes de tiempo, el pase se quema (tiene que pulsar el
+ * botón otra vez) pero el tiempo que sí ha visto se guarda.
  */
 export async function consumeAlphaPass(
   token: string | null | undefined,
@@ -640,29 +756,50 @@ export async function consumeAlphaPass(
   if (row.used) return { ok: false, reason: "invalid" };
   if (row.expires_at <= now) return { ok: false, reason: "invalid" };
 
+  const ipHash = await hashIp(ip);
+
   /* La IP debe coincidir; si el móvil cambia de IP durante la
      visita a los anuncios, se acepta el pase si es muy reciente. */
   if (row.ip_hash) {
-    const ipHash = await hashIp(ip);
     if (!ipHash || (ipHash !== row.ip_hash && now - row.created_at > 5 * 60 * 1000)) {
       return { ok: false, reason: "invalid" };
     }
   }
+
+  const kind: AlphaPassKind = row.token.startsWith("b:r:") ? "ruleta" : "codigos";
 
   /* Tiempo en alpha: sólo se exige en los pases de nuestro botón
      (en el respaldo por referer no sabemos cuándo empezó el anuncio). */
   if (row.token.startsWith("b:")) {
     const minDwell = getAlphaMinDwellMs();
     const dwell = now - row.created_at;
-    if (dwell < minDwell || dwell > ALPHA_MAX_DWELL_MS) {
+
+    const burn = async () => {
       await db
         .prepare("UPDATE alpha_passes SET used = 1 WHERE token = ? AND used = 0")
         .bind(row.token)
         .run();
-      return {
-        ok: false,
-        reason: dwell < minDwell ? "too_fast" : "invalid",
-      };
+    };
+
+    /* Visita demasiado corta: no cuenta nada (se saltó los anuncios). */
+    if (dwell < ALPHA_MIN_STEP_MS) {
+      await burn();
+      return { ok: false, reason: "too_fast", remainingMs: minDwell };
+    }
+
+    /* Esta visita cuenta (con tope de 10 min por visita). */
+    const total = await addWaited(
+      db,
+      ipHash,
+      kind,
+      Math.min(dwell, ALPHA_MAX_STEP_MS),
+      now
+    );
+
+    /* Todavía no ha visto suficiente: el tiempo se queda guardado. */
+    if (total < minDwell) {
+      await burn();
+      return { ok: false, reason: "too_fast", remainingMs: minDwell - total };
     }
   }
 
@@ -672,6 +809,9 @@ export async function consumeAlphaPass(
     .run()) as { meta?: { changes?: number } } | null;
 
   const changes = result?.meta?.changes ?? 0;
+
+  /* Código entregado → el tiempo acumulado se reinicia. */
+  if (changes > 0) await clearWaited(db, ipHash, kind);
 
   return { ok: changes > 0, reason: changes > 0 ? undefined : "invalid" };
 }

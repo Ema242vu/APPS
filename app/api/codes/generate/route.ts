@@ -20,7 +20,7 @@ import {
   CODE_POINTS,
   CodeError,
   consumeAlphaPass,
-  describeAlphaDwell,
+  formatDuration,
   generateCode,
 } from "@/lib/codes-server";
 import { lockFreeWindow } from "@/lib/alpha-guard";
@@ -65,7 +65,9 @@ export async function POST(req: Request) {
     if (!pass.ok) {
       const error =
         pass.reason === "too_fast"
-          ? `Has vuelto de alpha demasiado rápido. Tienes que ver los anuncios al menos ${describeAlphaDwell()}. Pulsa el botón otra vez y espera.`
+          ? `Te falta ver los anuncios: te faltan ${formatDuration(
+              pass.remainingMs ?? 0
+            )}. Vuelve a verlos (el tiempo se va sumando) y en cuanto llegues te damos el código.`
           : "Necesitas ver los anuncios de alpha para generar el código. Pulsa el botón para volver a entrar.";
 
       return NextResponse.json(

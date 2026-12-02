@@ -81,17 +81,30 @@ consigue códigos gratis.
 - Al entregar un código se guarda además una cookie httpOnly
   (`persons_alpha_free_until`) que bloquea esa vía durante **15 minutos**.
 
-### Tiempo mínimo en alpha (el anuncio entero)
+### Tiempo mínimo en alpha (el anuncio entero) y tiempo acumulado
 
-Un pase creado con nuestro botón sólo vale si el usuario ha estado **al menos
-3 minutos** en alpha (`ALPHA_MIN_DWELL_MS`). Es el tiempo que tarda de verdad
-una persona en ver los anuncios y hacer el procedimiento: volver antes (por
-ejemplo, a los 30 segundos) hace que el pase se **queme** y el usuario no
-reciba ningún código — tiene que pulsar el botón otra vez y esperar. Si tarda
-más de 10 minutos en volver, el pase también caduca.
+Para recibir un código hay que haber acumulado **3 minutos de anuncios**
+(`ALPHA_MIN_DWELL_MS`). El tiempo **se va sumando**:
 
-El valor se cambia en una sola línea: `ALPHA_MIN_DWELL_MS` (`lib/codes-server.ts`)
-o con la variable de entorno `ALPHA_MIN_DWELL_SEC` (segundos).
+- Cada vez que el usuario vuelve de alpha, el tiempo que ha estado allí
+  se guarda (tabla `alpha_wait`, por IP y por tipo de código: `codigos` /
+  `ruleta`).
+- Si los anuncios de una campaña salen rápido (30-45 s), el usuario **no
+  se queda bloqueado**: vuelve a verlos y el tiempo se suma hasta
+  completar los 3 minutos.
+- Una visita de menos de **10 s** (`ALPHA_MIN_STEP_MS`) no cuenta nada
+  (el usuario se ha saltado los anuncios).
+- Cuando el usuario recibe su código, el tiempo acumulado se reinicia.
+- El tiempo acumulado se guarda 2 horas (`ALPHA_WAIT_TTL_MS`).
+
+El mensaje que ve el usuario es exacto: *"Te falta ver los anuncios: te
+faltan 2 min 10 s. Vuelve a verlos (el tiempo se va sumando)..."*.
+
+Si el usuario tarda más de 10 minutos en volver, el pase caduca (tiene que
+pulsar el botón otra vez).
+
+Los valores se cambian en `lib/codes-server.ts` o con la variable de
+entorno `ALPHA_MIN_DWELL_SEC` (segundos).
 
 ## Descargas de las APKs
 Las descargas son **directas**: no hay pasos de verificación. Al pulsar
@@ -157,9 +170,10 @@ Si no se define `ROULETTE_ALPHA_LINK`, se usa el valor por defecto.
 La ruleta usa el mismo sistema de pases que `/codigos`: el botón "🎬 Ver
 anuncios y conseguir un código" (`/api/roulette/go`) guarda un pase de un
 solo uso en una cookie y redirige a alpha; al volver a `/ruleta` ese pase se
-canjea por el código del giro (si el usuario ha estado al menos **30 segundos**
-en alpha). Los **2 puntos del giro se suman cuando el usuario escribe el
-código y gira**, no al crear el código.
+canjea por el código del giro (si el usuario ha acumulado los 3 minutos de
+anuncios). Los **2 puntos del giro se suman cuando el usuario escribe el
+código y gira**, no al crear el código. El tiempo acumulado de la ruleta es
+independiente del de los códigos del ranking.
 
 ## Ranking
 

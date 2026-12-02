@@ -26,7 +26,7 @@ export async function GET(req: Request) {
   const alphaLink = getRouletteAlphaLink();
 
   try {
-    const token = await createAlphaPass(getIp(req), "b");
+    const token = await createAlphaPass(getIp(req), "b", "ruleta");
 
     const res = NextResponse.redirect(alphaLink, 302);
     res.cookies.set(ALPHA_PASS_COOKIE, token, {

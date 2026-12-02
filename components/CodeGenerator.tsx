@@ -405,6 +405,13 @@ export default function CodeGenerator({ alphaLink }: Props) {
             <p style={{ fontSize: "15px", fontWeight: 700, margin: "0 0 8px 0" }}>
               ⚠️ {error}
             </p>
+            {error?.includes("faltan") && (
+              <p style={{ fontSize: "12px", color: C.muted, margin: "0 0 4px 0", lineHeight: 1.5 }}>
+                El tiempo de los anuncios <b>se va sumando</b>: si esta vez han
+                salido rápido, míralos otra vez y el tiempo se suma hasta
+                completar el tiempo total.
+              </p>
+            )}
             <a
               href="/api/codes/go"
               className="bounce-click"
@@ -421,7 +428,7 @@ export default function CodeGenerator({ alphaLink }: Props) {
                 textDecoration: "none",
               }}
             >
-              🎬 Entrar por el link de alpha
+              🎬 Ver los anuncios otra vez
             </a>
           </div>
         )}
