@@ -11,6 +11,10 @@
    El pase sólo vale si el usuario ha estado en alpha al menos
    ALPHA_MIN_DWELL_MS (3 minutos): si vuelve antes, el pase se quema
    y no recibe ningún código.
+
+   Los links de alpha son los mismos que usa la ruleta: si el pase es
+   de la ruleta (token con kind "r"), se devuelve al usuario a /ruleta
+   SIN gastarlo, para que reciba allí su código de giro.
    ============================================================ */
 
 import { cookies } from "next/headers";
@@ -60,6 +64,19 @@ export async function POST(req: Request) {
     /* Pase de alpha de la cookie (nuestro botón → alpha → vuelta). */
     const store = await cookies();
     const cookieToken = store.get(ALPHA_PASS_COOKIE)?.value ?? null;
+
+    /* Los links de alpha devuelven a /codigos. Si el pase es de la
+       ruleta (el usuario pulsó "Ver anuncios" en la ruleta), no se
+       gasta aquí: se le manda a /ruleta, donde se canjea por un
+       código de giro. */
+    const passKind = (cookieToken ?? "").split(":")[1];
+    if (passKind === "r") {
+      return NextResponse.json(
+        { redirect: "/ruleta", reason: "roulette_pass" },
+        { status: 409 }
+      );
+    }
+
     const pass = await consumeAlphaPass(cookieToken, ip);
 
     if (!pass.ok) {

@@ -63,6 +63,13 @@ export default function CodeGenerator() {
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
+        /* Pase de la ruleta: los links de alpha vuelven a /codigos,
+           así que se le manda a /ruleta para que reciba su código de
+           giro (sin gastar el pase). */
+        if (data?.redirect) {
+          router.replace(String(data.redirect));
+          return;
+        }
         setReason(String(data?.reason || "invalid"));
         throw new Error(
           data?.error || "No se pudo generar el código. Vuelve a entrar por el link de alpha."
@@ -78,7 +85,7 @@ export default function CodeGenerator() {
       setState("error");
       setError(err instanceof Error ? err.message : "No se pudo generar el código.");
     }
-  }, []);
+  }, [router]);
 
   /* Genera al entrar (una sola vez). */
   useEffect(() => {

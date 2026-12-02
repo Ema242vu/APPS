@@ -3,14 +3,16 @@
 
    El botón "conseguir código para girar" apunta aquí:
    1. Crea un pase de alpha de un solo uso (D1) en la cookie.
-   2. Redirige (302) al link de alpha de la ruleta.
-   3. Alpha devuelve al usuario a /ruleta, donde el pase se canjea
-      por un código y ya puede girar.
+   2. Redirige (302) a uno de los links rotativos de alpha (los
+      mismos que usa el ranking).
+   3. Alpha devuelve al usuario a /codigos; como el pase es de la
+      ruleta, /codigos lo manda a /ruleta sin gastarlo, y allí se
+      canjea por un código de giro.
    ============================================================ */
 
 import { NextResponse } from "next/server";
 import { ALPHA_PASS_COOKIE, ALPHA_PASS_TTL_MS, createAlphaPass } from "@/lib/codes-server";
-import { getRouletteAlphaLink } from "@/lib/alpha-config";
+import { getAlphaLink } from "@/lib/alpha-config";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +25,9 @@ function getIp(req: Request): string | null {
 }
 
 export async function GET(req: Request) {
-  const alphaLink = getRouletteAlphaLink();
+  /* El mismo sistema que el ranking: se elige uno de los links
+     rotativos de ALPHA_LINKS para repartir el tráfico. */
+  const alphaLink = getAlphaLink();
 
   try {
     const token = await createAlphaPass(getIp(req), "b", "ruleta");

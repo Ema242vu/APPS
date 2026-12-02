@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { getRouletteAlphaLink } from "@/lib/alpha-config";
 import RouletteWheel from "@/components/RouletteWheel";
 
 export const metadata: Metadata = {
@@ -11,5 +10,5 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default function RuletaPage() {
-  return <RouletteWheel alphaLink={getRouletteAlphaLink()} />;
+  return <RouletteWheel />;
 }

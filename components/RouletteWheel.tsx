@@ -11,10 +11,6 @@ import {
   ROULETTE_SEGMENTS,
 } from "@/lib/roulette-constants";
 
-type Props = {
-  alphaLink: string;
-};
-
 type Prize = {
   code: string;
   label: string;
@@ -56,7 +52,7 @@ const BULBS = Array.from({ length: 24 }, (_, i) => {
   };
 });
 
-export default function RouletteWheel({ alphaLink }: Props) {
+export default function RouletteWheel() {
   const { account: acc, ready } = useAccount();
   const [code, setCode] = useState("");
   const [spins, setSpins] = useState(0);
@@ -73,6 +69,7 @@ export default function RouletteWheel({ alphaLink }: Props) {
     { id: number; left: number; color: string; delay: number; duration: number }[]
   >([]);
   const resultRef = useRef<HTMLDivElement | null>(null);
+  const codeRef = useRef<HTMLDivElement | null>(null);
 
   /* Sectors de la ruleta (SVG) */
   const sectors = useMemo(() => {
@@ -118,7 +115,7 @@ export default function RouletteWheel({ alphaLink }: Props) {
       setPrizes(Array.isArray(data?.prizes) ? data.prizes : []);
       if (data?.code) setCode(String(data.code));
     } catch {
-      /* sin datos: el usuario puede escribir su código */
+      /* sin datos: se muestra el botón para conseguir el código */
     }
   }, []);
 
@@ -141,7 +138,7 @@ export default function RouletteWheel({ alphaLink }: Props) {
         setPrizes(Array.isArray(data?.prizes) ? data.prizes : []);
         if (data?.code) setCode(String(data.code));
       } catch {
-        /* sin datos: el usuario puede escribir su código */
+        /* sin datos: se muestra el botón para conseguir el código */
       }
     })();
 
@@ -180,6 +177,10 @@ export default function RouletteWheel({ alphaLink }: Props) {
         if (cancelled || !data?.code) return;
         setCode(String(data.code));
         setNotice("¡Código conseguido! Ya puedes girar la ruleta.");
+        /* Que el código recién entregado quede a la vista. */
+        setTimeout(() => {
+          if (!cancelled) codeRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+        }, 250);
       } catch {
         /* sin pase: se muestra el botón de los anuncios */
       }
@@ -200,7 +201,7 @@ export default function RouletteWheel({ alphaLink }: Props) {
     }
     const used = code.trim().toUpperCase();
     if (!used) {
-      setError("Escribe el código que te dio alpha para girar.");
+      setError("Consigue tu código viendo los anuncios de alpha (botón de arriba).");
       return;
     }
 
@@ -583,6 +584,7 @@ export default function RouletteWheel({ alphaLink }: Props) {
 
         {/* Código + botón girar */}
         <div
+          ref={codeRef}
           style={{
             marginTop: 18,
             padding: 16,
@@ -591,87 +593,124 @@ export default function RouletteWheel({ alphaLink }: Props) {
             border: `1px solid ${C.border}`,
           }}
         >
-          <label
-            style={{
-              display: "block",
-              fontSize: 12,
-              fontWeight: 700,
-              color: C.muted,
-              marginBottom: 6,
-            }}
-          >
-            CÓDIGO DE LA RULETA (1 código = 1 giro)
-          </label>
-          <div style={{ display: "flex", gap: 8 }}>
-            <input
-              value={code}
-              onChange={(e) => setCode(e.target.value.toUpperCase())}
-              placeholder="PERS-XXXXXXX"
-              disabled={spinning}
-              /* El código lo pone el sistema (tras ver los anuncios):
-                 no se puede escribir ni copiar a mano. */
-              readOnly
-              onContextMenu={(e) => e.preventDefault()}
-              style={{
-                flex: 1,
-                minWidth: 0,
-                padding: "12px 14px",
-                borderRadius: 12,
-                border: `1px solid ${C.border}`,
-                background: code ? "#ffffff" : "#f8fafc",
-                color: C.text,
-                fontSize: 15,
-                fontWeight: 700,
-                letterSpacing: "1px",
-                textTransform: "uppercase",
-                userSelect: "none",
-                WebkitUserSelect: "none",
-              }}
-            />
-            <button
-              onClick={spin}
-              disabled={spinning}
-              className={`bounce-click ${spinning ? "spin-pulse" : ""}`}
-              style={{
-                padding: "12px 20px",
-                borderRadius: 12,
-                border: "none",
-                background: spinning ? "#94a3b8" : C.green,
-                color: "#ffffff",
-                fontWeight: 800,
-                fontSize: 15,
-                cursor: spinning ? "wait" : "pointer",
-                whiteSpace: "nowrap",
-              }}
-            >
-              {spinning ? "Girando..." : "🎡 Girar"}
-            </button>
-          </div>
+          {code ? (
+            <>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 8,
+                  marginBottom: 10,
+                }}
+              >
+                <p style={{ margin: 0, fontSize: 12, fontWeight: 800, color: C.greenDark }}>
+                  ✅ ¡Código conseguido!
+                </p>
+                <span style={{ fontSize: 11, color: C.muted }}>1 código = 1 giro</span>
+              </div>
 
-          <p style={{ fontSize: 11, color: C.muted, margin: "8px 0 0 0" }}>
-            El código lo pone el sistema después de ver los anuncios: tú sólo
-            pulsas <b>Girar</b>.
-          </p>
+              <div
+                className="pop-in"
+                style={{
+                  padding: "16px 14px",
+                  borderRadius: 14,
+                  background: "#f0fdf4",
+                  border: "1px solid #86efac",
+                  textAlign: "center",
+                  marginBottom: 12,
+                }}
+              >
+                <p
+                  style={{
+                    margin: "0 0 6px 0",
+                    fontSize: 10,
+                    fontWeight: 800,
+                    letterSpacing: 1.2,
+                    color: C.muted,
+                  }}
+                >
+                  TU CÓDIGO DE GIRO
+                </p>
+                <p
+                  style={{
+                    margin: 0,
+                    fontSize: 21,
+                    fontWeight: 800,
+                    letterSpacing: 2,
+                    color: C.text,
+                    wordBreak: "break-all",
+                  }}
+                >
+                  {code}
+                </p>
+                <p style={{ margin: "8px 0 0 0", fontSize: 11, color: C.muted, lineHeight: 1.5 }}>
+                  Lo pone el sistema solo: no hace falta escribirlo ni copiarlo.
+                </p>
+              </div>
 
-          {!code && (
-            <a
-              href="/api/roulette/go"
-              className="bounce-click"
-              style={{
-                display: "block",
-                marginTop: 12,
-                padding: "12px 16px",
-                borderRadius: 12,
-                background: "linear-gradient(135deg, #facc15, #f59e0b)",
-                color: "#000",
-                fontWeight: 800,
-                fontSize: 14,
-                textDecoration: "none",
-                textAlign: "center",
-              }}
-            >
-              🎬 Ver anuncios y conseguir un código
-            </a>
+              <button
+                onClick={spin}
+                disabled={spinning}
+                className={`bounce-click ${spinning ? "spin-pulse" : ""}`}
+                style={{
+                  width: "100%",
+                  padding: "14px 20px",
+                  borderRadius: 12,
+                  border: "none",
+                  background: spinning ? "#94a3b8" : C.green,
+                  color: "#ffffff",
+                  fontWeight: 800,
+                  fontSize: 16,
+                  cursor: spinning ? "wait" : "pointer",
+                }}
+              >
+                {spinning ? "Girando..." : "🎡 Girar la ruleta"}
+              </button>
+            </>
+          ) : (
+            <>
+              <p
+                style={{
+                  margin: "0 0 10px 0",
+                  fontSize: 13,
+                  fontWeight: 700,
+                  color: C.text,
+                  textAlign: "center",
+                }}
+              >
+                🎟️ Consigue tu código de giro
+              </p>
+              <a
+                href="/api/roulette/go"
+                className="bounce-click"
+                style={{
+                  display: "block",
+                  padding: "13px 16px",
+                  borderRadius: 12,
+                  background: "linear-gradient(135deg, #facc15, #f59e0b)",
+                  color: "#000",
+                  fontWeight: 800,
+                  fontSize: 14,
+                  textDecoration: "none",
+                  textAlign: "center",
+                }}
+              >
+                🎬 Ver anuncios y conseguir un código
+              </a>
+              <p
+                style={{
+                  fontSize: 11,
+                  color: C.muted,
+                  margin: "10px 0 0 0",
+                  textAlign: "center",
+                  lineHeight: 1.5,
+                }}
+              >
+                Igual que en el ranking: ves los anuncios de alpha y el código
+                aparece aquí solo. El tiempo se va sumando entre visitas.
+              </p>
+            </>
           )}
 
           {notice && (
@@ -934,17 +973,11 @@ export default function RouletteWheel({ alphaLink }: Props) {
             lineHeight: 1.5,
           }}
         >
-          Cada código de alpha da 1 giro y 30 minutos de acceso directo extra en{" "}
-          <b>Cuenta → Códigos</b>.
+          Cada código de alpha da 1 giro. El código de la ruleta es{" "}
+          <b>independiente</b> del que da puntos en el ranking.
           <br />
-          El código de la ruleta es <b>independiente</b> del que da puntos en el
-          ranking: aquí hace falta ver los anuncios de la ruleta.
-          <br />
-          Sólo cuenta el botón de los anuncios (tienes que ver los 6 pasos):
-          <br />
-          <a href={alphaLink} target="_blank" rel="noopener noreferrer" style={{ color: C.green }}>
-            Abrir el link de alpha
-          </a>
+          Sólo cuenta el botón de los anuncios: el tiempo se acumula entre
+          visitas.
         </p>
       </div>
     </div>

@@ -2,9 +2,11 @@
    Configuración del link de alpha (alpharede.com).
 
    El administrador coloca la subpágina /codigos como destino de
-   un link de alpha. Ese link muestra los anuncios y después
+   los links de alpha. Cada link muestra los anuncios y después
    redirige a /codigos, donde el usuario recibe 1 código y 2
-   puntos para el ranking.
+   puntos para el ranking. La ruleta usa los mismos links: si el
+   pase es de la ruleta, /codigos manda al usuario a /ruleta para
+   que reciba allí su código de giro.
 
    Valores configurables (Cloudflare Pages → Settings → Variables):
      ALPHA_LINKS   → varios links de alpha separados por comas
@@ -30,7 +32,6 @@ const FALLBACK_ALPHA_LINKS = [
 ];
 
 const FALLBACK_ALPHA_LINK = "https://alpharede.com/545PJix1p3B";
-const FALLBACK_ROULETTE_ALPHA_LINK = "https://alpharede.com/KEBwaMt0Ys5";
 const FALLBACK_ALPHA_DOMAIN = "alpharede.com";
 
 /**
@@ -58,21 +59,14 @@ export function getAlphaLinks(): string[] {
  * Link de alpha al que se manda al usuario para ver los anuncios.
  * Si hay varios configurados, se elige uno al azar en cada visita
  * (así el tráfico se reparte entre las campañas de alpha).
+ *
+ * Lo usan tanto los códigos del ranking como la ruleta: los dos
+ * sistemas funcionan igual (ver anuncios → recibir el código).
  */
 export function getAlphaLink(): string {
   const links = getAlphaLinks();
   const link = links[Math.floor(Math.random() * links.length)];
   return link || FALLBACK_ALPHA_LINK;
-}
-
-/**
- * Link de alpha de la ruleta de premios.
- * Si no se define ROULETTE_ALPHA_LINK se usa el de /codigos.
- */
-export function getRouletteAlphaLink(): string {
-  const env = process.env as Record<string, string | undefined>;
-  const link = (env.ROULETTE_ALPHA_LINK || "").trim();
-  return link || FALLBACK_ROULETTE_ALPHA_LINK;
 }
 
 /** Dominio de alpha: se usa para validar el Referer de entrada. */

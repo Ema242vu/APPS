@@ -55,7 +55,8 @@ ALPHA_DOMAIN=alpharede.com                   # dominio para validar el Referer
 
 Si sólo quieres un link, usa `ALPHA_LINK` (tiene prioridad `ALPHA_LINKS`).
 Todos los links de alpha llevan al mismo apartado (`/codigos`): el destino es
-el mismo, sólo cambia el link de la campaña.
+el mismo, sólo cambia el link de la campaña. La ruleta usa estos mismos links
+y, si el pase es de la ruleta, `/codigos` la redirige a `/ruleta`.
 
 Flujo:
 
@@ -146,10 +147,15 @@ diamantes** y premios pequeños de 5 a 25 (los mínimos para poder canjear son
 
 - **1 código de la ruleta = 1 giro** (el código se consigue tras ver los
   anuncios).
-- La ruleta usa **el mismo sistema de códigos**: el código lo pone el sistema
-  en el campo (no se puede escribir ni copiar a mano), el usuario sólo pulsa
-  **"🎡 Girar"**, y el tiempo de anuncios se comprueba igual que en `/codigos`
-  (39 s acumulados, independientes de los del ranking).
+- La ruleta usa **el mismo sistema de códigos**: tras ver los anuncios el
+  código aparece en una caja grande («TU CÓDIGO DE GIRO») y el usuario sólo
+  pulsa **"🎡 Girar la ruleta"**. No se puede escribir ni copiar a mano, y el
+  tiempo de anuncios se comprueba igual que en `/codigos` (39 s acumulados,
+  independientes de los del ranking).
+- La ruleta usa **los mismos links rotativos de alpha** (`ALPHA_LINKS`) que el
+  ranking. Como esos links vuelven a `/codigos`, si el pase que llega es de la
+  ruleta, `/codigos` redirige al usuario a `/ruleta` **sin gastar el pase**,
+  para que reciba allí su código de giro.
 - **Los códigos son independientes**: el de `/codigos` da puntos al ranking y
   **no** sirve para girar; el de la ruleta da un giro y **no** se canjea por
   puntos en el ranking (si no, un mismo código sumaría 4 puntos). Cada tipo de
@@ -185,21 +191,17 @@ referidos, `/admin/login`). Ahí puedes:
 - Ver estadísticas: giros totales, cuentas, robux/diamantes entregados,
   regalos, pendientes y entregados.
 
-**Configuración**:
-
-```
-ROULETTE_ALPHA_LINK=https://alpharede.com/KEBwaMt0Ys5   # link de alpha de la ruleta
-```
-
-Si no se define `ROULETTE_ALPHA_LINK`, se usa el valor por defecto.
+**Configuración**: la ruleta no tiene link propio: usa la misma lista
+`ALPHA_LINKS` que el ranking (ver arriba).
 
 La ruleta usa el mismo sistema de pases que `/codigos`: el botón "🎬 Ver
 anuncios y conseguir un código" (`/api/roulette/go`) guarda un pase de un
-solo uso en una cookie y redirige a alpha; al volver a `/ruleta` ese pase se
-canjea por el código del giro (si el usuario ha acumulado los 39 segundos de
-anuncios). Los **2 puntos del giro se suman cuando el usuario escribe el
-código y gira**, no al crear el código. El tiempo acumulado de la ruleta es
-independiente del de los códigos del ranking.
+solo uso en una cookie y redirige a alpha; al volver, si el pase es de la
+ruleta, `/codigos` redirige a `/ruleta`, donde el pase se canjea por el
+código del giro (si el usuario ha acumulado los 39 segundos de anuncios).
+Los **2 puntos del giro se suman cuando el usuario gira**, no al crear el
+código. El tiempo acumulado de la ruleta es independiente del de los códigos
+del ranking.
 
 ## Ranking
 
