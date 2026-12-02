@@ -98,6 +98,24 @@ export default function RankingPage() {
     return () => window.removeEventListener("persons-account-change", handle);
   }, []);
 
+  /* Si el usuario llega desde /codigos con el código en la URL
+     (?code=PERS-XXXXXXX), se lo ponemos en el campo para que sólo
+     tenga que pulsar "Canjear". */
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const code = (params.get("code") || "").trim().toUpperCase();
+    if (!code) return;
+
+    const timer = setTimeout(() => {
+      setClaimCode(code);
+      /* Se limpia la URL para no dejar el código en el historial. */
+      window.history.replaceState(null, "", window.location.pathname);
+    }, 0);
+
+    return () => clearTimeout(timer);
+  }, []);
+
   const myPos = acc ? ranking.findIndex((r) => r.username === acc.username) + 1 : null;
 
   return (
@@ -179,6 +197,7 @@ export default function RankingPage() {
         </p>
         <p style={{ margin: "0 0 10px 0", fontSize: 12, color: "#9ca3af" }}>
           Escribe aquí el código que te dio alpha y te sumamos sus 2 puntos.
+          {claimCode && " (ya está puesto: sólo pulsa Canjear)"}
         </p>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <input

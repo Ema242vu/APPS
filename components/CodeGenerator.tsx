@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { loadAccount } from "@/lib/accounts";
 
 type Props = {
@@ -22,6 +23,7 @@ const C = {
 };
 
 export default function CodeGenerator({ alphaLink }: Props) {
+  const router = useRouter();
   const [state, setState] = useState<State>("loading");
   const [code, setCode] = useState<string | null>(null);
   const [points, setPoints] = useState(0);
@@ -110,8 +112,15 @@ export default function CodeGenerator({ alphaLink }: Props) {
     try {
       await navigator.clipboard.writeText(code);
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {}
+    } catch {
+      /* Si el portapapeles falla, el código sigue en la URL. */
+    }
+
+    /* Al copiarlo, lleva al usuario al ranking con el código ya
+       puesto en el campo: sólo tiene que pulsar "Canjear". */
+    setTimeout(() => {
+      router.push(`/ranking?code=${encodeURIComponent(code)}`);
+    }, 500);
   };
 
   return (
@@ -239,8 +248,12 @@ export default function CodeGenerator({ alphaLink }: Props) {
                   cursor: "pointer",
                 }}
               >
-                {copied ? "✓ Copiado" : "📋 Copiar código"}
+                {copied ? "✓ Copiado · te llevo al ranking" : "📋 Copiar código"}
               </button>
+              <p style={{ fontSize: 11, color: C.muted, margin: "8px 0 0 0" }}>
+                Al copiarlo te llevo al ranking con el código puesto: sólo
+                pulsa <b>Canjear</b> para sumar tus {points} puntos.
+              </p>
             </div>
 
             <div
@@ -260,7 +273,7 @@ export default function CodeGenerator({ alphaLink }: Props) {
                 <b>Ranking → Canjear código</b>. Copia el código y pégalo allí.
               </p>
               <Link
-                href="/ranking"
+                href={`/ranking?code=${encodeURIComponent(code ?? "")}`}
                 className="bounce-click"
                 style={{
                   display: "inline-block",

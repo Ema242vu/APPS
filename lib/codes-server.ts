@@ -519,24 +519,23 @@ export type AlphaPassOrigin = "b" | "r";
 export type AlphaPassKind = "codigos" | "ruleta";
 
 /**
- * Tiempo mínimo que el usuario tiene que estar en alpha para que el
- * pase valga (3 minutos ≈ lo que tarda una persona en ver los
- * anuncios y hacer todo el procedimiento).
+ * Tiempo mínimo que el usuario tiene que tener acumulado de anuncios
+ * para que el pase valga (39 segundos).
  *
  * IMPORTANTE: el tiempo se **acumula**. Si los anuncios de una
- * campaña salen rápido (30 s), el usuario no se queda bloqueado: cada
- * vez que vuelve de alpha, el tiempo visto se suma al que ya tenía y
+ * campaña salen rápido, el usuario no se queda bloqueado: cada vez
+ * que vuelve de alpha, el tiempo visto se suma al que ya tenía y
  * cuando llega al mínimo recibe su código.
  *
  * Se puede cambiar con la variable ALPHA_MIN_DWELL_SEC (segundos).
  */
-export const ALPHA_MIN_DWELL_MS = 3 * 60 * 1000;
+export const ALPHA_MIN_DWELL_MS = 39 * 1000;
 
 /** Tiempo mínimo real (con la opción de cambiarlo por variable de entorno). */
 export function getAlphaMinDwellMs(): number {
   const env = process.env as Record<string, string | undefined>;
   const raw = Number(env.ALPHA_MIN_DWELL_SEC);
-  if (Number.isFinite(raw) && raw >= 30) return Math.round(raw * 1000);
+  if (Number.isFinite(raw) && raw >= 10) return Math.round(raw * 1000);
   return ALPHA_MIN_DWELL_MS;
 }
 

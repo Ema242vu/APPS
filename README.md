@@ -49,10 +49,11 @@ Flujo:
 1. El usuario pulsa **"🎁 Generar código"** (ranking o Cuenta).
 2. `/api/codes/go` le guarda un pase de un solo uso en una cookie httpOnly y
    lo redirige (302) a **uno de los links de alpha** (elegido al azar).
-3. Alpha muestra los anuncios (3-4 minutos) y devuelve al usuario a `/codigos`.
+3. Alpha muestra los anuncios y devuelve al usuario a `/codigos`.
 4. `/codigos` canjea el pase por **1 código** (`PERS-XXXXXXX`) — sin puntos.
-5. El usuario copia el código y lo **escribe a mano** en `/ranking`
-   (`POST /api/codes/claim`): ahí se suman sus **2 puntos**. Cada código se
+5. El usuario copia el código: **se le lleva solo al ranking** con el código
+   puesto en el campo (`/ranking?code=...`) y al pulsar **"Canjear"**
+   (`POST /api/codes/claim`) se suman sus **2 puntos**. Cada código se
    puede cobrar una sola vez.
 6. El código también se canjea en **Cuenta → Códigos** por 30 minutos de acceso
    directo extra.
@@ -83,28 +84,36 @@ consigue códigos gratis.
 
 ### Tiempo mínimo en alpha (el anuncio entero) y tiempo acumulado
 
-Para recibir un código hay que haber acumulado **3 minutos de anuncios**
+Para recibir un código hay que tener **39 segundos de anuncios** acumulados
 (`ALPHA_MIN_DWELL_MS`). El tiempo **se va sumando**:
 
 - Cada vez que el usuario vuelve de alpha, el tiempo que ha estado allí
   se guarda (tabla `alpha_wait`, por IP y por tipo de código: `codigos` /
   `ruleta`).
-- Si los anuncios de una campaña salen rápido (30-45 s), el usuario **no
-  se queda bloqueado**: vuelve a verlos y el tiempo se suma hasta
-  completar los 3 minutos.
+- Si los anuncios de una campaña salen más rápido de la cuenta, el usuario
+  **no se queda bloqueado**: vuelve a verlos y el tiempo se suma hasta
+  completar el total.
 - Una visita de menos de **10 s** (`ALPHA_MIN_STEP_MS`) no cuenta nada
   (el usuario se ha saltado los anuncios).
 - Cuando el usuario recibe su código, el tiempo acumulado se reinicia.
 - El tiempo acumulado se guarda 2 horas (`ALPHA_WAIT_TTL_MS`).
 
 El mensaje que ve el usuario es exacto: *"Te falta ver los anuncios: te
-faltan 2 min 10 s. Vuelve a verlos (el tiempo se va sumando)..."*.
+faltan 12 s. Vuelve a verlos (el tiempo se va sumando)..."*.
 
 Si el usuario tarda más de 10 minutos en volver, el pase caduca (tiene que
 pulsar el botón otra vez).
 
 Los valores se cambian en `lib/codes-server.ts` o con la variable de
 entorno `ALPHA_MIN_DWELL_SEC` (segundos).
+
+### El código te lleva solo al ranking
+
+En `/codigos`, al pulsar **"📋 Copiar código"** el usuario se lleva
+automáticamente al ranking con el código **ya puesto en el campo**
+(`/ranking?code=PERS-XXXXXXX`): sólo tiene que pulsar **"Canjear"** para
+sumar sus 2 puntos. La URL se limpia sola para no dejar el código en el
+historial del navegador.
 
 ## Descargas de las APKs
 Las descargas son **directas**: no hay pasos de verificación. Al pulsar
@@ -170,7 +179,7 @@ Si no se define `ROULETTE_ALPHA_LINK`, se usa el valor por defecto.
 La ruleta usa el mismo sistema de pases que `/codigos`: el botón "🎬 Ver
 anuncios y conseguir un código" (`/api/roulette/go`) guarda un pase de un
 solo uso en una cookie y redirige a alpha; al volver a `/ruleta` ese pase se
-canjea por el código del giro (si el usuario ha acumulado los 3 minutos de
+canjea por el código del giro (si el usuario ha acumulado los 39 segundos de
 anuncios). Los **2 puntos del giro se suman cuando el usuario escribe el
 código y gira**, no al crear el código. El tiempo acumulado de la ruleta es
 independiente del de los códigos del ranking.
