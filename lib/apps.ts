@@ -6634,6 +6634,7 @@ export type App = (typeof apps)[number];
 
 /* Orden manual de 'Últimas actualizaciones': lo más nuevo arriba. */
 export const recentOrder: string[] = [
+  "material-capsule",
   "walli-4k-pro",
   "sixpackin30days",
   "strava-premium",
