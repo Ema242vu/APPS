@@ -307,6 +307,27 @@ export const apps: {
   "rating": 4.3
   },
   {
+  "slug": "material-capsule",
+  "name": "Material Capsule",
+  "description": "Convierte el recorte de tu cámara en una isla dinámica estilo Material 3.",
+  "longDescription": "Material Capsule transforma el recorte de la cámara frontal de tu Android en una cápsula funcional y elegante inspirada en Material 3 Expressive. Accede a controles multimedia, notificaciones, widgets, linterna, brillo y volumen sin abrir otras apps. Personaliza gestos, animaciones, diseños y colores Material You que se adaptan a tu fondo de pantalla. Compatible con Android 12 en adelante, ofrece una experiencia tipo Dynamic Island totalmente personalizable y 100% Android, con más de 1 millón de descargas.",
+  "link": "https://alpharede.com/4f54NTaRnw3",
+  "altLinks": [],
+  "iconUrl": "https://i.supaimg.com/1bcde049-7a5c-402a-bf6f-5b5cbca3092d/70f04ad4-63bf-4427-90b1-7675a383e49d.webp",
+  "emoji": "💊",
+  "category": "Herramientas",
+  "isTop": false,
+  "isNew": true,
+  "version": "1.0.0",
+  "size": "30 MB",
+  "updated": "Oct 2026",
+  "glow": "rgba(168, 85, 247, 0.4)",
+  "border": "rgba(168, 85, 247, 0.6)",
+  "text": "#a855f7",
+  "developer": "Pryshedko Apps s.r.o.",
+  "rating": 4.5
+  },
+  {
   "slug": "projeto-grau-2",
   "name": "Projeto Grau 2",
   "description": "Simulador de acrobacias en moto en una ciudad abierta.",
