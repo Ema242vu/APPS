@@ -5,10 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { loadAccount } from "@/lib/accounts";
 
-type Props = {
-  alphaLink: string;
-};
-
 type State = "loading" | "ready" | "generating" | "done" | "expired" | "error";
 
 const C = {
@@ -22,7 +18,7 @@ const C = {
   yellow: "#facc15",
 };
 
-export default function CodeGenerator({ alphaLink }: Props) {
+export default function CodeGenerator() {
   const router = useRouter();
   const [state, setState] = useState<State>("loading");
   const [code, setCode] = useState<string | null>(null);
@@ -230,7 +226,13 @@ export default function CodeGenerator({ alphaLink }: Props) {
                   letterSpacing: "2px",
                   fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
                   wordBreak: "break-all",
+                  /* No se puede seleccionar ni copiar a mano: la única
+                     forma de llevarte el código es el botón. */
+                  userSelect: "none",
+                  WebkitUserSelect: "none",
+                  pointerEvents: "none",
                 }}
+                onContextMenu={(e) => e.preventDefault()}
               >
                 {code}
               </p>
@@ -312,51 +314,11 @@ export default function CodeGenerator({ alphaLink }: Props) {
                 <b style={{ fontSize: "20px" }}>{secondsLeft}s</b>
               </p>
               <p style={{ fontSize: "12px", color: "#a16207", margin: 0, lineHeight: 1.5 }}>
-                Si te lo copiaste, pégalo en <b>Ranking → Canjear código</b>. Para
-                generar otro tienes que ver los anuncios de alpha otra vez.
+                Si te lo copiaste, pégalo en <b>Ranking → Canjear código</b>. Esta
+                página da un solo código: para otro, vuelve al ranking y mira los
+                anuncios otra vez.
               </p>
             </div>
-
-            <a
-              href="/api/codes/go"
-              className="bounce-click"
-              style={{
-                display: "block",
-                width: "100%",
-                padding: "16px 24px",
-                borderRadius: "14px",
-                backgroundColor: C.green,
-                color: "#ffffff",
-                fontWeight: 700,
-                fontSize: "16px",
-                border: "none",
-                cursor: "pointer",
-                letterSpacing: "0.5px",
-                textTransform: "uppercase",
-                textDecoration: "none",
-                textAlign: "center",
-                boxShadow: "0 8px 26px rgba(34, 197, 94, 0.4)",
-              }}
-            >
-              🎬 Ver otro anuncio y generar más
-            </a>
-            <p
-              style={{
-                fontSize: 11,
-                color: C.muted,
-                textAlign: "center",
-                margin: "10px 0 0 0",
-              }}
-            >
-              ¿Prefieres abrirlo en otra pestaña?{" "}
-              <a href={alphaLink} target="_blank" rel="noopener noreferrer" style={{ color: C.green }}>
-                Link de alpha
-              </a>
-              <br />
-              <span style={{ color: "#b45309" }}>
-                Ojo: sólo cuenta el botón de arriba (hay que ver los 6 pasos).
-              </span>
-            </p>
           </>
         )}
 
@@ -380,10 +342,11 @@ export default function CodeGenerator({ alphaLink }: Props) {
               <br />
               Si lo copiaste, canjéalo en <b>Ranking → Canjear código</b>.
               <br />
-              Para conseguir otro, mira los anuncios otra vez (tardas unos 3 minutos).
+              Esta página da un solo código: si lo necesitas otra vez, vuelve al
+              ranking y mira los anuncios otra vez.
             </p>
-            <a
-              href="/api/codes/go"
+            <Link
+              href="/ranking"
               className="bounce-click"
               style={{
                 display: "inline-block",
@@ -398,8 +361,8 @@ export default function CodeGenerator({ alphaLink }: Props) {
                 textDecoration: "none",
               }}
             >
-              🎬 Ver los anuncios y generar otro
-            </a>
+              🏆 Volver al ranking
+            </Link>
           </div>
         )}
 
@@ -425,8 +388,8 @@ export default function CodeGenerator({ alphaLink }: Props) {
                 completar el tiempo total.
               </p>
             )}
-            <a
-              href="/api/codes/go"
+            <Link
+              href="/ranking"
               className="bounce-click"
               style={{
                 display: "inline-block",
@@ -441,8 +404,8 @@ export default function CodeGenerator({ alphaLink }: Props) {
                 textDecoration: "none",
               }}
             >
-              🎬 Ver los anuncios otra vez
-            </a>
+              🏆 Ir al ranking a ver los anuncios
+            </Link>
           </div>
         )}
 

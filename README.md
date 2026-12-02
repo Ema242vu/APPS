@@ -29,7 +29,20 @@ instrucciones completas están en [`supabase/README.md`](supabase/README.md).
 
 La subpágina `/codigos` genera 1 código por visita (sin pasos de verificación).
 El código **no suma puntos al generarse**: los 2 puntos se suman sólo cuando el
-usuario **escribe el código a mano** en el ranking (`Ranking → Canjear código`).
+usuario lo **canjea desde el ranking** (el botón "Canjear" lo hace él).
+
+**La página `/codigos` es de entrega única**:
+
+- Da **un solo código** por visita: no hay ningún botón para pedir otro desde
+  ahí (para conseguir otro hay que volver al ranking y mirar los anuncios).
+- El código **no se puede seleccionar ni copiar a mano**: la única forma de
+  llevártelo es pulsar **"📋 Copiar código"**, que además te lleva al ranking
+  con el código ya puesto en el campo (sólo falta pulsar "Canjear").
+- El código se **oculta solo a los 15 segundos**.
+
+Los **límites de códigos están desactivados**: se pueden generar todos los que
+quieras (no hay tope por cuenta ni por IP). El único control es el **tiempo
+real de anuncios** en alpha.
 
 **Configuración** (Cloudflare Pages → Settings → Variables, o `wrangler.toml`):
 
@@ -51,8 +64,8 @@ Flujo:
    lo redirige (302) a **uno de los links de alpha** (elegido al azar).
 3. Alpha muestra los anuncios y devuelve al usuario a `/codigos`.
 4. `/codigos` canjea el pase por **1 código** (`PERS-XXXXXXX`) — sin puntos.
-5. El usuario copia el código: **se le lleva solo al ranking** con el código
-   puesto en el campo (`/ranking?code=...`) y al pulsar **"Canjear"**
+5. El usuario pulsa **"📋 Copiar código"**: se le lleva al **ranking** con el
+   código ya puesto (`/ranking?code=...`) y al pulsar **"Canjear"**
    (`POST /api/codes/claim`) se suman sus **2 puntos**. Cada código se
    puede cobrar una sola vez.
 6. El código también se canjea en **Cuenta → Códigos** por 30 minutos de acceso
@@ -133,6 +146,10 @@ diamantes** y premios pequeños de 5 a 25 (los mínimos para poder canjear son
 
 - **1 código de la ruleta = 1 giro** (el código se consigue tras ver los
   anuncios).
+- La ruleta usa **el mismo sistema de códigos**: el código lo pone el sistema
+  en el campo (no se puede escribir ni copiar a mano), el usuario sólo pulsa
+  **"🎡 Girar"**, y el tiempo de anuncios se comprueba igual que en `/codigos`
+  (39 s acumulados, independientes de los del ranking).
 - **Los códigos son independientes**: el de `/codigos` da puntos al ranking y
   **no** sirve para girar; el de la ruleta da un giro y **no** se canjea por
   puntos en el ranking (si no, un mismo código sumaría 4 puntos). Cada tipo de

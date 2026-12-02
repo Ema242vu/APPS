@@ -27,11 +27,17 @@ export const CODE_POINTS = 2;
 /** Validez del código para poder canjearlo. */
 export const CODE_TTL_MS = 24 * 60 * 60 * 1000;
 
-/** Límites anti-abuso. */
+/**
+ * Límites anti-abuso: **desactivados** (códigos infinitos).
+ *
+ * El único control que queda es el tiempo real de anuncios en alpha
+ * (ALPHA_MIN_DWELL_MS, que además se acumula): sin ver los anuncios no
+ * hay código, pero no hay tope de cuántos códigos puedes tener.
+ */
 export const CODE_LIMITS = {
-  maxPerAccountPerHour: 10,
-  maxPerAccountPerDay: 25,
-  maxPerIpPerHour: 30,
+  maxPerAccountPerHour: Number.POSITIVE_INFINITY,
+  maxPerAccountPerDay: Number.POSITIVE_INFINITY,
+  maxPerIpPerHour: Number.POSITIVE_INFINITY,
 };
 
 export class CodeError extends Error {
@@ -225,43 +231,11 @@ export async function generateCode(
   await ensureSchema(db);
 
   const now = Date.now();
-  const hourAgo = now - 60 * 60 * 1000;
-  const dayAgo = now - 24 * 60 * 60 * 1000;
   const ipHash = await hashIp(input.ip);
 
-  /* Límite por cuenta. */
-  const perAccountHour = (await db
-    .prepare("SELECT COUNT(*) AS count FROM user_codes WHERE username = ? AND created_at > ?")
-    .bind(username, hourAgo)
-    .first()) as { count?: number } | null;
-  if ((perAccountHour?.count ?? 0) >= CODE_LIMITS.maxPerAccountPerHour) {
-    throw new CodeError(
-      "Ya generaste demasiados códigos por hoy. Vuelve más tarde o canjea los que tienes.",
-      429
-    );
-  }
-
-  const perAccountDay = (await db
-    .prepare("SELECT COUNT(*) AS count FROM user_codes WHERE username = ? AND created_at > ?")
-    .bind(username, dayAgo)
-    .first()) as { count?: number } | null;
-  if ((perAccountDay?.count ?? 0) >= CODE_LIMITS.maxPerAccountPerDay) {
-    throw new CodeError("Límite diario de códigos alcanzado. Inténtalo mañana.", 429);
-  }
-
-  /* Límite por IP (varias cuentas desde la misma conexión). */
-  if (ipHash) {
-    const perIpHour = (await db
-      .prepare("SELECT COUNT(*) AS count FROM user_codes WHERE ip_hash = ? AND created_at > ?")
-      .bind(ipHash, hourAgo)
-      .first()) as { count?: number } | null;
-    if ((perIpHour?.count ?? 0) >= CODE_LIMITS.maxPerIpPerHour) {
-      throw new CodeError(
-        "Demasiados códigos desde esta conexión. Espera un rato e inténtalo de nuevo.",
-        429
-      );
-    }
-  }
+  /* SIN LÍMITES de códigos: se pueden generar todos los que quieras.
+     El único control es el tiempo real de anuncios en alpha
+     (ALPHA_MIN_DWELL_MS, acumulado). */
 
   /* Código único. */
   let code = randomCode();

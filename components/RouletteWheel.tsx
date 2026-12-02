@@ -588,18 +588,24 @@ export default function RouletteWheel({ alphaLink }: Props) {
               onChange={(e) => setCode(e.target.value.toUpperCase())}
               placeholder="PERS-XXXXXXX"
               disabled={spinning}
+              /* El código lo pone el sistema (tras ver los anuncios):
+                 no se puede escribir ni copiar a mano. */
+              readOnly
+              onContextMenu={(e) => e.preventDefault()}
               style={{
                 flex: 1,
                 minWidth: 0,
                 padding: "12px 14px",
                 borderRadius: 12,
                 border: `1px solid ${C.border}`,
-                background: "#ffffff",
+                background: code ? "#ffffff" : "#f8fafc",
                 color: C.text,
                 fontSize: 15,
                 fontWeight: 700,
                 letterSpacing: "1px",
                 textTransform: "uppercase",
+                userSelect: "none",
+                WebkitUserSelect: "none",
               }}
             />
             <button
@@ -621,6 +627,11 @@ export default function RouletteWheel({ alphaLink }: Props) {
               {spinning ? "Girando..." : "🎡 Girar"}
             </button>
           </div>
+
+          <p style={{ fontSize: 11, color: C.muted, margin: "8px 0 0 0" }}>
+            El código lo pone el sistema después de ver los anuncios: tú sólo
+            pulsas <b>Girar</b>.
+          </p>
 
           {!code && (
             <a

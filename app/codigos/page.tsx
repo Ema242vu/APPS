@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { getAlphaLink } from "@/lib/alpha-config";
 import CodeGenerator from "@/components/CodeGenerator";
 
 export const metadata: Metadata = {
@@ -11,5 +10,5 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default function CodigosPage() {
-  return <CodeGenerator alphaLink={getAlphaLink()} />;
+  return <CodeGenerator />;
 }
