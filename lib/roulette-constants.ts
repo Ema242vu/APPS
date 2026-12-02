@@ -17,15 +17,13 @@ export type RouletteSegment = {
 };
 
 /**
- * 80 sectores (cada uno = 1,25%).
+ * La ruleta se dibuja con 80 sectores: 8 premios (uno cada uno) y
+ * 72 "Nada". Eso NO cambia: el dibujo es siempre el mismo.
  *
- * Premios (1 sector cada uno → 1,25%):
- *   - 80 Robux
- *   - 100 Diamantes
- *   - 20, 15 y 10 Robux
- *   - 25, 10 y 5 Diamantes
- *
- * El resto (72 sectores → 90%) es "Nada".
+ * El sorteo real lo hace el servidor con pesos (no por sector): en
+ * total los premios salen un ROULETTE_PRIZE_CHANCE % y el resto es
+ * "Nada". Así los premios son mucho más raros que su proporción
+ * visual, sin tocar la ruleta.
  *
  * El mínimo para canjear sigue siendo 80 Robux o 100 Diamantes
  * (los premios pequeños sirven para ir sumando).
@@ -79,6 +77,14 @@ export const ROULETTE_MIN = {
   diamantes: 100,
 } as const;
 
+/**
+ * Probabilidad TOTAL de ganar un premio en cada giro (en %).
+ * El resto (100 - este valor) es "Nada". El dibujo de la ruleta no
+ * cambia: sólo cambia lo que sortea el servidor.
+ * Para que sea aún más raro, baja este número (1 = 1%).
+ */
+export const ROULETTE_PRIZE_CHANCE = 2;
+
 /** Cada cuántos giros se garantiza un regalo. */
 export const ROULETTE_GIFT_EVERY = 250;
 
@@ -106,10 +112,11 @@ export const ROULETTE_GIFT: {
   color: "#facc15",
 };
 
-/** Probabilidad de cada premio (en %), calculada de los sectores. */
+/** Probabilidad real de cada premio (en %), según el sorteo del servidor. */
 export const ROULETTE_ODDS: Record<string, number> = (() => {
   const out: Record<string, number> = {};
-  const per = 100 / ROULETTE_SEGMENTS.length;
+  const prizeSectors = ROULETTE_SEGMENTS.filter((seg) => seg.kind !== "nada").length;
+  const per = prizeSectors > 0 ? ROULETTE_PRIZE_CHANCE / prizeSectors : 0;
   for (const seg of ROULETTE_SEGMENTS) {
     if (seg.kind === "nada") continue;
     out[seg.label] = (out[seg.label] ?? 0) + per;
@@ -117,7 +124,7 @@ export const ROULETTE_ODDS: Record<string, number> = (() => {
   return out;
 })();
 
-/** Lista de premios de la ruleta con su probabilidad (para la UI). */
+/** Lista de premios de la ruleta con su probabilidad real (para la UI). */
 export const ROULETTE_PRIZE_LIST: {
   label: string;
   kind: "robux" | "diamantes";
@@ -125,6 +132,8 @@ export const ROULETTE_PRIZE_LIST: {
   color: string;
   odds: number;
 }[] = (() => {
+  const prizeSectors = ROULETTE_SEGMENTS.filter((seg) => seg.kind !== "nada").length;
+  const per = prizeSectors > 0 ? ROULETTE_PRIZE_CHANCE / prizeSectors : 0;
   const map = new Map<
     string,
     { label: string; kind: "robux" | "diamantes"; amount: number; color: string; odds: number }
@@ -134,14 +143,14 @@ export const ROULETTE_PRIZE_LIST: {
     if (seg.kind === "nada") continue;
     const current = map.get(seg.label);
     if (current) {
-      current.odds += 100 / ROULETTE_SEGMENTS.length;
+      current.odds += per;
     } else {
       map.set(seg.label, {
         label: seg.label,
         kind: seg.kind,
         amount: seg.amount,
         color: seg.color,
-        odds: 100 / ROULETTE_SEGMENTS.length,
+        odds: per,
       });
     }
   }
@@ -150,6 +159,4 @@ export const ROULETTE_PRIZE_LIST: {
 })();
 
 /** Probabilidad de que salga "Nada" (en %). */
-export const ROULETTE_NOTHING_ODDS =
-  (ROULETTE_SEGMENTS.filter((s) => s.kind === "nada").length * 100) /
-  ROULETTE_SEGMENTS.length;
+export const ROULETTE_NOTHING_ODDS = 100 - ROULETTE_PRIZE_CHANCE;

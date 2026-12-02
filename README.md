@@ -164,20 +164,22 @@ diamantes** y premios pequeños de 5 a 25 (los mínimos para poder canjear son
 - Cada **250 giros** de la misma cuenta se entrega un **regalo garantizado**:
   el servidor sortea **una sola** de las dos opciones, **400 Robux** o
   **510 Diamantes** (nunca las dos).
-- La ruleta tiene **80 sectores**: cada premio sale un **1,25%** y el **90%** de
-  los giros son "Nada". Las probabilidades **no se muestran** en la web (sólo
-  en este README):
+- La ruleta se **dibuja** con 80 sectores (8 premios y 72 "Nada"), pero el
+  sorteo del servidor es **ponderado**: en total los premios salen un **2%** y
+  el **98%** es "Nada". Cada premio tiene un **0,25%**. Las probabilidades **no
+  se muestran** en la web (sólo en este README):
 
   | Premio | Probabilidad | Premio | Probabilidad |
   | --- | --- | --- | --- |
-  | 80 Robux | 1,25% | 20 Robux | 1,25% |
-  | 100 Diamantes | 1,25% | 15 Robux | 1,25% |
-  | 25 Diamantes | 1,25% | 10 Robux | 1,25% |
-  | 10 Diamantes | 1,25% | 5 Diamantes | 1,25% |
+  | 80 Robux | 0,25% | 20 Robux | 0,25% |
+  | 100 Diamantes | 0,25% | 15 Robux | 0,25% |
+  | 25 Diamantes | 0,25% | 10 Robux | 0,25% |
+  | 10 Diamantes | 0,25% | 5 Diamantes | 0,25% |
 
-  El resto (50%) es "Nada". Para cambiar hace falta llegar al mínimo
+  El resto (**98%**) es "Nada". Para cambiar hace falta llegar al mínimo
   (80 Robux o 100 Diamantes), así que los premios pequeños sirven para ir
-  sumando.
+  sumando. Para ajustar la probabilidad total, cambia `ROULETTE_PRIZE_CHANCE`
+  en `lib/roulette-constants.ts` (2 = 2%).
 - Cada premio se entrega como código (`PREMIO-RBX80-XXXXXX`, `PREMIO-DIA100-...`,
   `PREMIO-GIFT-...`) que el usuario copia y el administrador entrega.
 

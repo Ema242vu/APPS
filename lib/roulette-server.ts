@@ -7,8 +7,9 @@
    2. El premio lo decide el servidor (nada deTrucos en el cliente).
    3. Cada 250 giros de la misma persona se entrega un regalo
       garantizado.
-   4. Los premios tienen poca probabilidad (1 sector de 80 en cada
-      uno: 1,25% por premio y 90% de "Nada").
+   4. El dibujo tiene 80 sectores, pero el sorteo es ponderado: los
+      premios salen en total un ROULETTE_PRIZE_CHANCE % (2%) y el
+      resto es "Nada". Cada premio, por tanto, 0,25%.
 
    Tablas:
    - roulette_spins   → nº de giros por cuenta
@@ -28,6 +29,7 @@ import {
 import {
   ROULETTE_GIFT,
   ROULETTE_GIFT_EVERY,
+  ROULETTE_PRIZE_CHANCE,
   ROULETTE_SEGMENTS,
 } from "@/lib/roulette-constants";
 
@@ -189,15 +191,37 @@ function randomSuffix(length = 6): string {
   return out;
 }
 
-/** Elige el sector del premio (decisión del servidor). */
-function pickSegment(): number {
-  const total = ROULETTE_SEGMENTS.length;
+/** Índices de los sectores que son premio y de los que son "Nada". */
+const PRIZE_INDICES: number[] = [];
+const NOTHING_INDICES: number[] = [];
+ROULETTE_SEGMENTS.forEach((seg, i) => {
+  if (seg.kind === "nada") NOTHING_INDICES.push(i);
+  else PRIZE_INDICES.push(i);
+});
+
+/** Número aleatorio entero en [0, max). */
+function randomInt(max: number): number {
+  if (max <= 1) return 0;
   if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
     const value = new Uint32Array(1);
     crypto.getRandomValues(value);
-    return (value[0] ?? 0) % total;
+    return (value[0] ?? 0) % max;
   }
-  return Math.floor(Math.random() * total);
+  return Math.floor(Math.random() * max);
+}
+
+/**
+ * Elige el sector ganador. El dibujo tiene 80 sectores, pero el
+ * sorteo es ponderado: casi siempre sale "Nada". Cuando toca premio,
+ * se elige uno de los 8 sectores de premio al azar (así la ruleta
+ * puede caer en cualquiera de ellos).
+ */
+function pickSegment(): number {
+  if (randomInt(100) < ROULETTE_PRIZE_CHANCE && PRIZE_INDICES.length > 0) {
+    return PRIZE_INDICES[randomInt(PRIZE_INDICES.length)];
+  }
+  if (NOTHING_INDICES.length === 0) return randomInt(ROULETTE_SEGMENTS.length);
+  return NOTHING_INDICES[randomInt(NOTHING_INDICES.length)];
 }
 
 function prizeCode(kind: RoulettePrize["kind"], amount: number): string {
