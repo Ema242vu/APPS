@@ -6724,6 +6724,27 @@ export const apps: {
   "developer": "Deca Games",
   "rating": 4.4
 },
+{
+  "slug": "hungry-shark-evolution",
+  "name": "Hungry Shark Evolution",
+  "description": "Controla un tiburón hambriento y devora todo a tu paso.",
+  "longDescription": "Hungry Shark Evolution es un juego de acción y supervivencia donde controlas un tiburón que debe comer sin parar para sobrevivir. Explora un enorme océano abierto lleno de peces, tortugas, cangrejos, buzos y criaturas gigantes. Devora todo lo que encuentres, completa misiones, desbloquea nuevos tiburones (desde el clásico tiburón blanco hasta el megalodón) y mejora tus habilidades. Incluye eventos especiales, objetos coleccionables y un modo de juego frenético con gráficos coloridos y mucho humor.",
+  "link": "https://alpharede.com/HCsYZpQ8qm5",
+  "altLinks": [],
+  "iconUrl": "https://i.supaimg.com/1bcde049-7a5c-402a-bf6f-5b5cbca3092d/5b7a4025-e57e-430b-942c-c174b85bc465.png",
+  "emoji": "🦈",
+  "category": "Juegos",
+  "isTop": true,
+  "isNew": false,
+  "version": "12.4.0",
+  "size": "223 MB",
+  "updated": "Oct 2026",
+  "glow": "rgba(6, 182, 212, 0.4)",
+  "border": "rgba(6, 182, 212, 0.6)",
+  "text": "#06b6d4",
+  "developer": "Ubisoft Entertainment",
+  "rating": 4.4
+},
 ];
 
 export const categorias = ["Todas", "Video", "Música", "Social", "Herramientas", "Educación", "Juegos", "+18"];
@@ -6739,6 +6760,7 @@ export type App = (typeof apps)[number];
 
 /* Orden manual de 'Últimas actualizaciones': lo más nuevo arriba. */
 export const recentOrder: string[] = [
+  "hungry-shark-evolution",
   "zombie-catchers",
   "swamp-attack",
   "niagara-launcher",
