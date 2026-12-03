@@ -10,49 +10,7 @@ import {
   getUserRanking,
   type RankingPointEvent,
 } from "@/lib/ranking";
-
-/** Hora local exacta de un punto (ej. "hoy a las 15:42"). */
-function formatPointTime(ts: number): string {
-  if (!ts) return "";
-  const date = new Date(ts);
-  if (Number.isNaN(date.getTime())) return "";
-  const now = new Date();
-  const time = date.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
-
-  const sameDay =
-    date.getFullYear() === now.getFullYear() &&
-    date.getMonth() === now.getMonth() &&
-    date.getDate() === now.getDate();
-  if (sameDay) return `hoy a las ${time}`;
-
-  const yesterday = new Date(now);
-  yesterday.setDate(now.getDate() - 1);
-  const wasYesterday =
-    date.getFullYear() === yesterday.getFullYear() &&
-    date.getMonth() === yesterday.getMonth() &&
-    date.getDate() === yesterday.getDate();
-  if (wasYesterday) return `ayer a las ${time}`;
-
-  const day = date.toLocaleDateString("es-ES", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
-  return `${day} a las ${time}`;
-}
-
-/** Tiempo relativo corto (ej. "hace 5 min"). */
-function timeAgo(ts: number): string {
-  if (!ts) return "";
-  const diff = Date.now() - ts;
-  if (diff < 0) return "";
-  if (diff < 60_000) return "ahora mismo";
-  const mins = Math.floor(diff / 60_000);
-  if (mins < 60) return `hace ${mins} min`;
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return `hace ${hours} h`;
-  return `hace ${Math.floor(hours / 24)} d`;
-}
+import { formatPointTime, timeAgo } from "@/lib/time-format";
 
 export default function RankingPage() {
   const { account: acc, ready } = useAccount();
@@ -427,8 +385,9 @@ export default function RankingPage() {
                 const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `${i + 1}.`;
                 const isMe = acc && entry.username === acc.username;
                 return (
-                  <div
+                  <Link
                     key={entry.username}
+                    href={`/perfil/${encodeURIComponent(entry.username)}`}
                     style={{
                       display: "flex",
                       alignItems: "center",
@@ -437,6 +396,8 @@ export default function RankingPage() {
                       borderBottom:
                         i < ranking.length - 1 ? "1px solid rgba(255,255,255,0.04)" : "none",
                       background: isMe ? "rgba(250,204,21,0.08)" : "transparent",
+                      textDecoration: "none",
+                      color: "inherit",
                     }}
                   >
                     <span
@@ -502,7 +463,10 @@ export default function RankingPage() {
                     >
                       {`${entry.downloads} punto${entry.downloads !== 1 ? "s" : ""}`}
                     </span>
-                  </div>
+                    <span style={{ color: "#6b7280", fontSize: 16, flexShrink: 0 }} aria-hidden>
+                      ›
+                    </span>
+                  </Link>
                 );
               })}
             </div>
@@ -515,8 +479,11 @@ export default function RankingPage() {
         <h3 style={{ margin: "0 0 6px", fontSize: 15, fontWeight: 700, color: "#facc15" }}>
           🕒 Historial de puntos
         </h3>
-        <p style={{ margin: "0 0 12px", fontSize: 12, color: "#6b7280" }}>
+        <p style={{ margin: "0 0 4px", fontSize: 12, color: "#6b7280" }}>
           Público: cada punto reclamado queda registrado con su hora y de dónde vino.
+        </p>
+        <p style={{ margin: "0 0 12px", fontSize: 12, color: "#9ca3af" }}>
+          Toca cualquier perfil para ver sus puntos, giros y códigos completos con hora.
         </p>
         {events.length === 0 ? (
           <p style={{ margin: 0, color: "#9ca3af", fontSize: 13 }}>
@@ -531,8 +498,9 @@ export default function RankingPage() {
             }}
           >
             {events.map((ev, i) => (
-              <div
+              <Link
                 key={`${ev.username}-${ev.createdAt}-${i}`}
+                href={`/perfil/${encodeURIComponent(ev.username)}`}
                 style={{
                   display: "flex",
                   alignItems: "center",
@@ -540,6 +508,8 @@ export default function RankingPage() {
                   padding: "10px 14px",
                   borderBottom:
                     i < events.length - 1 ? "1px solid rgba(255,255,255,0.04)" : "none",
+                  textDecoration: "none",
+                  color: "inherit",
                 }}
               >
                 <span style={{ fontSize: 18 }} aria-hidden>
@@ -566,7 +536,10 @@ export default function RankingPage() {
                 <span style={{ fontSize: 11, color: "#6b7280", whiteSpace: "nowrap" }}>
                   {timeAgo(ev.createdAt)}
                 </span>
-              </div>
+                <span style={{ color: "#6b7280", fontSize: 16, flexShrink: 0 }} aria-hidden>
+                  ›
+                </span>
+              </Link>
             ))}
           </div>
         )}

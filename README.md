@@ -202,7 +202,9 @@ ruleta, `/codigos` redirige a `/ruleta`, donde el pase se canjea por el
 código del giro (si el usuario ha acumulado los 39 segundos de anuncios).
 **La ruleta no da puntos de ranking**: ni crear el código ni girar suman
 puntos. El tiempo acumulado de la ruleta es independiente del de los códigos
-del ranking.
+del ranking. En `/ruleta` **no se muestra el contador de segundos que falta**:
+si aún no se completó el tiempo, el botón para volver a ver los anuncios sigue
+disponible y el tiempo se va acumulando.
 
 ## Ranking
 
@@ -224,6 +226,21 @@ El ranking (`/ranking`) muestra los puntos de cada usuario:
 - **Aparecen todas las personas** que han usado la web (la lista sale de
   `accounts`), aunque tengan 0 puntos: sólo el orden y los puntos mostrados
   usan `ranking_points`.
+
+## Perfiles públicos
+
+Al pulsar cualquier nombre del ranking (o del historial de puntos) se abre
+`/perfil/<usuario>`, visible **sin sesión**. Muestra:
+
+- Los **puntos del ranking** y cada canje registrado con su hora.
+- Los **giros de la ruleta**: cuántos lleva y cada giro con su hora.
+- Los **códigos obtenidos** con los anuncios: cuántos, para qué eran (ranking
+  o giro), cada cuánto los consigue y la hora de cada uno.
+
+Las horas se muestran en la **hora local del visitante**. Nunca se muestran
+los códigos en sí: son privados y de un solo uso.
+
+API pública: `GET /api/ranking/profile?username=<usuario>`.
 
 
 ## Learn More

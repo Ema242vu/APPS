@@ -13,7 +13,6 @@ import {
   ALPHA_PASS_COOKIE,
   CodeError,
   consumeAlphaPass,
-  formatDuration,
 } from "@/lib/codes-server";
 import { lockFreeWindow } from "@/lib/alpha-guard";
 import {
@@ -59,9 +58,7 @@ export async function POST(req: Request) {
     if (!pass.ok) {
       const error =
         pass.reason === "too_fast"
-          ? `Te falta ver los anuncios: te faltan ${formatDuration(
-              pass.remainingMs ?? 0
-            )}. Vuelve a verlos (el tiempo se va sumando) y en cuanto llegues te damos el código de giro.`
+          ? "Todavía no completaste el tiempo de los anuncios. El tiempo se va sumando entre visitas."
           : "Necesitas ver los anuncios de alpha para conseguir un código de giro.";
 
       return NextResponse.json({ error, reason: pass.reason ?? "invalid" }, { status: 403 });

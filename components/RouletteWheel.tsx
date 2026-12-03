@@ -165,12 +165,9 @@ export default function RouletteWheel() {
           }),
         });
         if (!res.ok) {
-          /* Si le falta tiempo de anuncios, se le avisa (el tiempo se
-             va sumando entre visitas). */
-          const data = await res.json().catch(() => null);
-          if (!cancelled && data?.reason === "too_fast") {
-            setError(String(data.error || "Te falta ver los anuncios."));
-          }
+          /* Si todavía no completó el tiempo de los anuncios no se
+             muestra el contador: el tiempo se acumula y el botón para
+             volver a verlos sigue disponible. */
           return;
         }
         const data = await res.json();
@@ -719,17 +716,9 @@ export default function RouletteWheel() {
             </p>
           )}
           {error && (
-            <>
-              <p style={{ color: "#dc2626", fontSize: 12, fontWeight: 700, margin: "10px 0 0 0" }}>
-                {error}
-              </p>
-              {error.includes("faltan") && (
-                <p style={{ color: C.muted, fontSize: 11, margin: "6px 0 0 0", lineHeight: 1.5 }}>
-                  El tiempo de los anuncios <b>se va sumando</b>: míralos otra vez
-                  hasta completar el tiempo total.
-                </p>
-              )}
-            </>
+            <p style={{ color: "#dc2626", fontSize: 12, fontWeight: 700, margin: "10px 0 0 0" }}>
+              {error}
+            </p>
           )}
         </div>
 

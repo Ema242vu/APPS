@@ -140,6 +140,116 @@ export async function getPointEvents(limit = 50): Promise<RankingPointEvent[]> {
   }
 }
 
+/* ============================================================
+   Perfil público de una cuenta
+   ============================================================ */
+
+/** Un código obtenido (generado) por una cuenta. */
+export type ProfileCodeEvent = {
+  createdAt: number;
+  /** "codigos" = para el ranking; "ruleta" = para un giro. */
+  purpose: "codigos" | "ruleta";
+};
+
+/** Perfil público: puntos, giros y códigos, todos con su hora. */
+export type PublicProfile = {
+  username: string;
+  profilePhoto?: string;
+  /** Puntos totales del ranking. */
+  points: number;
+  /** Canjes registrados en el historial nuevo. */
+  pointClaims: number;
+  firstPointAt: number | null;
+  lastPointAt: number | null;
+  pointEvents: { points: number; createdAt: number }[];
+  /** Giros totales de la ruleta. */
+  spins: number;
+  firstSpinAt: number | null;
+  lastSpinAt: number | null;
+  spinEvents: { createdAt: number }[];
+  /** Códigos generados con los anuncios de alpha. */
+  codes: {
+    total: number;
+    ranking: number;
+    roulette: number;
+    firstAt: number | null;
+    lastAt: number | null;
+    events: ProfileCodeEvent[];
+  };
+};
+
+export type PublicProfileResult = {
+  profile: PublicProfile | null;
+  /** 404 = no existe; 0 = fallo de red. */
+  status: number;
+};
+
+function toNumber(value: unknown): number {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function toTimestamp(value: unknown): number | null {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+/** Perfil público de una cuenta (puntos, giros y códigos con hora). */
+export async function getPublicProfile(username: string): Promise<PublicProfileResult> {
+  try {
+    const res = await fetch(
+      `/api/ranking/profile?username=${encodeURIComponent(username)}`,
+      { cache: "no-store" }
+    );
+    if (!res.ok) return { profile: null, status: res.status };
+
+    const data = await res.json();
+    if (!data || typeof data !== "object") return { profile: null, status: 500 };
+
+    const rawPoints = Array.isArray(data.pointEvents) ? data.pointEvents : [];
+    const rawSpins = Array.isArray(data.spinEvents) ? data.spinEvents : [];
+    const rawCodes = Array.isArray(data.codes?.events) ? data.codes.events : [];
+
+    return {
+      status: 200,
+      profile: {
+        username: String(data.username ?? ""),
+        profilePhoto:
+          typeof data.profilePhoto === "string" && data.profilePhoto
+            ? data.profilePhoto
+            : undefined,
+        points: toNumber(data.points),
+        pointClaims: toNumber(data.pointClaims),
+        firstPointAt: toTimestamp(data.firstPointAt),
+        lastPointAt: toTimestamp(data.lastPointAt),
+        pointEvents: rawPoints.map((row: { points?: unknown; createdAt?: unknown }) => ({
+          points: toNumber(row?.points),
+          createdAt: toNumber(row?.createdAt),
+        })),
+        spins: toNumber(data.spins),
+        firstSpinAt: toTimestamp(data.firstSpinAt),
+        lastSpinAt: toTimestamp(data.lastSpinAt),
+        spinEvents: rawSpins.map((row: { createdAt?: unknown }) => ({
+          createdAt: toNumber(row?.createdAt),
+        })),
+        codes: {
+          total: toNumber(data.codes?.total),
+          ranking: toNumber(data.codes?.ranking),
+          roulette: toNumber(data.codes?.roulette),
+          firstAt: toTimestamp(data.codes?.firstAt),
+          lastAt: toTimestamp(data.codes?.lastAt),
+          events: rawCodes.map((row: { createdAt?: unknown; purpose?: unknown }) => ({
+            createdAt: toNumber(row?.createdAt),
+            purpose: row?.purpose === "ruleta" ? "ruleta" : "codigos",
+          })),
+        },
+      },
+    };
+  } catch {
+    return { profile: null, status: 0 };
+  }
+}
+
 export function resetRanking(): void {
   if (typeof window === "undefined") return;
   localStorage.removeItem(STORAGE_KEY);

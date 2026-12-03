@@ -153,6 +153,13 @@ async function ensureSchema(db: Db): Promise<void> {
         "ranking_point_events_created"
       );
 
+      await safeRun(
+        db,
+        `CREATE INDEX IF NOT EXISTS idx_ranking_point_events_user
+           ON ranking_point_events (username, created_at DESC)`,
+        "ranking_point_events_user"
+      );
+
       /* Pases de alpha: 1 código por cada visita que viene de alpha. */
       await safeRun(
         db,

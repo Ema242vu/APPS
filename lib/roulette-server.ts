@@ -120,6 +120,12 @@ async function ensureSchema(db: Db): Promise<void> {
              ON roulette_prizes (username, created_at)`
         )
         .run();
+      await db
+        .prepare(
+          `CREATE INDEX IF NOT EXISTS idx_roulette_tickets_user
+             ON roulette_tickets (username, created_at)`
+        )
+        .run();
 
       /* Si la tabla ya existía sin las columnas nuevas, se añaden. */
       await ensureColumns(db, "roulette_prizes", [
