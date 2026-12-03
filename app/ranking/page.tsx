@@ -4,7 +4,55 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { loadAccount } from "@/lib/accounts";
 import { useAccount } from "@/lib/use-account";
-import { getRanking, getUserRanking } from "@/lib/ranking";
+import {
+  getPointEvents,
+  getRanking,
+  getUserRanking,
+  type RankingPointEvent,
+} from "@/lib/ranking";
+
+/** Hora local exacta de un punto (ej. "hoy a las 15:42"). */
+function formatPointTime(ts: number): string {
+  if (!ts) return "";
+  const date = new Date(ts);
+  if (Number.isNaN(date.getTime())) return "";
+  const now = new Date();
+  const time = date.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+
+  const sameDay =
+    date.getFullYear() === now.getFullYear() &&
+    date.getMonth() === now.getMonth() &&
+    date.getDate() === now.getDate();
+  if (sameDay) return `hoy a las ${time}`;
+
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  const wasYesterday =
+    date.getFullYear() === yesterday.getFullYear() &&
+    date.getMonth() === yesterday.getMonth() &&
+    date.getDate() === yesterday.getDate();
+  if (wasYesterday) return `ayer a las ${time}`;
+
+  const day = date.toLocaleDateString("es-ES", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+  return `${day} a las ${time}`;
+}
+
+/** Tiempo relativo corto (ej. "hace 5 min"). */
+function timeAgo(ts: number): string {
+  if (!ts) return "";
+  const diff = Date.now() - ts;
+  if (diff < 0) return "";
+  if (diff < 60_000) return "ahora mismo";
+  const mins = Math.floor(diff / 60_000);
+  if (mins < 60) return `hace ${mins} min`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `hace ${hours} h`;
+  return `hace ${Math.floor(hours / 24)} d`;
+}
 
 export default function RankingPage() {
   const { account: acc, ready } = useAccount();
@@ -21,6 +69,7 @@ export default function RankingPage() {
   const [verified, setVerified] = useState<{ downloads: number; verifiedDownloads: number; bonus: number } | null>(
     null
   );
+  const [events, setEvents] = useState<RankingPointEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [claimCode, setClaimCode] = useState("");
   const [claiming, setClaiming] = useState(false);
@@ -72,6 +121,7 @@ export default function RankingPage() {
       setRanking(list);
       const me = await getUserRanking(account.username);
       setVerified(me);
+      setEvents(await getPointEvents());
     } catch {
       setClaimOk(false);
       setClaimMsg("No se pudo canjear el código.");
@@ -86,6 +136,7 @@ export default function RankingPage() {
       setRanking(await getRanking());
       const account = loadAccount();
       setVerified(account ? await getUserRanking(account.username) : null);
+      setEvents(await getPointEvents());
       setLoading(false);
     };
     load();
@@ -94,6 +145,16 @@ export default function RankingPage() {
     };
     window.addEventListener("persons-account-change", handle);
     return () => window.removeEventListener("persons-account-change", handle);
+  }, []);
+
+  /* El historial es público: se refresca solo cada minuto. */
+  useEffect(() => {
+    const timer = setInterval(() => {
+      getPointEvents()
+        .then((list) => setEvents(list))
+        .catch(() => {});
+    }, 60_000);
+    return () => clearInterval(timer);
   }, []);
 
   /* Si el usuario llega desde /codigos con el código en la URL
@@ -144,8 +205,9 @@ export default function RankingPage() {
       </p>
       <p style={{ margin: "0 0 18px", fontSize: 12, color: "#6b7280" }}>
         ℹ️ Sólo cuentan los puntos del <strong>link de alpha de esta página</strong>:
-        cada código que genera suma <strong>2 puntos</strong> y cada giro de la
-        ruleta también. <strong>Descargar apps no suma nada</strong> al ranking.
+        cada código que generas y canjeas suma <strong>2 puntos</strong>. La ruleta
+        va aparte y <strong>no suma puntos</strong>. <strong>Descargar apps no
+        suma nada</strong> al ranking.
       </p>
 
       {/* Generador de códigos: el enlace de alpha apunta a /codigos */}
@@ -447,6 +509,68 @@ export default function RankingPage() {
           )}
         </>
       )}
+
+      {/* Historial público de puntos: hora exacta + origen */}
+      <div style={{ marginTop: 28 }}>
+        <h3 style={{ margin: "0 0 6px", fontSize: 15, fontWeight: 700, color: "#facc15" }}>
+          🕒 Historial de puntos
+        </h3>
+        <p style={{ margin: "0 0 12px", fontSize: 12, color: "#6b7280" }}>
+          Público: cada punto reclamado queda registrado con su hora y de dónde vino.
+        </p>
+        {events.length === 0 ? (
+          <p style={{ margin: 0, color: "#9ca3af", fontSize: 13 }}>
+            Aún no hay puntos registrados.
+          </p>
+        ) : (
+          <div
+            style={{
+              borderRadius: 14,
+              border: "1px solid rgba(255,255,255,0.06)",
+              overflow: "hidden",
+            }}
+          >
+            {events.map((ev, i) => (
+              <div
+                key={`${ev.username}-${ev.createdAt}-${i}`}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 12,
+                  padding: "10px 14px",
+                  borderBottom:
+                    i < events.length - 1 ? "1px solid rgba(255,255,255,0.04)" : "none",
+                }}
+              >
+                <span style={{ fontSize: 18 }} aria-hidden>
+                  🎁
+                </span>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <p
+                    style={{
+                      margin: 0,
+                      fontSize: 14,
+                      fontWeight: 600,
+                      whiteSpace: "nowrap",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                    }}
+                  >
+                    {ev.username}{" "}
+                    <span style={{ color: "#4ade80", fontWeight: 800 }}>+{ev.points} pts</span>
+                  </p>
+                  <p style={{ margin: "2px 0 0", fontSize: 11, color: "#9ca3af" }}>
+                    Código de alpha · {formatPointTime(ev.createdAt)}
+                  </p>
+                </div>
+                <span style={{ fontSize: 11, color: "#6b7280", whiteSpace: "nowrap" }}>
+                  {timeAgo(ev.createdAt)}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

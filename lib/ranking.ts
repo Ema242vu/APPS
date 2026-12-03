@@ -112,6 +112,34 @@ export async function getUserRanking(
   }
 }
 
+/** Un punto reclamado en el ranking (historial público). */
+export type RankingPointEvent = {
+  username: string;
+  points: number;
+  /** Origen de los puntos: hoy sólo los códigos de alpha. */
+  source: "codigo";
+  /** Hora exacta en milisegundos (UTC). */
+  createdAt: number;
+};
+
+/** Historial público de puntos reclamados (los más recientes primero). */
+export async function getPointEvents(limit = 50): Promise<RankingPointEvent[]> {
+  try {
+    const res = await fetch(`/api/ranking/events?limit=${limit}`, { cache: "no-store" });
+    if (!res.ok) return [];
+    const data = await res.json();
+    if (!Array.isArray(data)) return [];
+    return data.map((row) => ({
+      username: String(row?.username ?? ""),
+      points: Number(row?.points ?? 0),
+      source: "codigo",
+      createdAt: Number(row?.createdAt ?? 0),
+    }));
+  } catch {
+    return [];
+  }
+}
+
 export function resetRanking(): void {
   if (typeof window === "undefined") return;
   localStorage.removeItem(STORAGE_KEY);

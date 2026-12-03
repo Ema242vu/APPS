@@ -973,8 +973,8 @@ export default function RouletteWheel() {
             lineHeight: 1.5,
           }}
         >
-          Cada código de alpha da 1 giro. El código de la ruleta es{" "}
-          <b>independiente</b> del que da puntos en el ranking.
+          Cada código de alpha da 1 giro. La ruleta va <b>aparte del ranking</b>:
+          girar no suma puntos.
           <br />
           Sólo cuenta el botón de los anuncios: el tiempo se acumula entre
           visitas.

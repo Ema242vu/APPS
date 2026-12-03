@@ -136,8 +136,8 @@ alpha de cada app, que es donde están los anuncios y el archivo.
 
 **Las descargas de apps NO suman puntos al ranking.** Los puntos del ranking
 vienen **sólo del link de alpha que se da en la página `/ranking`** (el botón
-"🎁 Generar código" y la ruleta): cada código = 2 puntos, y sólo cuando el
-usuario escribe el código a mano.
+"🎁 Generar código"): cada código = 2 puntos, y sólo cuando el usuario escribe
+el código a mano. La ruleta va aparte y **no da puntos**.
 
 ## Ruleta de premios
 
@@ -157,10 +157,9 @@ diamantes** y premios pequeños de 5 a 25 (los mínimos para poder canjear son
   ruleta, `/codigos` redirige al usuario a `/ruleta` **sin gastar el pase**,
   para que reciba allí su código de giro.
 - **Los códigos son independientes**: el de `/codigos` da puntos al ranking y
-  **no** sirve para girar; el de la ruleta da un giro y **no** se canjea por
-  puntos en el ranking (si no, un mismo código sumaría 4 puntos). Cada tipo de
-  código se guarda con su `purpose` en la tabla `user_codes`
-  (`codigos` / `ruleta`).
+  **no** sirve para girar; el de la ruleta da un giro y **no** da puntos de
+  ranking (girar tampoco los suma). Cada tipo de código se guarda con su
+  `purpose` en la tabla `user_codes` (`codigos` / `ruleta`).
 - Cada **250 giros** de la misma cuenta se entrega un **regalo garantizado**:
   el servidor sortea **una sola** de las dos opciones, **400 Robux** o
   **510 Diamantes** (nunca las dos).
@@ -201,8 +200,8 @@ anuncios y conseguir un código" (`/api/roulette/go`) guarda un pase de un
 solo uso en una cookie y redirige a alpha; al volver, si el pase es de la
 ruleta, `/codigos` redirige a `/ruleta`, donde el pase se canjea por el
 código del giro (si el usuario ha acumulado los 39 segundos de anuncios).
-Los **2 puntos del giro se suman cuando el usuario gira**, no al crear el
-código. El tiempo acumulado de la ruleta es independiente del de los códigos
+**La ruleta no da puntos de ranking**: ni crear el código ni girar suman
+puntos. El tiempo acumulado de la ruleta es independiente del de los códigos
 del ranking.
 
 ## Ranking
@@ -212,11 +211,16 @@ El ranking (`/ranking`) muestra los puntos de cada usuario:
 - **Sólo cuentan los puntos del link de alpha de esa página**: cada código
   suma **2 puntos**, pero **sólo cuando el usuario lo escribe a mano** en el
   campo "🏆 Canjear código" de `/ranking` (`POST /api/codes/claim`). Cada
-  código se puede cobrar una sola vez. Cada giro de la ruleta también suma
-  sus 2 puntos (al escribir el código de la ruleta y girar).
+  código se puede cobrar una sola vez. **La ruleta no suma puntos.**
 - **Las descargas de apps ya no suman nada** al ranking.
 - Los puntos se guardan en la tabla `ranking_points` (D1); la API los lee de
   ahí, así que los recuentos antiguos de descargas quedan fuera del ranking.
+- **Historial público de puntos**: cada suma de puntos se registra en la tabla
+  `ranking_point_events` con la **hora exacta** y su origen (hoy siempre
+  `codigo`). Se muestra en `/ranking` («🕒 Historial de puntos») y cualquiera
+  puede consultarlo sin sesión con `GET /api/ranking/events?limit=50`. El
+  registro empieza con este cambio: los puntos anteriores no tienen hora de
+  reclamo guardada.
 - **Aparecen todas las personas** que han usado la web (la lista sale de
   `accounts`), aunque tengan 0 puntos: sólo el orden y los puntos mostrados
   usan `ranking_points`.

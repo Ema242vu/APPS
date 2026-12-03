@@ -63,6 +63,9 @@ export type RedeemResult = {
   code?: string;
 };
 
+/** Origen de los puntos del ranking (hoy sólo los códigos de alpha). */
+export type RankingPointSource = "codigo";
+
 let schemaPromise: Promise<void> | null = null;
 
 async function getDb(): Promise<Db> {
@@ -127,6 +130,27 @@ async function ensureSchema(db: Db): Promise<void> {
            updated_at INTEGER NOT NULL
          )`,
         "ranking_points"
+      );
+
+      /* Historial PÚBLICO de puntos reclamados: quién, cuántos, de
+         dónde vienen (código de alpha) y la hora exacta. */
+      await safeRun(
+        db,
+        `CREATE TABLE IF NOT EXISTS ranking_point_events (
+           id INTEGER PRIMARY KEY AUTOINCREMENT,
+           username TEXT NOT NULL,
+           points INTEGER NOT NULL,
+           source TEXT NOT NULL DEFAULT 'codigo',
+           created_at INTEGER NOT NULL
+         )`,
+        "ranking_point_events"
+      );
+
+      await safeRun(
+        db,
+        `CREATE INDEX IF NOT EXISTS idx_ranking_point_events_created
+           ON ranking_point_events (created_at DESC)`,
+        "ranking_point_events_created"
       );
 
       /* Pases de alpha: 1 código por cada visita que viene de alpha. */
@@ -226,7 +250,7 @@ function normalizeCode(value: unknown): string {
  * Para qué sirve un código:
  *   "codigos" → el de /codigos: da puntos al ranking (al escribirlo
  *               a mano) y 30 minutos de acceso directo extra.
- *   "ruleta"  → el de la ruleta: da 1 giro (y sus 2 puntos).
+ *   "ruleta"  → el de la ruleta: da 1 giro (no da puntos).
  *
  * Son independientes: un código de puntos NO sirve para girar y un
  * código de ruleta NO se canjea por puntos en el ranking.
@@ -305,15 +329,19 @@ export async function generateCode(
 
 /**
  * Suma puntos al ranking de una cuenta.
- * Se usa al generar un código con puntos, al canjear un código a mano
- * y al girar la ruleta.
+ * Se usa al generar un código con puntos y al canjearlo a mano.
+ * La ruleta NO suma puntos de ranking.
+ *
+ * Cada llamada queda registrada en `ranking_point_events` (historial
+ * público con la hora y el origen de los puntos).
  */
 export async function addRankingPoints(
   username: string,
   points: number,
   profilePhoto?: string | null,
   db?: Db,
-  now?: number
+  now?: number,
+  source: RankingPointSource = "codigo"
 ): Promise<void> {
   if (!username || points <= 0) return;
 
@@ -345,6 +373,22 @@ export async function addRankingPoints(
     )
     .bind(username, points, stamp)
     .run();
+
+  /* Historial público de puntos: hora exacta + origen.
+     Si falla el registro, los puntos ya están sumados igualmente. */
+  try {
+    await database
+      .prepare(
+        `INSERT INTO ranking_point_events (username, points, source, created_at)
+         VALUES (?, ?, ?, ?)`
+      )
+      .bind(username, points, source, stamp)
+      .run();
+  } catch (error) {
+    try {
+      console.error(`[ranking-point-event] ${String(error)}`);
+    } catch {}
+  }
 }
 
 /**
@@ -390,16 +434,15 @@ export async function claimCodePoints(input: {
   if (Number(row.points ?? 0) > 0)
     return { ok: false, msg: "Ese código ya se canjeó." };
 
-  /* Los códigos de la ruleta dan sus puntos al girar: no se canjean
-     aquí (si no, un mismo código sumaría 4 puntos). */
+  /* Los códigos de la ruleta no dan puntos: no se canjean aquí. */
   if (row.purpose === "ruleta")
     return {
       ok: false,
-      msg: "Ese código es de la ruleta: sus puntos se suman cuando giras.",
+      msg: "Ese código es de la ruleta: no da puntos de ranking.",
     };
 
-  /* Si el código ya se usó en un giro de la ruleta, sus puntos
-     se dieron al girar: no se pueden cobrar otra vez. */
+  /* Si el código ya se usó en un giro de la ruleta, no se puede
+     volver a cobrar. */
   try {
     const spin = await db
       .prepare("SELECT code FROM roulette_tickets WHERE code = ?")
@@ -422,7 +465,7 @@ export async function claimCodePoints(input: {
     return { ok: false, msg: "Ese código ya se canjeó." };
   }
 
-  await addRankingPoints(username, CODE_POINTS, input.profilePhoto ?? null, db, now);
+  await addRankingPoints(username, CODE_POINTS, input.profilePhoto ?? null, db, now, "codigo");
 
   return { ok: true, msg: `¡Código canjeado! +${CODE_POINTS} puntos para tu ranking.`, points: CODE_POINTS };
 }

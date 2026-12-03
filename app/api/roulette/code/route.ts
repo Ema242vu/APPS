@@ -67,8 +67,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ error, reason: pass.reason ?? "invalid" }, { status: 403 });
     }
 
-    /* El código del giro se genera sin puntos: los puntos se suman
-       cuando el usuario escribe el código y gira la ruleta. */
+    /* El código del giro no da puntos de ranking: la ruleta va
+       completamente aparte del ranking. */
     const ticket = await createSpinTicket({
       username: body.username ?? "",
       accountId: body.accountId ?? null,

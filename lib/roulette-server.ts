@@ -21,8 +21,6 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { D1DatabaseLike } from "@/lib/d1-types";
 import { hashIp } from "@/lib/ranking-server";
 import {
-  CODE_POINTS,
-  addRankingPoints,
   ensureCodesSchema,
   generateCode,
 } from "@/lib/codes-server";
@@ -235,8 +233,8 @@ function prizeCode(kind: RoulettePrize["kind"], amount: number): string {
  * Crea un código para girar (el mismo sistema que /codigos: tras ver
  * los anuncios de alpha).
  *
- * El código es de la ruleta ("ruleta"): NO sirve para canjear puntos
- * en el ranking (sus 2 puntos se suman al girar).
+ * El código es de la ruleta ("ruleta"): NO da puntos de ranking y NO
+ * sirve para canjearlos. Girar tampoco suma puntos.
  */
 export async function createSpinTicket(input: {
   username: string;
@@ -257,7 +255,7 @@ export async function createSpinTicket(input: {
     { rankingPoints: 0, purpose: "ruleta" }
   );
 
-  return { code: result.code, points: CODE_POINTS };
+  return { code: result.code, points: 0 };
 }
 
 /**
@@ -414,22 +412,16 @@ export async function spinRoulette(input: {
     throw new RouletteError("Ese código ya se usó en un giro.", 409);
   }
 
-  /* 2b) Puntos del ranking: se suman al escribir el código y girar.
-         El código se marca como "cobrado" para que no se pueda volver
-         a canjear a mano por sus puntos. */
+  /* 2b) La ruleta NO da puntos de ranking: los dos sistemas van
+         separados. El código sólo se marca como usado para que no se
+         pueda reutilizar. */
   try {
     await db
       .prepare("UPDATE user_codes SET points = ? WHERE code = ?")
-      .bind(CODE_POINTS, code)
+      .bind(0, code)
       .run();
   } catch {
     /* si falla, el giro sigue funcionando */
-  }
-
-  try {
-    await addRankingPoints(username, CODE_POINTS, null, db, now);
-  } catch {
-    /* Si falla la tabla de puntos, el giro sigue funcionando. */
   }
 
   /* 3) Contador de giros de la cuenta. */
