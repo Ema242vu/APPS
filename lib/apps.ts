@@ -6703,6 +6703,27 @@ export const apps: {
   "developer": "Outfit7 Limited",
   "rating": 4.3
 },
+{
+  "slug": "zombie-catchers",
+  "name": "Zombie Catchers",
+  "description": "Caza zombis y haz zumo con ellos en este divertido juego.",
+  "longDescription": "Zombie Catchers es un juego de acción y aventura donde te pones en la piel de A.J., un cazador de zombis que junto a su amigo alienígena Bud dirige un negocio muy peculiar: capturar zombis para hacer deliciosos zumos y venderlos. Explora pantanos, usa arpones, trampas y todo tipo de gadgets para atrapar a los muertos vivientes, gestiona tu negocio y descubre los secretos que esconde el pantano. Con gráficos coloridos, humor y una mecánica adictiva, es una experiencia divertida para todas las edades.",
+  "link": "https://alpharede.com/RXQrHWTa1bl",
+  "altLinks": [],
+  "iconUrl": "https://i.supaimg.com/1bcde049-7a5c-402a-bf6f-5b5cbca3092d/3b3ffef1-bfe1-4fb5-a18f-cf9603df3d4a.png",
+  "emoji": "🧟",
+  "category": "Juegos",
+  "isTop": false,
+  "isNew": true,
+  "version": "1.0.35",
+  "size": "112 MB",
+  "updated": "Oct 2026",
+  "glow": "rgba(132, 204, 22, 0.4)",
+  "border": "rgba(132, 204, 22, 0.6)",
+  "text": "#84cc16",
+  "developer": "Deca Games",
+  "rating": 4.4
+},
 ];
 
 export const categorias = ["Todas", "Video", "Música", "Social", "Herramientas", "Educación", "Juegos", "+18"];
@@ -6718,6 +6739,7 @@ export type App = (typeof apps)[number];
 
 /* Orden manual de 'Últimas actualizaciones': lo más nuevo arriba. */
 export const recentOrder: string[] = [
+  "zombie-catchers",
   "swamp-attack",
   "niagara-launcher",
   "my-supermarket-simulator-3d",
