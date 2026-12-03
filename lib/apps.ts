@@ -6682,6 +6682,27 @@ export const apps: {
   "developer": "Mellowdrop Studio",
   "rating": 4.8
 },
+{
+  "slug": "swamp-attack",
+  "name": "Swamp Attack",
+  "description": "Defiende tu casa del pantano de hordas de criaturas.",
+  "longDescription": "Swamp Attack es un divertido juego de defensa tipo tower defense donde debes proteger tu casa en el pantano de oleadas de cocodrilos, zombis, abejas y todo tipo de criaturas salvajes. Usa escopetas, lanzallamas, dinamita y otras armas locas para detener a los invasores antes de que lleguen a tu porche. Mejora tus armas, desbloquea nuevos niveles y enfréntate a jefes épicos en más de 300 niveles. Con gráficos coloridos, humor y acción frenética, es perfecto para partidas rápidas.",
+  "link": "https://alpharede.com/b8iV94qOZg9",
+  "altLinks": [],
+  "iconUrl": "https://i.supaimg.com/1bcde049-7a5c-402a-bf6f-5b5cbca3092d/550f2220-7c64-475d-90b4-a4c50d947d0d.png",
+  "emoji": "🐊",
+  "category": "Juegos",
+  "isTop": false,
+  "isNew": true,
+  "version": "4.7.11",
+  "size": "103 MB",
+  "updated": "Oct 2026",
+  "glow": "rgba(34, 197, 94, 0.4)",
+  "border": "rgba(34, 197, 94, 0.6)",
+  "text": "#22c55e",
+  "developer": "Outfit7 Limited",
+  "rating": 4.3
+},
 ];
 
 export const categorias = ["Todas", "Video", "Música", "Social", "Herramientas", "Educación", "Juegos", "+18"];
@@ -6697,6 +6718,7 @@ export type App = (typeof apps)[number];
 
 /* Orden manual de 'Últimas actualizaciones': lo más nuevo arriba. */
 export const recentOrder: string[] = [
+  "swamp-attack",
   "niagara-launcher",
   "my-supermarket-simulator-3d",
   "subway-surfers-city",
