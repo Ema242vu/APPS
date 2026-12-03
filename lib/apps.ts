@@ -6745,6 +6745,91 @@ export const apps: {
   "developer": "Ubisoft Entertainment",
   "rating": 4.4
 },
+{
+  slug: "zayon-premium",
+  name: "Zayon Premium",
+  description: "Optimizador de juegos con el Premium desbloqueado.",
+  longDescription:
+    "Zayon: Game Space es tu centro de mando para jugar mejor en Android. Reúne todos tus juegos en un solo espacio (Game Space), mira los FPS y la temperatura del móvil en tiempo real y ajusta la pantalla de cada juego: frecuencia de refresco, límite de FPS, resolución y color. Además trae el Game Lab con herramientas dentro del juego, botón flotante, test del panel táctil y texturas extremas. Esta versión MOD tiene el Premium desbloqueado: entras al Game Space sin tokens, abres todas las opciones marcadas como Premium y desaparecen los límites de la versión gratuita.",
+  link: "https://alpharede.com/wiXir23YcS3",
+  altLinks: [],
+  iconUrl: "https://i.postimg.cc/rynG4qyj/unnamed-(2).png",
+  emoji: "🎮",
+  category: "Herramientas",
+  isTop: true,
+  isNew: true,
+  version: "1.0.7",
+  size: "40 MB",
+  updated: "Dic 2026",
+  glow: "rgba(168, 85, 247, 0.4)",
+  border: "rgba(168, 85, 247, 0.6)",
+  text: "#a855f7",
+  developer: "ZAYON",
+  rating: 4.0,
+  downloads: 0,
+  hasPremiumSection: false,
+  modFeatures: [
+    "Premium desbloqueado",
+    "Game Space sin tokens",
+    "Opciones Premium desbloqueadas",
+    "Texturas extremas (Extreme Texture)",
+    "Sin límites de la versión gratuita",
+  ],
+},
+{
+  slug: "dragon-city",
+  name: "Dragón City",
+  description: "Cría dragones, construye tu ciudad y combate en las arenas.",
+  longDescription:
+    "Dragón City es el juego de dragones de Social Point: monta tu ciudad en islas flotantes, crea hábitats y granjas, cría y evoluciona más de mil dragones distintos, combina elementos para sacar híbridos y entrena a tus criaturas para las arenas PvP contra otros Maestros del Dragón. Únete a una alianza, participa en los eventos semanales y sube de liga para conquistar el título de Maestro. Esta versión MOD viene con monedas infinitas: gemas y oro sin límite para comprar dragones, acelerar la cría, mejorar edificios y construir la ciudad a tu ritmo desde el primer minuto.",
+  link: "https://alpharede.com/iiHFPsArL4Y",
+  altLinks: [],
+  iconUrl: "https://i.postimg.cc/Kz9Tt5b4/204352a3d5d15b8e407bfe34532b09a3.jpg",
+  emoji: "🐉",
+  category: "Juegos",
+  isTop: true,
+  isNew: true,
+  version: "Por confirmar",
+  size: "400 MB",
+  updated: "Dic 2026",
+  glow: "rgba(249, 115, 22, 0.4)",
+  border: "rgba(249, 115, 22, 0.6)",
+  text: "#fb923c",
+  developer: "Social Point",
+  rating: 4.5,
+  downloads: 0,
+  hasPremiumSection: false,
+  modFeatures: [
+    "Monedas infinitas",
+    "Gemas y oro ilimitados",
+    "Construye y cría a tu ritmo",
+  ],
+},
+{
+  slug: "death-worm",
+  name: "Death Worm",
+  description: "Cómete todo, crece sin parar y esquiva las trampas.",
+  longDescription:
+    "Death Worm es el arcade de la lombriz que se come todo lo que pilla. Mueve el gusano por la pantalla, devora coches, cajas, postes y todo lo que se cruce en su camino para crecer cada vez más, mientras esquivas bombas, pinchos y las trampas que te cortan la vida. Cada bocado suma puntos y cada partida es una carrera por superar tu récord. Esta versión MOD llega con monedas infinitas para que nunca te falten monedas para comprar mejoras y seguir jugando.",
+  link: "https://alpharede.com/tRq4TERKnu6",
+  altLinks: [],
+  iconUrl: "https://i.postimg.cc/2S4B0Ymy/98979e13332e0e093931cbd4c3c5918a.jpg",
+  emoji: "🐛",
+  category: "Juegos",
+  isTop: true,
+  isNew: true,
+  version: "Por confirmar",
+  size: "Por confirmar",
+  updated: "Dic 2026",
+  glow: "rgba(239, 68, 68, 0.4)",
+  border: "rgba(239, 68, 68, 0.6)",
+  text: "#ef4444",
+  developer: "Indie",
+  rating: 4.4,
+  downloads: 0,
+  hasPremiumSection: false,
+  modFeatures: ["Monedas infinitas"],
+},
 ];
 
 export const categorias = ["Todas", "Video", "Música", "Social", "Herramientas", "Educación", "Juegos", "+18"];
@@ -6753,13 +6838,16 @@ export const categorias = ["Todas", "Video", "Música", "Social", "Herramientas"
 export const hiddenCategories: string[] = ["ROMS", "Add-ons Minecraft"];
 
 /* Apps que no se anuncian como premium ni muestran la sección "Mod". */
-export const appsSinSeccionMod: string[] = ["minecraft", "minecraft-rust", "minecraft-dungeons", "loverse-plus18", "plantas-vs-zombies-fusion", "avatar-blood-legacy-plus18", "my-ntr-girlfriend-plus18", "lustful-sin-plus18", "gta-v", "wobbly-life", "subway-surfers-city", "my-supermarket-simulator-3d"];
+export const appsSinSeccionMod: string[] = ["minecraft", "minecraft-rust", "minecraft-dungeons", "loverse-plus18", "plantas-vs-zombies-fusion", "avatar-blood-legacy-plus18", "my-ntr-girlfriend-plus18", "lustful-sin-plus18", "gta-v", "wobbly-life", "subway-surfers-city", "my-supermarket-simulator-3d", "swamp-attack", "zombie-catchers", "hungry-shark-evolution"];
 
 /* Tipo de una app (derivado del array) para tipar props y metadata */
 export type App = (typeof apps)[number];
 
 /* Orden manual de 'Últimas actualizaciones': lo más nuevo arriba. */
 export const recentOrder: string[] = [
+  "zayon-premium",
+  "dragon-city",
+  "death-worm",
   "hungry-shark-evolution",
   "zombie-catchers",
   "swamp-attack",
