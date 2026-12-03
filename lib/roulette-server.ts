@@ -76,56 +76,65 @@ async function getDb(): Promise<Db> {
   return db;
 }
 
+/**
+ * Esquema de la ruleta en una lista: se ejecuta con un solo
+ * `db.batch` para no gastar el tiempo de CPU del Worker en cada
+ * arranque en frío (el plan gratuito de Cloudflare devuelve el
+ * error 1102 si se pasa).
+ */
+const ROULETTE_SCHEMA_SQL = [
+  `CREATE TABLE IF NOT EXISTS roulette_spins (
+     username TEXT PRIMARY KEY,
+     spins INTEGER NOT NULL DEFAULT 0,
+     updated_at INTEGER NOT NULL
+   )`,
+  `CREATE TABLE IF NOT EXISTS roulette_tickets (
+     code TEXT PRIMARY KEY,
+     username TEXT NOT NULL,
+     created_at INTEGER NOT NULL,
+     ip_hash TEXT
+   )`,
+  `CREATE TABLE IF NOT EXISTS roulette_prizes (
+     id TEXT PRIMARY KEY,
+     username TEXT NOT NULL,
+     code TEXT NOT NULL,
+     label TEXT NOT NULL,
+     kind TEXT NOT NULL,
+     amount INTEGER NOT NULL DEFAULT 0,
+     spins INTEGER NOT NULL DEFAULT 0,
+     created_at INTEGER NOT NULL,
+     delivered INTEGER NOT NULL DEFAULT 0,
+     delivered_at INTEGER
+   )`,
+  `CREATE INDEX IF NOT EXISTS idx_roulette_prizes_user
+     ON roulette_prizes (username, created_at)`,
+  `CREATE INDEX IF NOT EXISTS idx_roulette_tickets_user
+     ON roulette_tickets (username, created_at)`,
+];
+
 async function ensureSchema(db: Db): Promise<void> {
   if (!schemaPromise) {
     schemaPromise = (async () => {
-      await db
-        .prepare(
-          `CREATE TABLE IF NOT EXISTS roulette_spins (
-             username TEXT PRIMARY KEY,
-             spins INTEGER NOT NULL DEFAULT 0,
-             updated_at INTEGER NOT NULL
-           )`
-        )
-        .run();
-      await db
-        .prepare(
-          `CREATE TABLE IF NOT EXISTS roulette_tickets (
-             code TEXT PRIMARY KEY,
-             username TEXT NOT NULL,
-             created_at INTEGER NOT NULL,
-             ip_hash TEXT
-           )`
-        )
-        .run();
-      await db
-        .prepare(
-          `CREATE TABLE IF NOT EXISTS roulette_prizes (
-             id TEXT PRIMARY KEY,
-             username TEXT NOT NULL,
-             code TEXT NOT NULL,
-             label TEXT NOT NULL,
-             kind TEXT NOT NULL,
-             amount INTEGER NOT NULL DEFAULT 0,
-             spins INTEGER NOT NULL DEFAULT 0,
-             created_at INTEGER NOT NULL,
-             delivered INTEGER NOT NULL DEFAULT 0,
-             delivered_at INTEGER
-           )`
-        )
-        .run();
-      await db
-        .prepare(
-          `CREATE INDEX IF NOT EXISTS idx_roulette_prizes_user
-             ON roulette_prizes (username, created_at)`
-        )
-        .run();
-      await db
-        .prepare(
-          `CREATE INDEX IF NOT EXISTS idx_roulette_tickets_user
-             ON roulette_tickets (username, created_at)`
-        )
-        .run();
+      let batchDone = false;
+
+      /* Camino rápido: todo el esquema en un solo viaje a D1. */
+      if (typeof db.batch === "function") {
+        try {
+          await db.batch(ROULETTE_SCHEMA_SQL.map((sql) => db.prepare(sql)));
+          batchDone = true;
+        } catch (error) {
+          try {
+            console.error(`[roulette-schema] batch: ${String(error)}`);
+          } catch {}
+        }
+      }
+
+      /* Respaldo para entornos sin `batch` (o si el batch falla). */
+      if (!batchDone) {
+        for (const sql of ROULETTE_SCHEMA_SQL) {
+          await db.prepare(sql).run();
+        }
+      }
 
       /* Si la tabla ya existía sin las columnas nuevas, se añaden. */
       await ensureColumns(db, "roulette_prizes", [

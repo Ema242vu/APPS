@@ -7,7 +7,9 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export const dynamic = "force-dynamic";
+/* Página estática: el componente de cliente es quien habla con la
+   API de la ruleta. Evita renderizarla en el Worker en cada visita
+   (error 1102 por límite de CPU en Cloudflare). */
 
 export default function RuletaPage() {
   return <RouletteWheel />;

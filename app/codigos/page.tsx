@@ -7,7 +7,9 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export const dynamic = "force-dynamic";
+/* Página estática: sólo pinta el componente de cliente, que pide el
+   código a la API. Así Cloudflare no gasta CPU renderizándola en el
+   Worker en cada visita (causa del error 1102 en el plan gratuito). */
 
 export default function CodigosPage() {
   return <CodeGenerator />;
