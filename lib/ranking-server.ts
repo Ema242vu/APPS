@@ -450,14 +450,16 @@ export async function consumeSession(input: {
 
   /* IMPORTANTE: las descargas de apps NO suman puntos al ranking.
      Sólo cuentan los códigos de alpha (el link del ranking) y la
-     ruleta. Aquí sólo se guarda la foto para el perfil. */
+     ruleta. Aquí sólo se guarda la foto si la cuenta todavía no
+     tenía una: la foto pública se actualiza desde /api/profile/photo
+     y una descarga antigua no debe pisarla. */
   if (check.ok && session.username) {
     await db
       .prepare(
         `INSERT INTO accounts (username, profile_photo, downloads, updated_at)
          VALUES (?, ?, 0, datetime('now'))
          ON CONFLICT(username) DO UPDATE SET
-           profile_photo = COALESCE(excluded.profile_photo, accounts.profile_photo),
+           profile_photo = COALESCE(accounts.profile_photo, excluded.profile_photo),
            updated_at = datetime('now')`
       )
       .bind(session.username, session.profile_photo ?? null)
