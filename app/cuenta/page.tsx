@@ -129,25 +129,45 @@ export default function CuentaPage() {
             <p style={{ margin: "0 0 10px", fontSize: 13, color: "#9ca3af" }}>
               Entra por el link de alpha para ver los anuncios (todos los pasos)
               y recibir un código nuevo de un solo uso. Después escríbelo en{" "}
-              <b>Ranking → Canjear código</b> para sumar tus 2 puntos.
+              <b>Ranking → Canjear código</b> para sumar los puntos del código
+              (2 normal, 3 o 4 especial).
             </p>
-            <a
-              href="/api/codes/go"
-              className="bounce-click"
-              style={{
-                display: "inline-block",
-                padding: "10px 16px",
-                borderRadius: 10,
-                border: "none",
-                background: "#facc15",
-                color: "#000",
-                fontWeight: 700,
-                fontSize: 13,
-                textDecoration: "none",
-              }}
-            >
-              Ir al generador
-            </a>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <a
+                href="/api/codes/go"
+                className="bounce-click"
+                style={{
+                  display: "inline-block",
+                  padding: "10px 16px",
+                  borderRadius: 10,
+                  border: "none",
+                  background: "#facc15",
+                  color: "#000",
+                  fontWeight: 700,
+                  fontSize: 13,
+                  textDecoration: "none",
+                }}
+              >
+                Ir al generador (2 pts)
+              </a>
+              <a
+                href="/api/codes/go?method=bonus"
+                className="bounce-click"
+                style={{
+                  display: "inline-block",
+                  padding: "10px 16px",
+                  borderRadius: 10,
+                  border: "none",
+                  background: "#a855f7",
+                  color: "#fff",
+                  fontWeight: 700,
+                  fontSize: 13,
+                  textDecoration: "none",
+                }}
+              >
+                ⭐ Código especial (3-4 pts)
+              </a>
+            </div>
           </div>
           <div
             style={{

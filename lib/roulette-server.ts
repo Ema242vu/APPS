@@ -267,7 +267,7 @@ export async function createSpinTicket(input: {
       profilePhoto: input.profilePhoto ?? null,
       ip: input.ip ?? null,
     },
-    { rankingPoints: 0, purpose: "ruleta" }
+    { purpose: "ruleta" }
   );
 
   return { code: result.code, points: 0 };

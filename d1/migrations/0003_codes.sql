@@ -14,14 +14,16 @@ CREATE TABLE IF NOT EXISTS user_codes (
   username     TEXT NOT NULL,
   account_id   TEXT,
   points       INTEGER NOT NULL DEFAULT 2,
+  reward       INTEGER NOT NULL DEFAULT 2,
   created_at   INTEGER NOT NULL,
   expires_at   INTEGER NOT NULL,
   claimed      INTEGER NOT NULL DEFAULT 0,
   claimed_at   INTEGER,
-  ip_hash      TEXT
+  ip_hash      TEXT,
+  purpose      TEXT NOT NULL DEFAULT 'codigos'
 );
 
--- Puntos extra del ranking (2 por código).
+-- Puntos extra del ranking (2 por código normal; 3 o 4 si es especial).
 CREATE TABLE IF NOT EXISTS ranking_points (
   username   TEXT PRIMARY KEY,
   points     INTEGER NOT NULL DEFAULT 0,
@@ -34,8 +36,14 @@ CREATE TABLE IF NOT EXISTS alpha_passes (
   ip_hash    TEXT,
   created_at INTEGER NOT NULL,
   expires_at INTEGER NOT NULL,
-  used       INTEGER NOT NULL DEFAULT 0
+  used       INTEGER NOT NULL DEFAULT 0,
+  campaign   TEXT NOT NULL DEFAULT 'normal'
 );
+
+-- Si la base ya existía antes del método especial, añade las columnas
+-- a mano (si ya existen, SQLite dará error: se puede ignorar):
+-- ALTER TABLE user_codes ADD COLUMN reward INTEGER NOT NULL DEFAULT 2;
+-- ALTER TABLE alpha_passes ADD COLUMN campaign TEXT NOT NULL DEFAULT 'normal';
 
 CREATE INDEX IF NOT EXISTS idx_user_codes_user
   ON user_codes (username, created_at);

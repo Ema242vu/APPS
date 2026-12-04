@@ -5,8 +5,11 @@
    1. El usuario entra a /codigos (normalmente desde un link de
       alpha, que ya le mostró los anuncios).
    2. La página pide un código al servidor: 1 código por visita.
-   3. El servidor guarda el código y suma 2 puntos al ranking.
-   4. El código se canjea en Cuenta → Códigos (30 min sin pasos).
+   3. El servidor guarda el código; los puntos se suman cuando el
+      usuario lo canjea a mano en el ranking.
+   4. Hay dos métodos:
+      - normal: 2 puntos.
+      - especial: 3 puntos, con un 40% de probabilidad de 4.
 
    Anti-abuso:
    - Límite por cuenta (hora/día) y por IP (hora).
@@ -21,8 +24,25 @@ import { hashIp } from "@/lib/ranking-server";
 
 type Db = D1DatabaseLike;
 
-/** Puntos que otorga cada código en el ranking. */
+/** Puntos que otorga un código del método normal. */
 export const CODE_POINTS = 2;
+
+/** Puntos del método especial (3, o 4 con un 40% de probabilidad). */
+export const BONUS_POINTS = 3;
+export const BONUS_MAX_POINTS = 4;
+/** Probabilidad (%) de que un código especial valga 4 puntos. */
+export const BONUS_JACKPOT_CHANCE = 40;
+
+/** Campaña del pase de alpha: normal (2 pts) o especial (3-4 pts). */
+export type AlphaPassCampaign = "normal" | "bonus";
+
+/** Puntos que vale un código según el método que lo generó. */
+export function rollCodeReward(campaign: AlphaPassCampaign): number {
+  if (campaign !== "bonus") return CODE_POINTS;
+  return Math.random() * 100 < BONUS_JACKPOT_CHANCE
+    ? BONUS_MAX_POINTS
+    : BONUS_POINTS;
+}
 
 /** Validez del código para poder canjearlo. */
 export const CODE_TTL_MS = 24 * 60 * 60 * 1000;
@@ -106,6 +126,7 @@ const CODE_SCHEMA_SQL = [
      username TEXT NOT NULL,
      account_id TEXT,
      points INTEGER NOT NULL DEFAULT 2,
+     reward INTEGER NOT NULL DEFAULT 2,
      created_at INTEGER NOT NULL,
      expires_at INTEGER NOT NULL,
      claimed INTEGER NOT NULL DEFAULT 0,
@@ -137,7 +158,8 @@ const CODE_SCHEMA_SQL = [
      ip_hash TEXT,
      created_at INTEGER NOT NULL,
      expires_at INTEGER NOT NULL,
-     used INTEGER NOT NULL DEFAULT 0
+     used INTEGER NOT NULL DEFAULT 0,
+     campaign TEXT NOT NULL DEFAULT 'normal'
    )`,
   /* Tiempo acumulado de anuncios (por IP y por tipo de código).
      Sirve para que el tiempo se vaya sumando entre visitas: si los
@@ -180,15 +202,27 @@ async function ensureSchema(db: Db): Promise<void> {
         }
       }
 
-      /* Si la tabla ya existía sin la columna nueva, se añade.
-         Es una sola consulta (PRAGMA) en el peor caso. */
+      /* Si la tabla ya existía sin las columnas nuevas, se añaden.
+         Son dos PRAGMA (uno por tabla) en el peor caso. */
       try {
         await ensureColumns(db, "user_codes", [
           { name: "purpose", type: "TEXT NOT NULL DEFAULT 'codigos'" },
+          { name: "reward", type: "INTEGER NOT NULL DEFAULT 2" },
         ]);
       } catch (error) {
         try {
-          console.error(`[codes-schema] user_codes.purpose: ${String(error)}`);
+          console.error(`[codes-schema] user_codes: ${String(error)}`);
+        } catch {}
+      }
+
+      /* Campaña del pase: normal (2 pts) o especial (3-4 pts). */
+      try {
+        await ensureColumns(db, "alpha_passes", [
+          { name: "campaign", type: "TEXT NOT NULL DEFAULT 'normal'" },
+        ]);
+      } catch (error) {
+        try {
+          console.error(`[codes-schema] alpha_passes: ${String(error)}`);
         } catch {}
       }
     })().catch((error) => {
@@ -254,10 +288,13 @@ function normalizeCode(value: unknown): string {
 export type CodePurpose = "codigos" | "ruleta";
 
 /**
- * Genera un código para la cuenta indicada y suma los puntos.
+ * Genera un código para la cuenta indicada. **No suma puntos aquí**:
+ * los puntos se suman cuando el usuario canjea el código a mano en
+ * /ranking. El premio del código queda guardado en `reward`.
  * Solo 1 código por visita (la página lo pide una sola vez al cargar).
  *
- * options.rankingPoints: cuántos puntos suma al ranking (0 = ninguno).
+ * options.reward: puntos que valdrá el código al canjearlo
+ *                 (2 normal, 3 o 4 especial).
  * options.purpose: para qué sirve el código (puntos o ruleta).
  */
 export async function generateCode(
@@ -267,13 +304,20 @@ export async function generateCode(
     profilePhoto?: string | null;
     ip?: string | null;
   },
-  options?: { rankingPoints?: number; purpose?: CodePurpose }
+  options?: { reward?: number; purpose?: CodePurpose }
 ): Promise<GeneratedCode> {
   const username = normalizeUsername(input.username);
   if (!username) throw new CodeError("Necesitas una cuenta para generar códigos.", 400);
 
-  const rankingPoints = options?.rankingPoints ?? CODE_POINTS;
   const purpose: CodePurpose = options?.purpose === "ruleta" ? "ruleta" : "codigos";
+
+  /* Los códigos de la ruleta no valen puntos. Los del ranking guardan
+     el premio (2, 3 o 4) en `reward`; `points` queda en 0 hasta que el
+     usuario los canjea a mano en /ranking. */
+  const reward =
+    purpose === "ruleta"
+      ? 0
+      : Math.max(1, Math.round(options?.reward ?? CODE_POINTS));
 
   const db = await getDb();
   await ensureSchema(db);
@@ -301,14 +345,14 @@ export async function generateCode(
   await db
     .prepare(
       `INSERT INTO user_codes
-        (code, username, account_id, points, created_at, expires_at, claimed, ip_hash, purpose)
-       VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)`
+        (code, username, account_id, points, reward, created_at, expires_at, claimed, ip_hash, purpose)
+       VALUES (?, ?, ?, 0, ?, ?, ?, 0, ?, ?)`
     )
     .bind(
       code,
       username,
       typeof input.accountId === "string" ? input.accountId.slice(0, 64) : null,
-      rankingPoints,
+      reward,
       now,
       expiresAt,
       ipHash,
@@ -316,11 +360,7 @@ export async function generateCode(
     )
     .run();
 
-  if (rankingPoints > 0) {
-    await addRankingPoints(username, rankingPoints, input.profilePhoto ?? null, db, now);
-  }
-
-  return { code, username, points: rankingPoints, expiresAt };
+  return { code, username, points: reward, expiresAt };
 }
 
 /**
@@ -391,8 +431,9 @@ export async function addRankingPoints(
  * Canjea un código escrito a mano y suma sus puntos al ranking.
  *
  * Cada código se puede cobrar una sola vez: la columna `points` del
- * código pasa de 0 a 2 cuando se cobra (con un UPDATE condicional,
- * así que dos navegadores a la vez no pueden cobrarlo dos veces).
+ * código pasa de 0 a su premio (2, 3 o 4) cuando se cobra (con un
+ * UPDATE condicional, así que dos navegadores a la vez no pueden
+ * cobrarlo dos veces).
  */
 export async function claimCodePoints(input: {
   code: string;
@@ -417,6 +458,7 @@ export async function claimCodePoints(input: {
         code: string;
         username: string;
         points: number;
+        reward?: number | null;
         expires_at: number;
         account_id: string | null;
         purpose?: string | null;
@@ -449,21 +491,29 @@ export async function claimCodePoints(input: {
     /* Si la tabla de la ruleta no existe todavía, se ignora. */
   }
 
+  /* Premio guardado al generar el código (2 normal, 3 o 4 especial).
+     Los códigos antiguos no tienen `reward`: valen 2. */
+  const reward = Math.max(1, Math.round(Number(row.reward ?? CODE_POINTS)));
+
   /* Cobro único: sólo el primero que llegue cambia los puntos. */
   const result = (await db
     .prepare(
       "UPDATE user_codes SET points = ? WHERE code = ? AND username = ? AND points = 0"
     )
-    .bind(CODE_POINTS, code, username)
+    .bind(reward, code, username)
     .run()) as { meta?: { changes?: number } } | null;
 
   if ((result?.meta?.changes ?? 0) === 0) {
     return { ok: false, msg: "Ese código ya se canjeó." };
   }
 
-  await addRankingPoints(username, CODE_POINTS, input.profilePhoto ?? null, db, now, "codigo");
+  await addRankingPoints(username, reward, input.profilePhoto ?? null, db, now, "codigo");
 
-  return { ok: true, msg: `¡Código canjeado! +${CODE_POINTS} puntos para tu ranking.`, points: CODE_POINTS };
+  return {
+    ok: true,
+    msg: `¡Código canjeado! +${reward} puntos para tu ranking.`,
+    points: reward,
+  };
 }
 
 /** Canjea un código: sólo una vez y sólo por la cuenta que lo generó. */
@@ -621,6 +671,8 @@ export type AlphaPassResult = {
   reason?: "too_fast" | "invalid";
   /** Cuánto tiempo de anuncios le falta (si reason = "too_fast"). */
   remainingMs?: number;
+  /** Campaña del pase (normal = 2 pts, bonus = 3-4 pts). */
+  campaign?: AlphaPassCampaign;
 };
 
 function randomPassToken(): string {
@@ -635,11 +687,13 @@ function randomPassToken(): string {
  * Crea un pase de alpha (un solo uso) y devuelve su token.
  * origin = "b" (botón nuestro) | "r" (llegada directa por referer).
  * kind = "codigos" | "ruleta" (para qué sirve el pase).
+ * campaign = "normal" | "bonus" (método de puntos elegido).
  */
 export async function createAlphaPass(
   ip?: string | null,
   origin: AlphaPassOrigin = "b",
-  kind: AlphaPassKind = "codigos"
+  kind: AlphaPassKind = "codigos",
+  campaign: AlphaPassCampaign = "normal"
 ): Promise<string> {
   const db = await getDb();
   await ensureSchema(db);
@@ -647,13 +701,16 @@ export async function createAlphaPass(
   const now = Date.now();
   const token = `${origin}:${kind === "ruleta" ? "r" : "c"}:${randomPassToken()}`;
   const ipHash = await hashIp(ip);
+  /* La ruleta nunca usa el método especial: sus pases son normales. */
+  const passCampaign: AlphaPassCampaign =
+    kind === "codigos" && campaign === "bonus" ? "bonus" : "normal";
 
   await db
     .prepare(
-      `INSERT INTO alpha_passes (token, ip_hash, created_at, expires_at, used)
-       VALUES (?, ?, ?, ?, 0)`
+      `INSERT INTO alpha_passes (token, ip_hash, created_at, expires_at, used, campaign)
+       VALUES (?, ?, ?, ?, 0, ?)`
     )
-    .bind(token, ipHash, now, now + ALPHA_PASS_TTL_MS)
+    .bind(token, ipHash, now, now + ALPHA_PASS_TTL_MS, passCampaign)
     .run();
 
   return token;
@@ -789,6 +846,7 @@ export async function consumeAlphaPass(
         created_at: number;
         expires_at: number;
         used: number;
+        campaign?: string | null;
       }
     | null;
 
@@ -808,6 +866,11 @@ export async function consumeAlphaPass(
 
   const kind: AlphaPassKind = row.token.startsWith("b:r:") ? "ruleta" : "codigos";
 
+  /* Campaña guardada al crear el pase. Los pases antiguos no tienen
+     la columna: valen como normales. */
+  const campaign: AlphaPassCampaign =
+    kind === "codigos" && row.campaign === "bonus" ? "bonus" : "normal";
+
   /* Tiempo en alpha: sólo se exige en los pases de nuestro botón
      (en el respaldo por referer no sabemos cuándo empezó el anuncio). */
   if (row.token.startsWith("b:")) {
@@ -824,7 +887,7 @@ export async function consumeAlphaPass(
     /* Visita demasiado corta: no cuenta nada (se saltó los anuncios). */
     if (dwell < ALPHA_MIN_STEP_MS) {
       await burn();
-      return { ok: false, reason: "too_fast", remainingMs: minDwell };
+      return { ok: false, reason: "too_fast", remainingMs: minDwell, campaign };
     }
 
     /* Esta visita cuenta (con tope de 10 min por visita). */
@@ -839,7 +902,12 @@ export async function consumeAlphaPass(
     /* Todavía no ha visto suficiente: el tiempo se queda guardado. */
     if (total < minDwell) {
       await burn();
-      return { ok: false, reason: "too_fast", remainingMs: minDwell - total };
+      return {
+        ok: false,
+        reason: "too_fast",
+        remainingMs: minDwell - total,
+        campaign,
+      };
     }
   }
 
@@ -853,7 +921,11 @@ export async function consumeAlphaPass(
   /* Código entregado → el tiempo acumulado se reinicia. */
   if (changes > 0) await clearWaited(db, ipHash, kind);
 
-  return { ok: changes > 0, reason: changes > 0 ? undefined : "invalid" };
+  return {
+    ok: changes > 0,
+    reason: changes > 0 ? undefined : "invalid",
+    campaign: changes > 0 ? campaign : undefined,
+  };
 }
 
 /** Crea las tablas de códigos/puntos si no existen (idempotente). */

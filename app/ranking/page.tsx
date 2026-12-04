@@ -162,10 +162,11 @@ export default function RankingPage() {
         Ranking global de quién más puntos tiene (sólo los códigos de alpha).
       </p>
       <p style={{ margin: "0 0 18px", fontSize: 12, color: "#6b7280" }}>
-        ℹ️ Sólo cuentan los puntos del <strong>link de alpha de esta página</strong>:
-        cada código que generas y canjeas suma <strong>2 puntos</strong>. La ruleta
-        va aparte y <strong>no suma puntos</strong>. <strong>Descargar apps no
-        suma nada</strong> al ranking.
+        ℹ️ Los códigos del <strong>método normal</strong> dan{" "}
+        <strong>2 puntos</strong>. El <strong>método especial</strong> da{" "}
+        <strong>3 puntos</strong> y tiene un <strong>40% de probabilidad de dar
+        4</strong>. La ruleta va aparte y <strong>no suma puntos</strong>.{" "}
+        <strong>Descargar apps no suma nada</strong> al ranking.
       </p>
 
       {/* Generador de códigos: el enlace de alpha apunta a /codigos */}
@@ -197,7 +198,39 @@ export default function RankingPage() {
         }}
       >
         Verás los anuncios de alpha (todos los pasos) y al volver te llegará tu
-        código.
+        código normal de 2 puntos.
+      </p>
+
+      {/* Método especial: SOLO los 4 links nuevos → 3 pts (40% de 4) */}
+      <a
+        href="/api/codes/go?method=bonus"
+        className="bounce-click"
+        style={{
+          display: "block",
+          marginBottom: 8,
+          padding: "16px 18px",
+          borderRadius: 16,
+          background: "linear-gradient(135deg, #a855f7, #7c3aed)",
+          color: "#fff",
+          fontWeight: 800,
+          fontSize: 15,
+          textDecoration: "none",
+          textAlign: "center",
+          boxShadow: "0 8px 24px rgba(168,85,247,0.28)",
+        }}
+      >
+        ⭐ Generar código especial (3-4 puntos)
+      </a>
+      <p
+        style={{
+          margin: "0 0 18px",
+          fontSize: 12,
+          color: "#6b7280",
+          textAlign: "center",
+        }}
+      >
+        Método especial: sólo los 4 links nuevos. 3 puntos y 40% de
+        probabilidad de 4.
       </p>
 
       {/* Canjear un código a mano: aquí es donde se suman los puntos */}
@@ -211,10 +244,11 @@ export default function RankingPage() {
         }}
       >
         <p style={{ margin: "0 0 4px 0", fontSize: 14, fontWeight: 700, color: "#facc15" }}>
-          🏆 Canjear código (+2 puntos)
+          🏆 Canjear código (2, 3 o 4 puntos)
         </p>
         <p style={{ margin: "0 0 10px 0", fontSize: 12, color: "#9ca3af" }}>
-          Escribe aquí el código que te dio alpha y te sumamos sus 2 puntos.
+          Escribe aquí el código que te dio alpha y te sumamos sus puntos
+          (2, 3 o 4 según el método).
           {claimCode && " (ya está puesto: sólo pulsa Canjear)"}
         </p>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>

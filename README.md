@@ -28,8 +28,12 @@ instrucciones completas están en [`supabase/README.md`](supabase/README.md).
 ## Códigos de alpha y puntos extra
 
 La subpágina `/codigos` genera 1 código por visita (sin pasos de verificación).
-El código **no suma puntos al generarse**: los 2 puntos se suman sólo cuando el
-usuario lo **canjea desde el ranking** (el botón "Canjear" lo hace él).
+El código **no suma puntos al generarse**: los puntos se suman sólo cuando el
+usuario lo **canjea desde el ranking** (el botón "Canjear" lo hace él). Hay dos
+métodos:
+
+- **Normal**: 2 puntos por código.
+- **Especial**: 3 puntos, con un **40% de probabilidad de 4**.
 
 **La página `/codigos` es de entrega única**:
 
@@ -44,19 +48,25 @@ Los **límites de códigos están desactivados**: se pueden generar todos los qu
 quieras (no hay tope por cuenta ni por IP). El único control es el **tiempo
 real de anuncios** en alpha.
 
-**Configuración** (Cloudflare Pages → Settings → Variables, o `wrangler.toml`):
+**Configuración** (Cloudflare → Settings → Variables, o `wrangler.toml` /
+`wrangler.jsonc`):
 
 ```
-# Varios links de alpha (separados por comas): en cada visita se usa
-# uno al azar, así el tráfico se reparte entre las campañas.
+# Varios links de alpha del MÉTODO NORMAL (2 puntos), separados por
+# comas: en cada visita se usa uno al azar, así el tráfico se reparte
+# entre las campañas.
 ALPHA_LINKS=https://alpharede.com/V3HKM3x372t,https://alpharede.com/CXzJcQsiSI8,https://alpharede.com/mUeiKiTZoy1,https://alpharede.com/oAmniC0f97u,https://alpharede.com/CPKX3z99TUM
+# Links del MÉTODO ESPECIAL (3 puntos, 40% de probabilidad de 4).
+# SOLO estos cuatro; no se mezclan con los normales.
+ALPHA_LINKS_BONUS=https://alpharede.com/D7BT5RAKIES,https://alpharede.com/IZf5bKnklnH,https://alpharede.com/yPQW9arglAK,https://alpharede.com/HJ2KQUMaVbR
 ALPHA_DOMAIN=alpharede.com                   # dominio para validar el Referer
 ```
 
-Si sólo quieres un link, usa `ALPHA_LINK` (tiene prioridad `ALPHA_LINKS`).
-Todos los links de alpha llevan al mismo apartado (`/codigos`): el destino es
-el mismo, sólo cambia el link de la campaña. La ruleta usa estos mismos links
-y, si el pase es de la ruleta, `/codigos` la redirige a `/ruleta`.
+Si sólo quieres un link normal, usa `ALPHA_LINK` (tiene prioridad sobre
+`ALPHA_LINKS`). Todos los links de alpha llevan al mismo apartado
+(`/codigos`): el destino es el mismo, sólo cambia el link de la campaña. La
+ruleta usa únicamente los links normales (`ALPHA_LINKS`) y, si el pase es de
+la ruleta, `/codigos` la redirige a `/ruleta`.
 
 Flujo:
 
@@ -67,8 +77,8 @@ Flujo:
 4. `/codigos` canjea el pase por **1 código** (`PERS-XXXXXXX`) — sin puntos.
 5. El usuario pulsa **"📋 Copiar código"**: se le lleva al **ranking** con el
    código ya puesto (`/ranking?code=...`) y al pulsar **"Canjear"**
-   (`POST /api/codes/claim`) se suman sus **2 puntos**. Cada código se
-   puede cobrar una sola vez.
+   (`POST /api/codes/claim`) se suman los puntos del código (2 normal, 3 o 4
+   especial). Cada código se puede cobrar una sola vez.
 6. El código también se canjea en **Cuenta → Códigos** por 30 minutos de acceso
    directo extra.
 
@@ -76,6 +86,23 @@ Como el pase viaja en una cookie (y no en el `Referer`), el ciclo funciona
 aunque alpha quite la cabecera de referencia. Cada pase es de un solo uso y
 está vinculado a la IP (`alpha_passes`), así que no se pueden generar códigos
 falsos ni repetir el mismo pase.
+
+### Método especial (3 puntos, 40% de 4)
+
+En el ranking y en Cuenta hay un segundo botón, **"⭐ Generar código especial"**
+(`/api/codes/go?method=bonus`). Este método:
+
+- Usa **sólo** los 4 links de `ALPHA_LINKS_BONUS`; nunca los normales.
+- Da **3 puntos** al canjear el código, con un **40% de probabilidad de dar 4**.
+- El premio se sortea en el servidor al generar el código y queda guardado en
+  `user_codes.reward`; el cliente no puede elegir 3 o 4.
+- Se canjea igual que el normal, en `/ranking` → "Canjear código". No se puede
+  cobrar dos veces.
+- Los 4 links especiales deben tener `/codigos` como destino, igual que los
+  normales.
+
+El botón normal (`/api/codes/go`) sigue usando los 5 links de `ALPHA_LINKS` y
+da 2 puntos.
 
 ### El código se oculta solo
 
@@ -126,8 +153,8 @@ entorno `ALPHA_MIN_DWELL_SEC` (segundos).
 En `/codigos`, al pulsar **"📋 Copiar código"** el usuario se lleva
 automáticamente al ranking con el código **ya puesto en el campo**
 (`/ranking?code=PERS-XXXXXXX`): sólo tiene que pulsar **"Canjear"** para
-sumar sus 2 puntos. La URL se limpia sola para no dejar el código en el
-historial del navegador.
+sumar los puntos del código (2 normal, 3 o 4 especial). La URL se limpia sola
+para no dejar el código en el historial del navegador.
 
 ## Descargas de las APKs
 Las descargas son **directas**: no hay pasos de verificación. Al pulsar
@@ -136,8 +163,9 @@ alpha de cada app, que es donde están los anuncios y el archivo.
 
 **Las descargas de apps NO suman puntos al ranking.** Los puntos del ranking
 vienen **sólo del link de alpha que se da en la página `/ranking`** (el botón
-"🎁 Generar código"): cada código = 2 puntos, y sólo cuando el usuario escribe
-el código a mano. La ruleta va aparte y **no da puntos**.
+"🎁 Generar código" y "⭐ Generar código especial"): el método normal da 2
+puntos por código y el especial da 3 (40% de probabilidad de 4), y sólo cuando
+el usuario escribe el código a mano. La ruleta va aparte y **no da puntos**.
 
 ## Ruleta de premios
 
@@ -210,8 +238,9 @@ disponible y el tiempo se va acumulando.
 
 El ranking (`/ranking`) muestra los puntos de cada usuario:
 
-- **Sólo cuentan los puntos del link de alpha de esa página**: cada código
-  suma **2 puntos**, pero **sólo cuando el usuario lo escribe a mano** en el
+- **Sólo cuentan los puntos de los links de alpha de esa página**: el método
+  normal suma **2 puntos** por código y el especial suma **3 puntos** (40% de
+  probabilidad de 4), pero **sólo cuando el usuario lo escribe a mano** en el
   campo "🏆 Canjear código" de `/ranking` (`POST /api/codes/claim`). Cada
   código se puede cobrar una sola vez. **La ruleta no suma puntos.**
 - **Las descargas de apps ya no suman nada** al ranking.

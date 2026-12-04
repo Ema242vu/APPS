@@ -14,6 +14,7 @@
   "vars": {
     "NEXT_PUBLIC_SITE_URL": "https://mi-sitio.pages.dev",
     "ALPHA_LINKS": "https://alpharede.com/V3HKM3x372t,https://alpharede.com/CXzJcQsiSI8,https://alpharede.com/mUeiKiTZoy1,https://alpharede.com/oAmniC0f97u,https://alpharede.com/CPKX3z99TUM",
+    "ALPHA_LINKS_BONUS": "https://alpharede.com/D7BT5RAKIES,https://alpharede.com/IZf5bKnklnH,https://alpharede.com/yPQW9arglAK,https://alpharede.com/HJ2KQUMaVbR",
     "ALPHA_DOMAIN": "alpharede.com"
   },
   "d1_databases": [

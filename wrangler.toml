@@ -4,9 +4,12 @@ pages_build_dir = ".next"
 
 [vars]
 NEXT_PUBLIC_SITE_URL = "https://mi-sitio.pages.dev"
-# Links de alpha que redirigen a /codigos (el usuario ve los anuncios y recibe su código).
+# Links de alpha del MÉTODO NORMAL (2 puntos). Redirigen a /codigos.
 # Se usa uno al azar en cada visita, así el tráfico se reparte entre las campañas.
 ALPHA_LINKS = "https://alpharede.com/V3HKM3x372t,https://alpharede.com/CXzJcQsiSI8,https://alpharede.com/mUeiKiTZoy1,https://alpharede.com/oAmniC0f97u,https://alpharede.com/CPKX3z99TUM"
-# La ruleta usa estos mismos links (si el pase es de la ruleta, /codigos
+# Links del MÉTODO ESPECIAL (3 puntos, 40% de probabilidad de 4).
+# SOLO estos cuatro; no se mezclan con los normales.
+ALPHA_LINKS_BONUS = "https://alpharede.com/D7BT5RAKIES,https://alpharede.com/IZf5bKnklnH,https://alpharede.com/yPQW9arglAK,https://alpharede.com/HJ2KQUMaVbR"
+# La ruleta usa los links normales (si el pase es de la ruleta, /codigos
 # redirige a /ruleta sin gastarlo).
 ALPHA_DOMAIN = "alpharede.com"

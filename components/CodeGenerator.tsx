@@ -23,6 +23,7 @@ export default function CodeGenerator() {
   const [state, setState] = useState<State>("loading");
   const [code, setCode] = useState<string | null>(null);
   const [points, setPoints] = useState(0);
+  const [campaign, setCampaign] = useState<"normal" | "bonus">("normal");
   const [error, setError] = useState<string | null>(null);
   const [reason, setReason] = useState<string | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(15);
@@ -78,6 +79,7 @@ export default function CodeGenerator() {
 
       const data = await res.json();
       setCode(data.code);
+      setCampaign(data.campaign === "bonus" ? "bonus" : "normal");
       setPoints(Number(data.points) || 2);
       setState("done");
       setSecondsLeft(15);
@@ -187,13 +189,15 @@ export default function CodeGenerator() {
               marginBottom: 10,
             }}
           >
-            🎁 CÓDIGO ALPHA
+            {campaign === "bonus" ? "⭐ CÓDIGO ESPECIAL" : "🎁 CÓDIGO ALPHA"}
           </div>
           <h1 style={{ fontSize: "22px", fontWeight: 800, margin: 0 }}>
             Tu código de puntos
           </h1>
           <p style={{ fontSize: "13px", color: C.muted, margin: "6px 0 0 0" }}>
-            Genera tu código y llévalo al ranking para sumar {2} puntos.
+            {campaign === "bonus"
+              ? "Código especial: vale 3 puntos, o 4 si tienes suerte."
+              : "Genera tu código y llévalo al ranking para sumar tus puntos."}
           </p>
         </div>
 

@@ -3,10 +3,10 @@
 
    Devuelve la lista de usuarios ordenada por puntos.
 
-   IMPORTANTE: desde ahora SOLO cuentan los puntos del link de
-   alpha que se da en el ranking (el botón "🎁 Generar código"):
-   cada código = 2 puntos. Las descargas de apps y la ruleta NO
-   suman nada al ranking.
+   IMPORTANTE: desde ahora SOLO cuentan los puntos de los links de
+   alpha que se dan en el ranking. El método normal da 2 puntos por
+   código; el especial da 3 puntos (40% de probabilidad de 4). Las
+   descargas de apps y la ruleta NO suman nada al ranking.
 
    Los puntos viven en la tabla ranking_points (ver ensureCodesSchema).
    Si por lo que sea no existiera, la API cae en una consulta de

@@ -2,15 +2,20 @@
    POST /api/codes/generate
 
    Genera 1 código (SIN puntos: los puntos se suman cuando el
-   usuario escribe el código a mano en el ranking).
+   usuario escribe el código a mano en el ranking). El premio queda
+   guardado en el código:
+
+   - Pase normal → 2 puntos.
+   - Pase especial (?method=bonus en /api/codes/go) → 3 puntos,
+     con un 40% de probabilidad de 4.
 
    Para poder generar un código hace falta un "pase de alpha":
    un token de un solo uso que se crea al pulsar nuestro botón
    (/api/codes/go) y se consume al generar el código.
 
    El pase sólo vale si el usuario ha estado en alpha al menos
-   ALPHA_MIN_DWELL_MS (3 minutos): si vuelve antes, el pase se quema
-   y no recibe ningún código.
+   ALPHA_MIN_DWELL_MS (39 segundos): si vuelve antes, el pase se
+   quema y no recibe ningún código.
 
    Los links de alpha son los mismos que usa la ruleta: si el pase es
    de la ruleta (token con kind "r"), se devuelve al usuario a /ruleta
@@ -21,12 +26,13 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import {
   ALPHA_PASS_COOKIE,
-  CODE_POINTS,
   CodeError,
   consumeAlphaPass,
   formatDuration,
   generateCode,
+  rollCodeReward,
 } from "@/lib/codes-server";
+import type { AlphaPassCampaign } from "@/lib/codes-server";
 import { lockFreeWindow } from "@/lib/alpha-guard";
 import { getAlphaLink } from "@/lib/alpha-config";
 
@@ -93,8 +99,12 @@ export async function POST(req: Request) {
       );
     }
 
-    /* El código se genera SIN puntos: los puntos se suman cuando el
-       usuario escribe el código a mano en el ranking. */
+    /* El premio se decide aquí, después de validar el pase, y se
+       guarda en el código. Los puntos se suman sólo al canjearlo. */
+    const campaign: AlphaPassCampaign =
+      pass.campaign === "bonus" ? "bonus" : "normal";
+    const reward = rollCodeReward(campaign);
+
     const result = await generateCode(
       {
         username: body.username ?? "",
@@ -102,12 +112,13 @@ export async function POST(req: Request) {
         profilePhoto: body.profilePhoto ?? null,
         ip,
       },
-      { rankingPoints: 0 }
+      { reward, purpose: "codigos" }
     );
 
     const res = NextResponse.json({
       code: result.code,
-      points: CODE_POINTS,
+      points: result.points,
+      campaign,
       expiresAt: result.expiresAt,
     });
 
