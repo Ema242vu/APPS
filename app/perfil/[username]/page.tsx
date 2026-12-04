@@ -137,13 +137,27 @@ type LoadedProfile = {
   profile: PublicProfile | null;
 };
 
+/* Next entrega el segmento de la ruta tal como viene en la URL
+   (por ejemplo "Gg%20bros%20ser%C3%A9%20el%20goat"). Si no se
+   decodifica aquí, `getPublicProfile` lo vuelve a codificar y la API
+   busca un nombre que no existe. Se decodifica una sola vez. */
+function decodeUsername(value: string | undefined): string {
+  const raw = (value ?? "").trim();
+  if (!raw) return "";
+  try {
+    return decodeURIComponent(raw).trim();
+  } catch {
+    return raw;
+  }
+}
+
 export default function PublicProfilePage({
   params,
 }: {
   params: Promise<{ username: string }>;
 }) {
   const { username: raw } = use(params);
-  const username = (raw ?? "").trim();
+  const username = decodeUsername(raw);
 
   const [loaded, setLoaded] = useState<LoadedProfile>({
     forUser: "",
