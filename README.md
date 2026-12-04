@@ -35,6 +35,12 @@ métodos:
 - **Normal**: 2 puntos por código.
 - **Especial**: 3 puntos, con un **40% de probabilidad de 4**.
 
+Al canjear hay un límite de **20 puntos por cuenta cada 3 horas** (ventana
+móvil: cada canje deja de contar a las 3 horas). Si el premio del código no
+cabe en el límite, el canje se rechaza y **el código no se gasta**, para que
+pueda usarse más tarde. La comprobación se repite dentro del `UPDATE` del
+canje para evitar que dos peticiones simultáneas superen el tope.
+
 **La página `/codigos` es de entrega única**:
 
 - Da **un solo código** por visita: no hay ningún botón para pedir otro desde

@@ -11,6 +11,7 @@ import {
   type RankingPointEvent,
 } from "@/lib/ranking";
 import { formatPointTime, timeAgo } from "@/lib/time-format";
+import { RANKING_POINTS_PER_WINDOW } from "@/lib/points-limit";
 
 export default function RankingPage() {
   const { account: acc, ready } = useAccount();
@@ -248,7 +249,8 @@ export default function RankingPage() {
         </p>
         <p style={{ margin: "0 0 10px 0", fontSize: 12, color: "#9ca3af" }}>
           Escribe aquí el código que te dio alpha y te sumamos sus puntos
-          (2, 3 o 4 según el método).
+          (2, 3 o 4 según el método). Límite: {RANKING_POINTS_PER_WINDOW} puntos
+          cada 3 horas.
           {claimCode && " (ya está puesto: sólo pulsa Canjear)"}
         </p>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>

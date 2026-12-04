@@ -22,6 +22,14 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { D1DatabaseLike } from "@/lib/d1-types";
 import { hashIp } from "@/lib/ranking-server";
 import { MAX_PROFILE_PHOTO_CHARS } from "@/lib/profile-constants";
+import {
+  checkRankingPointsWindow,
+  formatRankingPointsWait,
+  RANKING_POINTS_PER_WINDOW,
+  RANKING_POINTS_WINDOW_MS,
+  type RankingPointWindowEvent,
+  type RankingPointWindowResult,
+} from "@/lib/points-limit";
 
 type Db = D1DatabaseLike;
 
@@ -431,6 +439,54 @@ export async function addRankingPoints(
   }
 }
 
+/* Puntos canjeados dentro de la ventana actual. Los canjes nuevos
+   guardan `claimed_at`; para los antiguos se usa la fecha del código
+   como aproximación, así el límite también frena los canjes recientes
+   anteriores a esta regla. */
+async function getRecentClaimedPoints(
+  db: Db,
+  username: string,
+  now: number
+): Promise<RankingPointWindowEvent[]> {
+  const rows = await db
+    .prepare(
+      `SELECT points, COALESCE(claimed_at, created_at) AS created_at
+       FROM user_codes
+       WHERE username = ?
+         AND points > 0
+         AND COALESCE(claimed_at, created_at) > ?
+       ORDER BY COALESCE(claimed_at, created_at) ASC`
+    )
+    .bind(username, now - RANKING_POINTS_WINDOW_MS)
+    .all<{ points?: number; created_at?: number }>();
+
+  return (rows.results ?? []).map((row) => ({
+    points: Number(row.points ?? 0),
+    createdAt: Number(row.created_at ?? 0),
+  }));
+}
+
+function pointsLimitError(
+  limit: RankingPointWindowResult,
+  reward: number,
+  now: number
+): { ok: false; msg: string } {
+  const wait = formatRankingPointsWait(
+    Math.max(0, (limit.retryAt ?? now + RANKING_POINTS_WINDOW_MS) - now)
+  );
+  const remaining =
+    limit.remaining > 0
+      ? ` Te ${limit.remaining === 1 ? "queda" : "quedan"} ${limit.remaining} punto${
+          limit.remaining === 1 ? "" : "s"
+        } y este código vale ${reward}.`
+      : "";
+
+  return {
+    ok: false,
+    msg: `Límite de ${RANKING_POINTS_PER_WINDOW} puntos cada 3 horas.${remaining} Inténtalo de nuevo en ${wait}. El código no se ha gastado.`,
+  };
+}
+
 /**
  * Canjea un código escrito a mano y suma sus puntos al ranking.
  *
@@ -438,6 +494,9 @@ export async function addRankingPoints(
  * código pasa de 0 a su premio (2, 3 o 4) cuando se cobra (con un
  * UPDATE condicional, así que dos navegadores a la vez no pueden
  * cobrarlo dos veces).
+ *
+ * Límite: 20 puntos por cuenta en una ventana móvil de 3 horas. Si
+ * el premio no cabe, el código sigue sin usarse.
  */
 export async function claimCodePoints(input: {
   code: string;
@@ -499,15 +558,48 @@ export async function claimCodePoints(input: {
      Los códigos antiguos no tienen `reward`: valen 2. */
   const reward = Math.max(1, Math.round(Number(row.reward ?? CODE_POINTS)));
 
-  /* Cobro único: sólo el primero que llegue cambia los puntos. */
+  /* Tope de 20 puntos en 3 horas. Primero se comprueba para devolver
+     un mensaje útil; el UPDATE lo vuelve a comprobar de forma
+     atómica para que dos canjes simultáneos no superen el límite. */
+  const recent = await getRecentClaimedPoints(db, username, now);
+  const limit = checkRankingPointsWindow(recent, reward, now);
+  if (!limit.allowed) return pointsLimitError(limit, reward, now);
+
+  /* Cobro único y límite atómico: sólo se marca el código si su
+     premio cabe en la ventana. `claimed_at` alimenta el cómputo de
+     los siguientes canjes en cuanto termina esta operación. */
   const result = (await db
     .prepare(
-      "UPDATE user_codes SET points = ? WHERE code = ? AND username = ? AND points = 0"
+      `UPDATE user_codes
+       SET points = ?, claimed_at = ?
+       WHERE code = ? AND username = ? AND points = 0
+         AND (
+           SELECT COALESCE(SUM(points), 0)
+           FROM user_codes
+           WHERE username = ?
+             AND points > 0
+             AND COALESCE(claimed_at, created_at) > ?
+         ) + ? <= ${RANKING_POINTS_PER_WINDOW}`
     )
-    .bind(reward, code, username)
+    .bind(
+      reward,
+      now,
+      code,
+      username,
+      username,
+      now - RANKING_POINTS_WINDOW_MS,
+      reward
+    )
     .run()) as { meta?: { changes?: number } } | null;
 
   if ((result?.meta?.changes ?? 0) === 0) {
+    /* Pudo ganar la carrera otro canje y agotar el tope justo ahora. */
+    const latest = checkRankingPointsWindow(
+      await getRecentClaimedPoints(db, username, now),
+      reward,
+      now
+    );
+    if (!latest.allowed) return pointsLimitError(latest, reward, now);
     return { ok: false, msg: "Ese código ya se canjeó." };
   }
 
