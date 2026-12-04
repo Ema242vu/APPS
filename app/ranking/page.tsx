@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import RankingIntro from "@/components/RankingIntro";
 import { loadAccount } from "@/lib/accounts";
 import { useAccount } from "@/lib/use-account";
 import {
@@ -34,6 +35,8 @@ export default function RankingPage() {
   const [claiming, setClaiming] = useState(false);
   const [claimMsg, setClaimMsg] = useState("");
   const [claimOk, setClaimOk] = useState(false);
+  const [introDone, setIntroDone] = useState(false);
+  const closeIntro = useCallback(() => setIntroDone(true), []);
 
   /* Canjea un código escrito a mano: suma sus puntos al ranking. */
   const claimPoints = async () => {
@@ -138,6 +141,9 @@ export default function RankingPage() {
 
   return (
     <div style={{ maxWidth: 640, margin: "0 auto", padding: "20px 16px 120px" }}>
+      {!introDone && ranking.length > 0 && (
+        <RankingIntro entries={ranking.slice(0, 3)} onDone={closeIntro} />
+      )}
       <Link
         href="/"
         className="bounce-click"
