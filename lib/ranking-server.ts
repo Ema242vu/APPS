@@ -16,6 +16,7 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { RANKING_LIMITS, RANKING_TOTAL_STEPS } from "@/lib/ranking-constants";
 import type { D1DatabaseLike } from "@/lib/d1-types";
+import { MAX_PROFILE_PHOTO_CHARS } from "@/lib/profile-constants";
 
 export class RankError extends Error {
   status: number;
@@ -221,6 +222,12 @@ export async function startOrResumeSession(input: {
   const status: SessionStatus = "ready";
   const goToken = randomToken();
   const expiresAt = now + RANKING_LIMITS.sessionTtlMs;
+  const storedPhoto =
+    typeof input.profilePhoto === "string" &&
+    input.profilePhoto.length > 0 &&
+    input.profilePhoto.length <= MAX_PROFILE_PHOTO_CHARS
+      ? input.profilePhoto
+      : null;
 
   await db
     .prepare(
@@ -233,7 +240,7 @@ export async function startOrResumeSession(input: {
       id,
       username,
       accountId,
-      typeof input.profilePhoto === "string" ? input.profilePhoto.slice(0, 500000) : null,
+      storedPhoto,
       slug,
       step,
       status,
@@ -251,7 +258,7 @@ export async function startOrResumeSession(input: {
     id,
     username,
     account_id: accountId,
-    profile_photo: typeof input.profilePhoto === "string" ? input.profilePhoto : null,
+    profile_photo: storedPhoto,
     slug,
     step,
     status,

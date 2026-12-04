@@ -2,6 +2,14 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { loadAccount, type Account } from "@/lib/accounts";
+import { syncProfilePhoto } from "@/lib/profile-photo";
+
+/** Publica la foto local en cuanto la cuenta está disponible. */
+function syncPhoto(account: Account | null): void {
+  if (account?.profilePhoto) {
+    void syncProfilePhoto(account.username, account.profilePhoto);
+  }
+}
 
 /**
  * Cuenta del usuario sin romper la hidratación.
@@ -20,19 +28,22 @@ export function useAccount() {
   const [ready, setReady] = useState(false);
 
   const refresh = useCallback(() => {
-    setAccount(loadAccount());
+    const next = loadAccount();
+    setAccount(next);
+    syncPhoto(next);
   }, []);
 
   useEffect(() => {
     /* eslint-disable react-hooks/set-state-in-effect */
-    setAccount(loadAccount());
+    const next = loadAccount();
+    setAccount(next);
     setReady(true);
     /* eslint-enable react-hooks/set-state-in-effect */
 
-    const handle = () => setAccount(loadAccount());
-    window.addEventListener("persons-account-change", handle);
-    return () => window.removeEventListener("persons-account-change", handle);
-  }, []);
+    syncPhoto(next);
+    window.addEventListener("persons-account-change", refresh);
+    return () => window.removeEventListener("persons-account-change", refresh);
+  }, [refresh]);
 
   return { account, ready, refresh };
 }

@@ -3,15 +3,8 @@
 import type { JSX } from "react";
 import { useState, useEffect } from "react";
 import { updateProfile } from "@/lib/accounts";
+import { compressProfilePhoto, syncProfilePhoto } from "@/lib/profile-photo";
 import { useAccount } from "@/lib/use-account";
-
-function dataUrl(file: File): Promise<string> {
-  return new Promise((resolve) => {
-    const r = new FileReader();
-    r.onload = () => resolve(r.result as string);
-    r.readAsDataURL(file);
-  });
-}
 
 export default function ProfileEditor(): JSX.Element {
   const { account: acc, ready, refresh } = useAccount();
@@ -19,6 +12,7 @@ export default function ProfileEditor(): JSX.Element {
   const [desc, setDesc] = useState("");
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
+  const [saving, setSaving] = useState(false);
 
   /* Cuando la cuenta termina de cargar (o cambia), rellenamos la
      descripción. Así el servidor y el cliente pintan lo mismo. */
@@ -30,22 +24,63 @@ export default function ProfileEditor(): JSX.Element {
 
   const handlePhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
-    if (!file.type.startsWith("image/")) return setErr("Sube una imagen.");
-    if (file.size > 2 * 1024 * 1024) return setErr("Máximo 2 MB.");
-    const url = await dataUrl(file);
-    setPhoto(url);
+
+    setErr("");
+    setMsg("");
+    try {
+      const url = await compressProfilePhoto(file);
+      setPhoto(url);
+      setMsg("Foto lista. Pulsa Guardar perfil para publicarla.");
+    } catch (error) {
+      setErr(
+        error instanceof Error
+          ? error.message
+          : "No se pudo procesar la imagen."
+      );
+    }
   };
 
-  const save = () => {
-    if (!acc) return;
-    updateProfile(acc, {
-      profilePhoto: photo ?? undefined,
-      description: desc.trim() || undefined,
-    });
-    refresh();
-    setMsg("Perfil guardado.");
+  const save = async () => {
+    if (!acc || saving) return;
+
+    setSaving(true);
     setErr("");
+    setMsg("");
+
+    try {
+      /* Si no se elige una foto nueva, se conserva la que ya había. */
+      const nextPhoto = photo ?? acc.profilePhoto;
+      const next = updateProfile(acc, {
+        profilePhoto: nextPhoto,
+        description: desc.trim() || undefined,
+      });
+
+      setPhoto(null);
+      refresh();
+
+      if (!next.profilePhoto) {
+        setMsg("Perfil guardado.");
+        return;
+      }
+
+      const published = await syncProfilePhoto(
+        next.username,
+        next.profilePhoto
+      );
+      if (published) {
+        setMsg(
+          "Perfil guardado. Tu foto ya se ve en el ranking y en tu perfil público."
+        );
+      } else {
+        setErr(
+          "Perfil guardado, pero la foto no se pudo publicar. Revisa tu conexión e inténtalo de nuevo."
+        );
+      }
+    } finally {
+      setSaving(false);
+    }
   };
 
   if (!ready || !acc) return <div>Cargando cuenta...</div>;
@@ -88,6 +123,9 @@ export default function ProfileEditor(): JSX.Element {
             Foto de perfil (JPG/PNG/WebP, máx. 2 MB)
           </label>
           <input type="file" accept="image/*" onChange={handlePhoto} />
+          <p style={{ margin: "6px 0 0", fontSize: 11, color: "#6b7280", lineHeight: 1.5 }}>
+            Se recorta en cuadrado y se publica en el ranking.
+          </p>
         </div>
       </div>
 
@@ -117,6 +155,7 @@ export default function ProfileEditor(): JSX.Element {
 
       <button
         onClick={save}
+        disabled={saving}
         className="bounce-click"
         style={{
           width: "100%",
@@ -126,11 +165,12 @@ export default function ProfileEditor(): JSX.Element {
           background: "#facc15",
           color: "#000",
           fontWeight: 700,
-          cursor: "pointer",
+          cursor: saving ? "wait" : "pointer",
+          opacity: saving ? 0.65 : 1,
           fontSize: 15,
         }}
       >
-        Guardar perfil
+        {saving ? "Guardando..." : "Guardar perfil"}
       </button>
     </div>
   );

@@ -21,6 +21,7 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { D1DatabaseLike } from "@/lib/d1-types";
 import { hashIp } from "@/lib/ranking-server";
+import { MAX_PROFILE_PHOTO_CHARS } from "@/lib/profile-constants";
 
 type Db = D1DatabaseLike;
 
@@ -384,6 +385,12 @@ export async function addRankingPoints(
   const database = db ?? (await getDb());
   await ensureSchema(database);
   const stamp = now ?? Date.now();
+  const storedPhoto =
+    typeof profilePhoto === "string" &&
+    profilePhoto.length > 0 &&
+    profilePhoto.length <= MAX_PROFILE_PHOTO_CHARS
+      ? profilePhoto
+      : null;
 
   /* Que la cuenta exista en el ranking aunque no haya descargado nada. */
   await database
@@ -392,10 +399,7 @@ export async function addRankingPoints(
        VALUES (?, ?, 0, datetime('now'))
        ON CONFLICT(username) DO NOTHING`
     )
-    .bind(
-      username,
-      typeof profilePhoto === "string" ? profilePhoto.slice(0, 500000) : null
-    )
+    .bind(username, storedPhoto)
     .run();
 
   /* Puntos extra para el ranking. */

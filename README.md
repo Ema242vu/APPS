@@ -265,6 +265,11 @@ Al pulsar cualquier nombre del ranking (o del historial de puntos) se abre
 - Los **giros de la ruleta**: cuántos lleva y cada giro con su hora.
 - Los **códigos obtenidos** con los anuncios: cuántos, para qué eran (ranking
   o giro), cada cuánto los consigue y la hora de cada uno.
+- La **foto de perfil** del usuario, visible también en el ranking. Se recorta
+  a un cuadrado de 320×320, se guarda en `accounts.profile_photo` y se publica
+  al pulsar "Guardar perfil" (`POST /api/profile/photo`). Las fotos antiguas
+  que sólo estaban en el navegador se sincronizan automáticamente al abrir la
+  web. Son públicas, igual que el resto del perfil.
 
 Las horas se muestran en la **hora local del visitante**. Nunca se muestran
 los códigos en sí: son privados y de un solo uso.
