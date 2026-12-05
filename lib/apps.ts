@@ -6876,6 +6876,27 @@ export const apps: {
   hasPremiumSection: false,
   modFeatures: ["Compras desbloqueadas"],
 },
+{
+  "slug": "ea-sports-fc-mobile",
+  "name": "EA SPORTS FC Mobile",
+  "description": "¡Vive la emoción del fútbol con EA SPORTS FC Mobile! Disfruta de partidos intensos, construye tu equipo ideal y compite con las estrellas más importantes del fútbol mundial.",
+  "longDescription": "EA SPORTS FC Mobile lleva la experiencia del fútbol a tu dispositivo Android. Crea y personaliza tu propio equipo, ficha jugadores de élite y participa en emocionantes encuentros para demostrar tus habilidades en el terreno de juego. Disfruta de diferentes modos de juego, competiciones, eventos especiales y una amplia selección de futbolistas de distintas ligas y clubes. Esta versión 28.1.01 ofrece una experiencia futbolística para los amantes del deporte rey. ¡Construye tu equipo definitivo y conquista el campo!",
+  "link": "https://alpharede.com/EASPORTSFCSoccerMobile9MODPowerByATLKDSxPERSONS",
+  "altLinks": [],
+  "iconUrl": "https://media.es.wired.com/photos/64dad651532fc59e0e8d53a4/1:1/w_1080,h_1080,c_limit/EA%20Sports.jpg",
+  "emoji": "⚽",
+  "category": "Juegos",
+  "isTop": false,
+  "isNew": true,
+  "version": "28.1.01",
+  "size": "331 MB",
+  "updated": "Dic 2026",
+  "glow": "rgba(0, 150, 255, 0.4)",
+  "border": "rgba(0, 150, 255, 0.6)",
+  "text": "#0096ff",
+  "developer": "Electronic Arts (EA)",
+  "rating": 4.5
+},
 ];
 
 export const categorias = ["Todas", "Video", "Música", "Social", "Herramientas", "Educación", "Juegos", "+18"];
@@ -6891,6 +6912,7 @@ export type App = (typeof apps)[number];
 
 /* Orden manual de 'Últimas actualizaciones': lo más nuevo arriba. */
 export const recentOrder: string[] = [
+  "ea-sports-fc-mobile",
   "alarmy",
   "movie-plus-premium",
   "stick-vs-zombies",
