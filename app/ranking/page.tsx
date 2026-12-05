@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import RankingIntro from "@/components/RankingIntro";
+import styles from "./ranking.module.css";
 import { loadAccount } from "@/lib/accounts";
 import { useAccount } from "@/lib/use-account";
 import {
@@ -13,6 +14,12 @@ import {
 } from "@/lib/ranking";
 import { formatPointTime, timeAgo } from "@/lib/time-format";
 import { RANKING_POINTS_PER_WINDOW } from "@/lib/points-limit";
+
+const AMBIENT_STARS = Array.from({ length: 14 }, (_, i) => ({
+  x: (i * 37 + 9) % 100,
+  y: (i * 53 + 6) % 100,
+  delay: (i % 7) * 0.55,
+}));
 
 export default function RankingPage() {
   const { account: acc, ready } = useAccount();
@@ -140,13 +147,34 @@ export default function RankingPage() {
   const myPos = acc ? ranking.findIndex((r) => r.username === acc.username) + 1 : null;
 
   return (
-    <div style={{ maxWidth: 640, margin: "0 auto", padding: "20px 16px 120px" }}>
+    <div
+      className={styles.page}
+      style={{ maxWidth: 640, margin: "0 auto", padding: "20px 16px 120px" }}
+    >
+      <div className={styles.ambient} aria-hidden="true">
+        <span className={`${styles.orb} ${styles.orbGold}`} />
+        <span className={`${styles.orb} ${styles.orbPurple}`} />
+        <span className={`${styles.orb} ${styles.orbBlue}`} />
+        {AMBIENT_STARS.map((star, i) => (
+          <span
+            key={i}
+            className={styles.star}
+            style={
+              {
+                "--x": `${star.x}%`,
+                "--y": `${star.y}%`,
+                "--delay": `${star.delay}s`,
+              } as CSSProperties
+            }
+          />
+        ))}
+      </div>
       {!introDone && ranking.length > 0 && (
         <RankingIntro entries={ranking.slice(0, 3)} onDone={closeIntro} />
       )}
       <Link
         href="/"
-        className="bounce-click"
+        className={`bounce-click ${styles.backLink}`}
         style={{
           display: "inline-flex",
           alignItems: "center",
@@ -164,11 +192,13 @@ export default function RankingPage() {
         ← Volver a la tienda
       </Link>
 
-      <h2 style={{ margin: "0 0 8px", fontSize: 20, fontWeight: 800 }}>🏆 Top de puntos</h2>
-      <p style={{ margin: "0 0 8px", fontSize: 13, color: "#9ca3af" }}>
+      <h2 className={styles.pageTitle} style={{ margin: "0 0 8px", fontSize: 20, fontWeight: 800 }}>
+        🏆 Top de puntos
+      </h2>
+      <p className={styles.introText} style={{ margin: "0 0 8px", fontSize: 13, color: "#9ca3af" }}>
         Ranking global de quién más puntos tiene (sólo los códigos de alpha).
       </p>
-      <p style={{ margin: "0 0 18px", fontSize: 12, color: "#6b7280" }}>
+      <p className={styles.introText} style={{ margin: "0 0 18px", fontSize: 12, color: "#6b7280" }}>
         ℹ️ Los códigos del <strong>método normal</strong> dan{" "}
         <strong>2 puntos</strong>. El <strong>método especial</strong> da{" "}
         <strong>3 puntos</strong> y tiene un <strong>40% de probabilidad de dar
@@ -179,7 +209,7 @@ export default function RankingPage() {
       {/* Generador de códigos: el enlace de alpha apunta a /codigos */}
       <a
         href="/api/codes/go"
-        className="bounce-click"
+        className={`bounce-click ${styles.actionButton}`}
         style={{
           display: "block",
           marginBottom: 18,
@@ -211,7 +241,7 @@ export default function RankingPage() {
       {/* Método especial: SOLO los 4 links nuevos → 3 pts (40% de 4) */}
       <a
         href="/api/codes/go?method=bonus"
-        className="bounce-click"
+        className={`bounce-click ${styles.specialButton}`}
         style={{
           display: "block",
           marginBottom: 8,
@@ -242,6 +272,7 @@ export default function RankingPage() {
 
       {/* Canjear un código a mano: aquí es donde se suman los puntos */}
       <div
+        className={styles.claimCard}
         style={{
           marginBottom: 18,
           padding: 16,
@@ -261,6 +292,7 @@ export default function RankingPage() {
         </p>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <input
+            className={styles.claimInput}
             value={claimCode}
             onChange={(e) => setClaimCode(e.target.value.toUpperCase())}
             placeholder="PERS-XXXXXXX"
@@ -281,7 +313,7 @@ export default function RankingPage() {
           <button
             onClick={claimPoints}
             disabled={claiming}
-            className="bounce-click"
+            className={`bounce-click ${styles.claimButton}`}
             style={{
               padding: "12px 20px",
               borderRadius: 12,
@@ -298,6 +330,8 @@ export default function RankingPage() {
         </div>
         {claimMsg && (
           <p
+            key={claimMsg}
+            className={styles.claimMessage}
             style={{
               margin: "10px 0 0 0",
               fontSize: 12,
@@ -313,7 +347,7 @@ export default function RankingPage() {
       {/* Ruleta de premios */}
       <Link
         href="/ruleta"
-        className="bounce-click"
+        className={`bounce-click ${styles.rouletteButton}`}
         style={{
           display: "block",
           marginBottom: 18,
@@ -343,6 +377,7 @@ export default function RankingPage() {
 
       {!ready ? null : !acc ? (
         <div
+          className={styles.loginCard}
           style={{
             padding: "18px",
             borderRadius: 16,
@@ -376,6 +411,7 @@ export default function RankingPage() {
       ) : (
         <>
           <div
+            className={styles.accountCard}
             style={{
               marginBottom: 16,
               padding: 14,
@@ -417,12 +453,20 @@ export default function RankingPage() {
             </div>
           </div>
 
-          <h3 style={{ margin: "0 0 12px", fontSize: 15, fontWeight: 700, color: "#facc15" }}>
+          <h3
+            className={styles.sectionTitle}
+            style={{ margin: "0 0 12px", fontSize: 15, fontWeight: 700, color: "#facc15" }}
+          >
             📊 Top general
+            <span className={styles.liveBadge}>EN VIVO</span>
           </h3>
           {ranking.length === 0 ? (
             <p style={{ color: "#9ca3af", fontSize: 13 }}>Aún no hay puntos registrados.</p>
-          ) : (            <div style={{ borderRadius: 14, border: "1px solid rgba(255,255,255,0.06)", overflow: "hidden" }}>
+          ) : (
+            <div
+              className={styles.rankingList}
+              style={{ borderRadius: 14, border: "1px solid rgba(255,255,255,0.06)", overflow: "hidden" }}
+            >
               {ranking.map((entry, i) => {
                 const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `${i + 1}.`;
                 const isMe = acc && entry.username === acc.username;
@@ -430,19 +474,31 @@ export default function RankingPage() {
                   <Link
                     key={entry.username}
                     href={`/perfil/${encodeURIComponent(entry.username)}`}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 12,
-                      padding: "10px 14px",
-                      borderBottom:
-                        i < ranking.length - 1 ? "1px solid rgba(255,255,255,0.04)" : "none",
-                      background: isMe ? "rgba(250,204,21,0.08)" : "transparent",
-                      textDecoration: "none",
-                      color: "inherit",
-                    }}
+                    className={`${styles.rankRow} ${
+                      i === 0
+                        ? styles.topOne
+                        : i === 1
+                          ? styles.topTwo
+                          : i === 2
+                            ? styles.topThree
+                            : ""
+                    } ${isMe ? styles.isMe : ""}`}
+                    style={
+                      {
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 12,
+                        padding: "10px 14px",
+                        borderBottom:
+                          i < ranking.length - 1 ? "1px solid rgba(255,255,255,0.04)" : "none",
+                        textDecoration: "none",
+                        color: "inherit",
+                        "--i": Math.min(i, 12),
+                      } as CSSProperties
+                    }
                   >
                     <span
+                      className={styles.medal}
                       style={{
                         fontSize: 16,
                         fontWeight: 800,
@@ -454,6 +510,7 @@ export default function RankingPage() {
                       {medal}
                     </span>
                     <div
+                      className={styles.avatar}
                       style={{
                         width: 34,
                         height: 34,
@@ -496,16 +553,16 @@ export default function RankingPage() {
                         </p>
                       ) : null}                    </div>
                     <span
+                      className={styles.points}
                       style={{
                         fontSize: 14,
-                        color: "#9ca3af",
                         fontWeight: 600,
                         whiteSpace: "nowrap",
                       }}
                     >
                       {`${entry.downloads} punto${entry.downloads !== 1 ? "s" : ""}`}
                     </span>
-                    <span style={{ color: "#6b7280", fontSize: 16, flexShrink: 0 }} aria-hidden>
+                    <span className={styles.arrow} style={{ color: "#6b7280", fontSize: 16, flexShrink: 0 }} aria-hidden>
                       ›
                     </span>
                   </Link>
@@ -517,7 +574,7 @@ export default function RankingPage() {
       )}
 
       {/* Historial público de puntos: hora exacta + origen */}
-      <div style={{ marginTop: 28 }}>
+      <div className={styles.historySection} style={{ marginTop: 28 }}>
         <h3 style={{ margin: "0 0 6px", fontSize: 15, fontWeight: 700, color: "#facc15" }}>
           🕒 Historial de puntos
         </h3>
@@ -533,6 +590,7 @@ export default function RankingPage() {
           </p>
         ) : (
           <div
+            className={styles.historyList}
             style={{
               borderRadius: 14,
               border: "1px solid rgba(255,255,255,0.06)",
@@ -543,18 +601,22 @@ export default function RankingPage() {
               <Link
                 key={`${ev.username}-${ev.createdAt}-${i}`}
                 href={`/perfil/${encodeURIComponent(ev.username)}`}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 12,
-                  padding: "10px 14px",
-                  borderBottom:
-                    i < events.length - 1 ? "1px solid rgba(255,255,255,0.04)" : "none",
-                  textDecoration: "none",
-                  color: "inherit",
-                }}
+                className={styles.eventRow}
+                style={
+                  {
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 12,
+                    padding: "10px 14px",
+                    borderBottom:
+                      i < events.length - 1 ? "1px solid rgba(255,255,255,0.04)" : "none",
+                    textDecoration: "none",
+                    color: "inherit",
+                    "--i": Math.min(i, 12),
+                  } as CSSProperties
+                }
               >
-                <span style={{ fontSize: 18 }} aria-hidden>
+                <span className={styles.giftIcon} style={{ fontSize: 18 }} aria-hidden>
                   🎁
                 </span>
                 <div style={{ flex: 1, minWidth: 0 }}>
@@ -569,7 +631,7 @@ export default function RankingPage() {
                     }}
                   >
                     {ev.username}{" "}
-                    <span style={{ color: "#4ade80", fontWeight: 800 }}>+{ev.points} pts</span>
+                    <span className={styles.newPoints} style={{ color: "#4ade80", fontWeight: 800 }}>+{ev.points} pts</span>
                   </p>
                   <p style={{ margin: "2px 0 0", fontSize: 11, color: "#9ca3af" }}>
                     Código de alpha · {formatPointTime(ev.createdAt)}
@@ -578,7 +640,7 @@ export default function RankingPage() {
                 <span style={{ fontSize: 11, color: "#6b7280", whiteSpace: "nowrap" }}>
                   {timeAgo(ev.createdAt)}
                 </span>
-                <span style={{ color: "#6b7280", fontSize: 16, flexShrink: 0 }} aria-hidden>
+                <span className={styles.arrow} style={{ color: "#6b7280", fontSize: 16, flexShrink: 0 }} aria-hidden>
                   ›
                 </span>
               </Link>

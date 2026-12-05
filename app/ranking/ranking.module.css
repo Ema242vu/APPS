@@ -1,0 +1,519 @@
+.page {
+  position: relative;
+  isolation: isolate;
+  animation: pageIn 0.45s ease-out both;
+}
+
+.ambient {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.orb {
+  position: absolute;
+  width: 230px;
+  height: 230px;
+  border-radius: 50%;
+  opacity: 0.12;
+  filter: blur(65px);
+  animation: orbFloat 11s ease-in-out infinite;
+}
+
+.orbGold {
+  top: 3%;
+  right: -90px;
+  background: #facc15;
+}
+
+.orbPurple {
+  top: 38%;
+  left: -120px;
+  background: #a855f7;
+  animation-delay: -4s;
+}
+
+.orbBlue {
+  top: 72%;
+  right: -100px;
+  background: #38bdf8;
+  animation-delay: -7s;
+}
+
+.star {
+  --x: 50%;
+  --y: 50%;
+  --delay: 0s;
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  opacity: 0;
+  background: #fde68a;
+  box-shadow: 0 0 9px #facc15;
+  animation: starTwinkle 4.5s ease-in-out var(--delay) infinite;
+}
+
+.backLink {
+  animation: slideIn 0.45s ease-out both;
+  transition: color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.backLink:hover {
+  color: #fde68a;
+  border-color: rgba(250, 204, 21, 0.42);
+  transform: translateX(-3px);
+}
+
+.pageTitle {
+  animation: titleReveal 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.08s both;
+}
+
+.introText {
+  animation: fadeUp 0.5s ease-out 0.16s both;
+}
+
+.actionButton,
+.specialButton,
+.rouletteButton {
+  position: relative;
+  overflow: hidden;
+  animation: buttonIn 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.2s backwards;
+  transition: transform 0.22s ease, filter 0.22s ease;
+}
+
+.specialButton {
+  animation-delay: 0.28s;
+}
+
+.rouletteButton {
+  animation-delay: 0.36s;
+}
+
+.actionButton::after,
+.specialButton::after,
+.rouletteButton::after {
+  content: "";
+  position: absolute;
+  top: -70%;
+  left: -45%;
+  width: 32%;
+  height: 240%;
+  opacity: 0.65;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+  transform: rotate(24deg);
+  pointer-events: none;
+  animation: buttonShine 3.8s ease-in-out 1s infinite;
+}
+
+.specialButton::after {
+  animation-delay: 1.7s;
+}
+
+.rouletteButton::after {
+  animation-delay: 2.3s;
+}
+
+.actionButton:hover,
+.specialButton:hover,
+.rouletteButton:hover {
+  filter: brightness(1.1) saturate(1.1);
+  transform: translateY(-2px) scale(1.012);
+}
+
+.claimCard,
+.loginCard,
+.accountCard {
+  position: relative;
+  overflow: hidden;
+  animation: cardIn 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.3s backwards;
+}
+
+.claimCard::before,
+.accountCard::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -60%;
+  width: 45%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #fde68a, transparent);
+  animation: borderTravel 4.5s linear infinite;
+}
+
+.accountCard::after {
+  content: "";
+  position: absolute;
+  inset: -80% 45% -80% -30%;
+  opacity: 0.1;
+  background: linear-gradient(110deg, transparent, #facc15, transparent);
+  transform: rotate(12deg);
+  animation: accountGlow 5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.claimInput {
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.claimInput:focus {
+  outline: none;
+  border-color: rgba(250, 204, 21, 0.7) !important;
+  background: rgba(250, 204, 21, 0.055) !important;
+  box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.1), 0 0 22px rgba(250, 204, 21, 0.08);
+}
+
+.claimButton {
+  transition: transform 0.2s ease, filter 0.2s ease, box-shadow 0.2s ease;
+}
+
+.claimButton:not(:disabled):hover {
+  filter: brightness(1.08);
+  box-shadow: 0 0 22px rgba(74, 222, 128, 0.22);
+  transform: translateY(-1px);
+}
+
+.claimMessage {
+  animation: messagePop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.sectionTitle {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  animation: fadeUp 0.45s ease-out both;
+}
+
+.liveBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px;
+  border: 1px solid rgba(74, 222, 128, 0.2);
+  border-radius: 999px;
+  color: #86efac;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  background: rgba(74, 222, 128, 0.06);
+}
+
+.liveBadge::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #4ade80;
+  box-shadow: 0 0 8px #4ade80;
+  animation: livePulse 1.7s ease-out infinite;
+}
+
+.rankingList,
+.historyList {
+  animation: listIn 0.55s ease-out 0.1s backwards;
+}
+
+.rankRow,
+.eventRow {
+  position: relative;
+  animation: rowIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation-delay: calc(0.06s + var(--i, 0) * 45ms);
+  transition: transform 0.22s ease, background 0.22s ease, box-shadow 0.22s ease;
+}
+
+.rankRow::after,
+.eventRow::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.045), transparent 80%);
+  transform: translateX(-45%);
+  transition: opacity 0.25s ease, transform 0.45s ease;
+  pointer-events: none;
+}
+
+.rankRow:hover,
+.eventRow:hover {
+  z-index: 2;
+  background: rgba(255, 255, 255, 0.045);
+  box-shadow: inset 3px 0 0 rgba(250, 204, 21, 0.55);
+  transform: translateX(4px);
+}
+
+.rankRow:hover::after,
+.eventRow:hover::after {
+  opacity: 1;
+  transform: translateX(45%);
+}
+
+.topOne {
+  background: linear-gradient(90deg, rgba(250, 204, 21, 0.13), rgba(250, 204, 21, 0.025));
+  box-shadow: inset 3px 0 0 #facc15;
+}
+
+.topTwo {
+  background: linear-gradient(90deg, rgba(148, 163, 184, 0.085), transparent);
+  box-shadow: inset 3px 0 0 rgba(148, 163, 184, 0.7);
+}
+
+.topThree {
+  background: linear-gradient(90deg, rgba(205, 116, 102, 0.085), transparent);
+  box-shadow: inset 3px 0 0 rgba(205, 116, 102, 0.72);
+}
+
+.isMe {
+  background: rgba(250, 204, 21, 0.08);
+}
+
+.topOne.isMe {
+  background: linear-gradient(90deg, rgba(250, 204, 21, 0.2), rgba(250, 204, 21, 0.05));
+}
+
+.topOne:hover {
+  background: linear-gradient(90deg, rgba(250, 204, 21, 0.2), rgba(250, 204, 21, 0.06));
+  box-shadow: inset 3px 0 0 #facc15, 0 0 24px rgba(250, 204, 21, 0.08);
+}
+
+.medal {
+  display: inline-block;
+  text-align: center;
+  transform-origin: 50% 70%;
+}
+
+.topOne .medal {
+  animation: medalFloat 2.2s ease-in-out infinite;
+  filter: drop-shadow(0 0 7px rgba(250, 204, 21, 0.55));
+}
+
+.topTwo .medal,
+.topThree .medal {
+  animation: medalFloat 2.8s ease-in-out 0.4s infinite;
+}
+
+.avatar {
+  transition: transform 0.25s cubic-bezier(0.2, 1.4, 0.4, 1), border-color 0.25s ease;
+}
+
+.rankRow:hover .avatar {
+  border-color: rgba(250, 204, 21, 0.65) !important;
+  transform: scale(1.13) rotate(3deg);
+}
+
+.topOne .avatar {
+  box-shadow: 0 0 15px rgba(250, 204, 21, 0.16);
+  animation: avatarPulse 2.8s ease-in-out infinite;
+}
+
+.points {
+  color: #9ca3af;
+  transition: color 0.2s ease, text-shadow 0.2s ease;
+}
+
+.topOne .points {
+  color: #fbbf24;
+  text-shadow: 0 0 12px rgba(250, 204, 21, 0.18);
+}
+
+.topTwo .points {
+  color: #cbd5e1;
+}
+
+.topThree .points {
+  color: #e29a88;
+}
+
+.arrow {
+  transition: transform 0.22s ease, color 0.22s ease;
+}
+
+.rankRow:hover .arrow,
+.eventRow:hover .arrow {
+  color: #facc15 !important;
+  transform: translateX(4px);
+}
+
+.historySection {
+  animation: fadeUp 0.55s ease-out 0.2s backwards;
+}
+
+.eventRow {
+  animation-name: eventIn;
+}
+
+.giftIcon {
+  display: inline-block;
+  animation: giftBob 2.8s ease-in-out infinite;
+}
+
+.eventRow:hover .giftIcon {
+  animation: giftSpin 0.55s ease-out;
+}
+
+.newPoints {
+  display: inline-block;
+  animation: pointsGlow 2.4s ease-in-out infinite;
+}
+
+@keyframes pageIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes orbFloat {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(20px, -28px, 0) scale(1.15); }
+}
+
+@keyframes starTwinkle {
+  0%, 100% { opacity: 0; transform: translateY(8px) scale(0.5); }
+  45% { opacity: 0.65; transform: translateY(-5px) scale(1.2); }
+  70% { opacity: 0.15; transform: translateY(-13px) scale(0.8); }
+}
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(-14px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes titleReveal {
+  from { opacity: 0; transform: translateY(12px); letter-spacing: 3px; }
+  to { opacity: 1; transform: translateY(0); letter-spacing: 0; }
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes buttonIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes buttonShine {
+  0%, 55% { left: -45%; }
+  85%, 100% { left: 125%; }
+}
+
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(13px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes borderTravel {
+  to { left: 125%; }
+}
+
+@keyframes accountGlow {
+  0%, 100% { transform: translateX(-20%) rotate(12deg); opacity: 0.04; }
+  50% { transform: translateX(80%) rotate(12deg); opacity: 0.13; }
+}
+
+@keyframes messagePop {
+  from { opacity: 0; transform: translateY(5px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes livePulse {
+  0% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.65); }
+  75%, 100% { box-shadow: 0 0 0 6px rgba(74, 222, 128, 0); }
+}
+
+@keyframes listIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes rowIn {
+  from { opacity: 0; transform: translateX(-14px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes eventIn {
+  from { opacity: 0; transform: translateY(9px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes medalFloat {
+  0%, 100% { transform: translateY(0) rotate(-4deg); }
+  50% { transform: translateY(-3px) rotate(5deg); }
+}
+
+@keyframes avatarPulse {
+  0%, 100% { box-shadow: 0 0 10px rgba(250, 204, 21, 0.1); }
+  50% { box-shadow: 0 0 21px rgba(250, 204, 21, 0.3); }
+}
+
+@keyframes giftBob {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(-2px) rotate(-7deg); }
+}
+
+@keyframes giftSpin {
+  from { transform: rotate(-15deg) scale(0.85); }
+  to { transform: rotate(0) scale(1.15); }
+}
+
+@keyframes pointsGlow {
+  0%, 100% { text-shadow: 0 0 0 rgba(74, 222, 128, 0); }
+  50% { text-shadow: 0 0 10px rgba(74, 222, 128, 0.42); }
+}
+
+@media (hover: none) {
+  .rankRow:active,
+  .eventRow:active {
+    background: rgba(250, 204, 21, 0.08);
+    transform: scale(0.99);
+  }
+
+  .actionButton:active,
+  .specialButton:active,
+  .rouletteButton:active {
+    filter: brightness(1.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page,
+  .orb,
+  .star,
+  .backLink,
+  .pageTitle,
+  .introText,
+  .actionButton,
+  .specialButton,
+  .rouletteButton,
+  .actionButton::after,
+  .specialButton::after,
+  .rouletteButton::after,
+  .claimCard,
+  .loginCard,
+  .accountCard,
+  .claimCard::before,
+  .accountCard::before,
+  .accountCard::after,
+  .claimMessage,
+  .sectionTitle,
+  .liveBadge::before,
+  .rankingList,
+  .historyList,
+  .rankRow,
+  .eventRow,
+  .medal,
+  .avatar,
+  .giftIcon,
+  .newPoints,
+  .historySection {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .ambient {
+    display: none;
+  }
+}
