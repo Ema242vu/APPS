@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import RankingIntro from "@/components/RankingIntro";
+import RankingCountdown from "./RankingCountdown";
 import styles from "./ranking.module.css";
 import { loadAccount } from "@/lib/accounts";
 import { useAccount } from "@/lib/use-account";
@@ -43,6 +44,7 @@ export default function RankingPage() {
   const [claimMsg, setClaimMsg] = useState("");
   const [claimOk, setClaimOk] = useState(false);
   const [introDone, setIntroDone] = useState(false);
+  const [pointsClosed, setPointsClosed] = useState(false);
   const closeIntro = useCallback(() => setIntroDone(true), []);
 
   /* Canjea un código escrito a mano: suma sus puntos al ranking. */
@@ -206,12 +208,17 @@ export default function RankingPage() {
         <strong>Descargar apps no suma nada</strong> al ranking.
       </p>
 
+      <RankingCountdown onClosedChange={setPointsClosed} />
+
       {/* Generador de códigos: el enlace de alpha apunta a /codigos */}
       <a
         href="/api/codes/go"
+        aria-disabled={pointsClosed}
         className={`bounce-click ${styles.actionButton}`}
         style={{
           display: "block",
+          opacity: pointsClosed ? 0.45 : 1,
+          pointerEvents: pointsClosed ? "none" : "auto",
           marginBottom: 18,
           padding: "16px 18px",
           borderRadius: 16,
@@ -241,9 +248,12 @@ export default function RankingPage() {
       {/* Método especial: SOLO los 4 links nuevos → 3 pts (40% de 4) */}
       <a
         href="/api/codes/go?method=bonus"
+        aria-disabled={pointsClosed}
         className={`bounce-click ${styles.specialButton}`}
         style={{
           display: "block",
+          opacity: pointsClosed ? 0.45 : 1,
+          pointerEvents: pointsClosed ? "none" : "auto",
           marginBottom: 8,
           padding: "16px 18px",
           borderRadius: 16,
@@ -296,7 +306,7 @@ export default function RankingPage() {
             value={claimCode}
             onChange={(e) => setClaimCode(e.target.value.toUpperCase())}
             placeholder="PERS-XXXXXXX"
-            disabled={claiming}
+            disabled={claiming || pointsClosed}
             style={{
               flex: 1,
               minWidth: 180,
@@ -312,20 +322,20 @@ export default function RankingPage() {
           />
           <button
             onClick={claimPoints}
-            disabled={claiming}
+            disabled={claiming || pointsClosed}
             className={`bounce-click ${styles.claimButton}`}
             style={{
               padding: "12px 20px",
               borderRadius: 12,
               border: "none",
-              background: claiming ? "#64748b" : "#22c55e",
+              background: claiming || pointsClosed ? "#64748b" : "#22c55e",
               color: "#fff",
               fontWeight: 800,
               fontSize: 14,
-              cursor: claiming ? "wait" : "pointer",
+              cursor: pointsClosed ? "not-allowed" : claiming ? "wait" : "pointer",
             }}
           >
-            {claiming ? "Canjeando..." : "Canjear"}
+            {pointsClosed ? "Ranking cerrado" : claiming ? "Canjeando..." : "Canjear"}
           </button>
         </div>
         {claimMsg && (

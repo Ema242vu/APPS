@@ -25,6 +25,7 @@ import { MAX_PROFILE_PHOTO_CHARS } from "@/lib/profile-constants";
 import {
   checkRankingPointsWindow,
   formatRankingPointsWait,
+  isRankingPointsClosed,
   RANKING_POINTS_PER_WINDOW,
   RANKING_POINTS_WINDOW_MS,
   type RankingPointWindowEvent,
@@ -508,6 +509,12 @@ export async function claimCodePoints(input: {
 
   if (!code) return { ok: false, msg: "Escribe un código." };
   if (!username) return { ok: false, msg: "Inicia sesión para canjear tu código." };
+  if (isRankingPointsClosed()) {
+    return {
+      ok: false,
+      msg: "La recepción de puntos ha terminado. El ranking está cerrado; el código no se ha gastado.",
+    };
+  }
 
   const db = await getDb();
   await ensureSchema(db);
