@@ -2,16 +2,17 @@
    POST /api/codes/redeem
 
    Canjea un código generado en /codigos por 30 minutos sin
-   pasos de verificación. Un código = un canje.
+   pasos. La cuenta sale de la sesión segura del servidor.
    ============================================================ */
 
 import { NextResponse } from "next/server";
+import { getSessionUser } from "@/lib/auth-server";
 import { CodeError, redeemCode } from "@/lib/codes-server";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
-  let body: { code?: string; username?: string } = {};
+  let body: { code?: string } = {};
   try {
     body = await req.json();
   } catch {
@@ -19,9 +20,17 @@ export async function POST(req: Request) {
   }
 
   try {
+    const session = await getSessionUser();
+    if (!session) {
+      return NextResponse.json(
+        { ok: false, msg: "Inicia sesión para canjear códigos." },
+        { status: 401 }
+      );
+    }
+
     const result = await redeemCode({
       code: body.code ?? "",
-      username: body.username ?? "",
+      username: session.username,
     });
 
     return NextResponse.json(result, { status: result.ok ? 200 : 400 });

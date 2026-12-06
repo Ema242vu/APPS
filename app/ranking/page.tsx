@@ -5,7 +5,6 @@ import Link from "next/link";
 import RankingIntro from "@/components/RankingIntro";
 import RankingCountdown from "./RankingCountdown";
 import styles from "./ranking.module.css";
-import { loadAccount } from "@/lib/accounts";
 import { useAccount } from "@/lib/use-account";
 import {
   getPointEvents,
@@ -56,8 +55,7 @@ export default function RankingPage() {
       return;
     }
 
-    const account = loadAccount();
-    if (!account) {
+    if (!acc) {
       setClaimOk(false);
       setClaimMsg("Inicia sesión en Cuenta para canjear códigos.");
       return;
@@ -70,11 +68,8 @@ export default function RankingPage() {
       const res = await fetch("/api/codes/claim", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          code,
-          username: account.username,
-          profilePhoto: account.profilePhoto,
-        }),
+        credentials: "same-origin",
+        body: JSON.stringify({ code }),
       });
       const data = await res.json().catch(() => null);
 
@@ -90,7 +85,7 @@ export default function RankingPage() {
       /* Recargamos el ranking para ver los puntos nuevos. */
       const list = await getRanking();
       setRanking(list);
-      const me = await getUserRanking(account.username);
+      const me = await getUserRanking(acc.username);
       setVerified(me);
       setEvents(await getPointEvents());
     } catch {
@@ -105,8 +100,6 @@ export default function RankingPage() {
     const load = async () => {
       setLoading(true);
       setRanking(await getRanking());
-      const account = loadAccount();
-      setVerified(account ? await getUserRanking(account.username) : null);
       setEvents(await getPointEvents());
       setLoading(false);
     };
@@ -117,6 +110,18 @@ export default function RankingPage() {
     window.addEventListener("persons-account-change", handle);
     return () => window.removeEventListener("persons-account-change", handle);
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadMine = async () => {
+      const me = acc ? await getUserRanking(acc.username) : null;
+      if (!cancelled) setVerified(me);
+    };
+    loadMine();
+    return () => {
+      cancelled = true;
+    };
+  }, [acc]);
 
   /* El historial es público: se refresca solo cada minuto. */
   useEffect(() => {

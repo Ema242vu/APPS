@@ -160,7 +160,8 @@ export async function syncProfilePhoto(
       const res = await fetch("/api/profile/photo", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, profilePhoto: prepared }),
+        credentials: "same-origin",
+        body: JSON.stringify({ profilePhoto: prepared }),
       });
       if (!res.ok) return false;
 

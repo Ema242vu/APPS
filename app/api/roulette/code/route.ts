@@ -1,14 +1,13 @@
 /* ============================================================
    POST /api/roulette/code
 
-   Crea el código para un giro. Usa el mismo sistema que /codigos:
-   hace falta un "pase de alpha" (token de un solo uso en la cookie
-   `persons_alpha_pass`) que se crea al pulsar nuestro botón
-   (/api/roulette/go) y se consume aquí.
+   Crea el código para un giro usando el pase de alpha. La cuenta
+   se toma de la sesión segura del servidor.
    ============================================================ */
 
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { getSessionUser } from "@/lib/auth-server";
 import {
   ALPHA_PASS_COOKIE,
   CodeError,
@@ -32,25 +31,19 @@ function getIp(req: Request): string | null {
 }
 
 export async function POST(req: Request) {
-  let body: {
-    username?: string;
-    accountId?: string;
-    profilePhoto?: string;
-  } = {};
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "Datos inválidos." }, { status: 400 });
-  }
-
   const ip = getIp(req);
 
   try {
+    const session = await getSessionUser();
+    if (!session) {
+      return NextResponse.json(
+        { error: "Inicia sesión para conseguir un código de giro." },
+        { status: 401 }
+      );
+    }
+
     await ensureRouletteSchema();
 
-    /* 1) Pase de alpha guardado en la cookie (botón → alpha → aquí).
-          Sólo vale si el usuario ha estado en alpha al menos
-          ALPHA_MIN_DWELL_MS (3 minutos). */
     const store = await cookies();
     const cookieToken = store.get(ALPHA_PASS_COOKIE)?.value ?? null;
     const pass = await consumeAlphaPass(cookieToken, ip);
@@ -64,25 +57,20 @@ export async function POST(req: Request) {
       return NextResponse.json({ error, reason: pass.reason ?? "invalid" }, { status: 403 });
     }
 
-    /* El código del giro no da puntos de ranking: la ruleta va
-       completamente aparte del ranking. */
     const ticket = await createSpinTicket({
-      username: body.username ?? "",
-      accountId: body.accountId ?? null,
-      profilePhoto: body.profilePhoto ?? null,
+      username: session.username,
+      accountId: session.id,
+      profilePhoto: session.profilePhoto ?? null,
       ip,
     });
 
     const res = NextResponse.json({ code: ticket.code, points: ticket.points });
-
-    /* Código entregado → se gasta el pase. */
     lockFreeWindow(res);
 
     return res;
   } catch (error) {
     if (error instanceof RouletteError || error instanceof CodeError) {
-      const status = error instanceof RouletteError ? error.status : error.status;
-      return NextResponse.json({ error: error.message }, { status });
+      return NextResponse.json({ error: error.message }, { status: error.status });
     }
     return NextResponse.json({ error: "No se pudo crear el código." }, { status: 500 });
   }

@@ -24,6 +24,7 @@
 
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { getSessionUser } from "@/lib/auth-server";
 import {
   ALPHA_PASS_COOKIE,
   CodeError,
@@ -52,21 +53,21 @@ function getIp(req: Request): string | null {
  * después escribiendo el código en /ranking).
  */
 export async function POST(req: Request) {
-  let body: {
-    username?: string;
-    accountId?: string;
-    profilePhoto?: string;
-  } = {};
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "Datos inválidos." }, { status: 400 });
-  }
-
   const ip = getIp(req);
   const alphaLink = getAlphaLink();
 
   try {
+    const session = await getSessionUser();
+    if (!session) {
+      return NextResponse.json(
+        {
+          error: "Inicia sesión en Cuenta para generar códigos.",
+          reason: "no_account",
+        },
+        { status: 401 }
+      );
+    }
+
     /* Pase de alpha de la cookie (nuestro botón → alpha → vuelta). */
     const store = await cookies();
     const cookieToken = store.get(ALPHA_PASS_COOKIE)?.value ?? null;
@@ -107,9 +108,9 @@ export async function POST(req: Request) {
 
     const result = await generateCode(
       {
-        username: body.username ?? "",
-        accountId: body.accountId ?? null,
-        profilePhoto: body.profilePhoto ?? null,
+        username: session.username,
+        accountId: session.id,
+        profilePhoto: session.profilePhoto ?? null,
         ip,
       },
       { reward, purpose: "codigos" }

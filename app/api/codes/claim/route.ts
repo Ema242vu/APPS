@@ -1,24 +1,18 @@
 /* ============================================================
    POST /api/codes/claim
 
-   Canjea un código escrito A MANO y suma sus puntos al ranking.
-
-   Los códigos de /codigos se generan sin puntos: el usuario tiene
-   que copiar el código y escribirlo aquí (en el ranking) para
-   que le sumen. Cada código se puede cobrar una sola vez.
+   Canjea un código A MANO y suma sus puntos al ranking. La cuenta
+   se obtiene de la sesión segura; el nombre del cliente se ignora.
    ============================================================ */
 
 import { NextResponse } from "next/server";
+import { getSessionUser } from "@/lib/auth-server";
 import { CodeError, claimCodePoints } from "@/lib/codes-server";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
-  let body: {
-    code?: string;
-    username?: string;
-    profilePhoto?: string;
-  } = {};
+  let body: { code?: string } = {};
 
   try {
     body = (await request.json()) as typeof body;
@@ -27,10 +21,21 @@ export async function POST(request: Request) {
   }
 
   try {
+    const session = await getSessionUser();
+    if (!session) {
+      return NextResponse.json(
+        {
+          ok: false,
+          msg: "Tu sesión ha caducado. Inicia sesión de nuevo en Cuenta para canjear el código.",
+        },
+        { status: 401 }
+      );
+    }
+
     const result = await claimCodePoints({
       code: body.code ?? "",
-      username: body.username ?? "",
-      profilePhoto: body.profilePhoto ?? null,
+      username: session.username,
+      profilePhoto: session.profilePhoto ?? null,
     });
 
     return NextResponse.json(result, { status: result.ok ? 200 : 400 });
@@ -38,8 +43,6 @@ export async function POST(request: Request) {
     if (error instanceof CodeError) {
       return NextResponse.json({ error: error.message }, { status: error.status });
     }
-    /* Se registra como texto: si se pasa el objeto, algunos entornos
-       de desarrollo fallan al pintarlo y la respuesta se queda vacía. */
     try {
       console.error("[codes-claim]", String(error));
     } catch {}

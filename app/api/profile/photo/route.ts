@@ -1,20 +1,19 @@
 /* ============================================================
    POST /api/profile/photo
 
-   Guarda la foto de perfil pública de una cuenta en D1. Después
-   aparece en el ranking y en /perfil/[username] para cualquiera.
-
-   La foto llega ya comprimida desde el navegador (320×320 JPEG),
-   así que el cuerpo es pequeño. No se aceptan SVG ni URLs externas.
+   Guarda la foto de perfil pública de la cuenta con sesión
+   iniciada. El nombre se toma de la cookie httpOnly, nunca del
+   cuerpo de la petición.
    ============================================================ */
 
 import { NextResponse } from "next/server";
+import { getSessionUser } from "@/lib/auth-server";
 import { ProfileError, savePublicProfilePhoto } from "@/lib/profile-server";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
-  let body: { username?: unknown; profilePhoto?: unknown } = {};
+  let body: { profilePhoto?: unknown } = {};
 
   try {
     body = (await req.json()) as typeof body;
@@ -23,8 +22,16 @@ export async function POST(req: Request) {
   }
 
   try {
+    const session = await getSessionUser();
+    if (!session) {
+      return NextResponse.json(
+        { error: "Inicia sesión para publicar tu foto." },
+        { status: 401 }
+      );
+    }
+
     const result = await savePublicProfilePhoto({
-      username: body.username,
+      username: session.username,
       profilePhoto: body.profilePhoto,
     });
 

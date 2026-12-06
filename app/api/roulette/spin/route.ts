@@ -1,14 +1,12 @@
 /* ============================================================
    POST /api/roulette/spin
 
-   Gira la ruleta. Requiere un código (el que se consigue después de
-   ver los anuncios de alpha). 1 código = 1 giro.
-
-   El premio lo decide el servidor; el cliente sólo dibuja la
-   animación hasta el sector awarded.
+   Gira la ruleta con un código. La cuenta se toma de la sesión
+   segura del servidor, no del cuerpo de la petición.
    ============================================================ */
 
 import { NextResponse } from "next/server";
+import { getSessionUser } from "@/lib/auth-server";
 import { RouletteError, spinRoulette } from "@/lib/roulette-server";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +20,7 @@ function getIp(req: Request): string | null {
 }
 
 export async function POST(req: Request) {
-  let body: { code?: string; username?: string } = {};
+  let body: { code?: string } = {};
   try {
     body = await req.json();
   } catch {
@@ -30,9 +28,17 @@ export async function POST(req: Request) {
   }
 
   try {
+    const session = await getSessionUser();
+    if (!session) {
+      return NextResponse.json(
+        { error: "Inicia sesión para girar la ruleta." },
+        { status: 401 }
+      );
+    }
+
     const result = await spinRoulette({
       code: body.code ?? "",
-      username: body.username ?? "",
+      username: session.username,
       ip: getIp(req),
     });
     return NextResponse.json(result);

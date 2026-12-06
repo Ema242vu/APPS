@@ -11,6 +11,16 @@ export type Account = {
 
 const STORAGE_KEY = "persons_account_v1";
 const REGISTERED_KEY = "persons_registered_accounts_v1";
+const SESSION_HINT_KEY = "persons_session_hint_v1";
+
+/** Datos públicos que devuelve el servidor al iniciar sesión. */
+export type ServerAccount = {
+  id: string;
+  username: string;
+  createdAt: string;
+  profilePhoto?: string;
+  downloads?: number;
+};
 
 function loadRegistered(): Record<string, { username: string; profilePhoto?: string; downloads: number; createdAt: string; updatedAt: string }> {
   if (typeof window === "undefined") return {};
@@ -58,7 +68,11 @@ export function getAllRegisteredAccounts(): Array<{ username: string; profilePho
   }
 }
 
-export function loadAccount(): Account | null {
+/**
+ * Cuenta guardada en este navegador, aunque la sesión ya no sea
+ * válida. Se usa para ofrecer «proteger mi cuenta antigua».
+ */
+export function loadStoredAccount(): Account | null {
   if (typeof window === "undefined") return null;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -69,9 +83,78 @@ export function loadAccount(): Account | null {
   }
 }
 
+/**
+ * Sólo devuelve la cuenta si este navegador pasó por un login. La
+ * autorización real la hace el servidor con la cookie httpOnly; esta
+ * marca únicamente evita que la interfaz parezca conectada sin sesión.
+ */
+export function loadAccount(): Account | null {
+  if (typeof window === "undefined") return null;
+  try {
+    if (localStorage.getItem(SESSION_HINT_KEY) !== "1") return null;
+    return loadStoredAccount();
+  } catch {
+    return null;
+  }
+}
+
 export function saveAccount(account: Account): void {
   if (typeof window === "undefined") return;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(account));
+  window.dispatchEvent(new CustomEvent("persons-account-change"));
+}
+
+/** Guarda la cuenta que confirma el servidor y marca la sesión local. */
+export function persistServerAccount(server: ServerAccount): Account {
+  const previous = loadStoredAccount();
+  const sameUser = previous?.username === server.username;
+  const account: Account = {
+    id: server.id || previous?.id || "server",
+    username: server.username,
+    createdAt: server.createdAt || previous?.createdAt || new Date().toISOString(),
+    profilePhoto:
+      server.profilePhoto ?? (sameUser ? previous?.profilePhoto : undefined),
+    description: sameUser ? previous?.description : undefined,
+    redeemedCodes: sameUser ? previous?.redeemedCodes ?? [] : [],
+    skipUntil: sameUser ? previous?.skipUntil ?? null : null,
+    downloads: Math.max(
+      Number(server.downloads ?? 0) || 0,
+      sameUser ? previous?.downloads ?? 0 : 0
+    ),
+  };
+
+  try {
+    localStorage.setItem(SESSION_HINT_KEY, "1");
+  } catch {}
+  saveAccount(account);
+  return account;
+}
+
+/** Marca el navegador como conectado sin borrar los datos locales. */
+export function markSessionHint(): void {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(SESSION_HINT_KEY, "1");
+  } catch {}
+}
+
+/** La cookie ya no es válida: se oculta la cuenta, pero se conserva
+    el perfil local para poder proteger una cuenta antigua. */
+export function clearSessionHint(): void {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.removeItem(SESSION_HINT_KEY);
+  } catch {}
+  window.dispatchEvent(new CustomEvent("persons-account-change"));
+}
+
+/** Cierre de sesión: se borran también los datos privados locales. */
+export function clearAccountSession(): void {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(SESSION_HINT_KEY);
+  } catch {}
   window.dispatchEvent(new CustomEvent("persons-account-change"));
 }
 

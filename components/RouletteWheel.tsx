@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { loadAccount } from "@/lib/accounts";
 import { useAccount } from "@/lib/use-account";
 import {
   ROULETTE_GIFT,
@@ -70,6 +69,7 @@ export default function RouletteWheel() {
   >([]);
   const resultRef = useRef<HTMLDivElement | null>(null);
   const codeRef = useRef<HTMLDivElement | null>(null);
+  const askedCodeRef = useRef<string | null>(null);
 
   /* Sectors de la ruleta (SVG) */
   const sectors = useMemo(() => {
@@ -102,11 +102,11 @@ export default function RouletteWheel() {
   /* Estado inicial + código disponible. */
   /* Refresca el estado (giros, premios, código disponible). */
   const refreshState = useCallback(async () => {
-    const account = loadAccount();
-    if (!account) return;
+    if (!acc) return;
     try {
-      const res = await fetch(`/api/roulette/state?user=${encodeURIComponent(account.username)}`, {
+      const res = await fetch("/api/roulette/state", {
         cache: "no-store",
+        credentials: "same-origin",
       });
       if (!res.ok) return;
       const data = await res.json();
@@ -117,19 +117,18 @@ export default function RouletteWheel() {
     } catch {
       /* sin datos: se muestra el botón para conseguir el código */
     }
-  }, []);
+  }, [acc]);
 
   useEffect(() => {
-    const account = loadAccount();
-    if (!account) return;
+    if (!ready || !acc) return;
 
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch(
-          `/api/roulette/state?user=${encodeURIComponent(account.username)}`,
-          { cache: "no-store" }
-        );
+        const res = await fetch("/api/roulette/state", {
+          cache: "no-store",
+          credentials: "same-origin",
+        });
         if (!res.ok || cancelled) return;
         const data = await res.json();
         if (cancelled) return;
@@ -145,12 +144,12 @@ export default function RouletteWheel() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [acc, ready]);
 
   /* Si vuelve de alpha, pide un código nuevo con el pase de la cookie. */
   useEffect(() => {
-    const account = loadAccount();
-    if (!account) return;
+    if (!acc || askedCodeRef.current === acc.username) return;
+    askedCodeRef.current = acc.username;
 
     let cancelled = false;
     (async () => {
@@ -158,11 +157,8 @@ export default function RouletteWheel() {
         const res = await fetch("/api/roulette/code", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            username: account.username,
-            accountId: account.id,
-            profilePhoto: account.profilePhoto,
-          }),
+          credentials: "same-origin",
+          body: JSON.stringify({}),
         });
         if (!res.ok) {
           /* Si todavía no completó el tiempo de los anuncios no se
@@ -186,14 +182,13 @@ export default function RouletteWheel() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [acc]);
 
   /* Gira la ruleta. */
   const spin = async () => {
     if (spinning) return;
-    const account = loadAccount();
-    if (!account) {
-      setError("Crea tu cuenta en Cuenta para girar y ganar premios.");
+    if (!acc) {
+      setError("Inicia sesión en Cuenta para girar y ganar premios.");
       return;
     }
     const used = code.trim().toUpperCase();
@@ -213,7 +208,8 @@ export default function RouletteWheel() {
       const res = await fetch("/api/roulette/spin", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: used, username: account.username }),
+        credentials: "same-origin",
+        body: JSON.stringify({ code: used }),
       });
       const data = await res.json();
       if (!res.ok) {

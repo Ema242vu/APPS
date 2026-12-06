@@ -1,25 +1,47 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
+  clearAccountSession,
   isSkipActive,
   remainingSkipMinutes,
   grantSkip,
 } from "@/lib/accounts";
 import { useAccount } from "@/lib/use-account";
+import { getPublicProfile, type PublicProfile } from "@/lib/ranking";
 import AuthForm from "@/components/AuthForm";
 import ProfileEditor from "@/components/ProfileEditor";
 import CodeRedeem from "@/components/CodeRedeem";
 import StepRuleta from "@/components/StepRuleta";
 import SkipBanner from "@/components/SkipBanner";
+import AccountSecurity from "./AccountSecurity";
+import styles from "./cuenta.module.css";
+
+type Tab = "perfil" | "codigos" | "ruleta";
 
 export default function CuentaPage() {
-  const [tab, setTab] = useState<"perfil" | "codigos" | "ruleta">("perfil");
+  const [tab, setTab] = useState<Tab>("perfil");
+  const [profile, setProfile] = useState<PublicProfile | null>(null);
+  const [loggingOut, setLoggingOut] = useState(false);
   const { account: acc, ready, refresh } = useAccount();
+  const username = acc?.username;
 
   const active = isSkipActive(acc);
   const mins = active ? remainingSkipMinutes(acc!) : 0;
+
+  useEffect(() => {
+    if (!username) return;
+    let cancelled = false;
+
+    getPublicProfile(username).then((result) => {
+      if (!cancelled) setProfile(result.profile);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [username]);
 
   const handleShortlinks = () => {
     if (!acc) return;
@@ -27,249 +49,295 @@ export default function CuentaPage() {
     refresh();
   };
 
+  const handleLogout = async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      await fetch("/api/auth/logout", {
+        method: "POST",
+        credentials: "same-origin",
+      }).catch(() => null);
+    } finally {
+      clearAccountSession();
+      setProfile(null);
+      setTab("perfil");
+      setLoggingOut(false);
+    }
+  };
+
   if (!ready) {
     return (
-      <div style={{ maxWidth: 640, margin: "0 auto", padding: "40px 16px", textAlign: "center", color: "#9ca3af" }}>
-        Cargando cuenta…
+      <div className={styles.page}>
+        <div className={styles.ambient} aria-hidden="true">
+          <span className={`${styles.orb} ${styles.orbGold}`} />
+          <span className={`${styles.orb} ${styles.orbPurple}`} />
+        </div>
+        <div className={styles.loader} role="status">
+          <span className={styles.loaderRing} aria-hidden="true" />
+          <span>Comprobando tu sesión segura…</span>
+        </div>
       </div>
     );
   }
 
   return (
-    <div style={{ maxWidth: 640, margin: "0 auto", padding: "20px 16px 120px" }}>
-      <SkipBanner />
-
-      <div style={{ display: "flex", gap: 8, marginBottom: 20, flexWrap: "wrap" }}>
-        {[
-          { key: "perfil", label: "Perfil" },
-          { key: "codigos", label: "Códigos" },
-          { key: "ruleta", label: "Ruleta" },
-        ].map((t) => (
-          <button
-            key={t.key}
-            onClick={() => setTab(t.key as "perfil" | "codigos" | "ruleta")}
-            className="bounce-click"
-            style={{
-              padding: "8px 14px",
-              borderRadius: 10,
-              border: `1px solid ${tab === t.key ? "#facc15" : "rgba(255,255,255,0.12)"}`,
-              background: tab === t.key ? "#facc15" : "transparent",
-              color: tab === t.key ? "#000" : "#fff",
-              fontWeight: 600,
-              fontSize: 13,
-              cursor: "pointer",
-            }}
-          >
-            {t.label}
-          </button>
-        ))}
+    <div className={styles.page}>
+      <div className={styles.ambient} aria-hidden="true">
+        <span className={`${styles.orb} ${styles.orbGold}`} />
+        <span className={`${styles.orb} ${styles.orbPurple}`} />
+        <span className={`${styles.orb} ${styles.orbBlue}`} />
       </div>
 
-      {tab === "perfil" && (
-        <>
-          <h2 style={{ margin: "0 0 14px", fontSize: 18, fontWeight: 700 }}>
-            👤 Tu cuenta
-          </h2>
-          {!acc ? (
-            <AuthForm onReady={refresh} />
-          ) : (
-            <>
-              <p style={{ margin: "0 0 14px", fontSize: 13, color: "#9ca3af" }}>
-                {acc.username} • Creada{" "}
-                {new Date(acc.createdAt).toLocaleDateString("es-ES", {
-                  year: "numeric",
-                  month: "long",
-                  day: "numeric",
-                })}
-              </p>
-              <p style={{ margin: "0 0 14px", fontSize: 13, color: "#9ca3af" }}>
-                📥 Descargas: <b>{acc.downloads || 0}</b>
-              </p>
-              <ProfileEditor />
-              {active && (
-                <div
-                  style={{
-                    marginTop: 14,
-                    padding: 12,
-                    borderRadius: 10,
-                    background: "rgba(34,197,94,0.1)",
-                    border: "1px solid rgba(34,197,94,0.3)",
-                    color: "#34d399",
-                    fontSize: 13,
-                    fontWeight: 700,
-                  }}
-                >
-                  ⚡ Acceso directo activo: te quedan{" "}
-                  <b>{mins} min</b> sin pasos en las descargas.
-                </div>
-              )}
-            </>
-          )}
-        </>
-      )}
+      <main className={styles.shell}>
+        <div className={styles.topBar}>
+          <Link href="/" className={`bounce-click ${styles.backLink}`}>
+            ← Volver a la tienda
+          </Link>
+          <span className={styles.privateChip}>
+            {acc ? "🛡️ SESIÓN PROTEGIDA" : "🔐 ÁREA PRIVADA"}
+          </span>
+        </div>
 
-      {tab === "codigos" && (
-        <>
-          <h2 style={{ margin: "0 0 14px", fontSize: 18, fontWeight: 700 }}>
-            🎟️ Códigos
-          </h2>
-          <CodeRedeem />
-          <div
-            style={{
-              marginTop: 16,
-              padding: 14,
-              borderRadius: 10,
-              background: "rgba(250,204,21,0.08)",
-              border: "1px solid rgba(250,204,21,0.2)",
-            }}
-          >
-            <h3 style={{ margin: "0 0 8px", fontSize: 14, fontWeight: 700 }}>
-              🎁 Generar código
-            </h3>
-            <p style={{ margin: "0 0 10px", fontSize: 13, color: "#9ca3af" }}>
-              Entra por el link de alpha para ver los anuncios (todos los pasos)
-              y recibir un código nuevo de un solo uso. Después escríbelo en{" "}
-              <b>Ranking → Canjear código</b> para sumar los puntos del código
-              (2 normal, 3 o 4 especial).
-            </p>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <a
-                href="/api/codes/go"
-                className="bounce-click"
-                style={{
-                  display: "inline-block",
-                  padding: "10px 16px",
-                  borderRadius: 10,
-                  border: "none",
-                  background: "#facc15",
-                  color: "#000",
-                  fontWeight: 700,
-                  fontSize: 13,
-                  textDecoration: "none",
-                }}
-              >
-                Ir al generador (2 pts)
-              </a>
-              <a
-                href="/api/codes/go?method=bonus"
-                className="bounce-click"
-                style={{
-                  display: "inline-block",
-                  padding: "10px 16px",
-                  borderRadius: 10,
-                  border: "none",
-                  background: "#a855f7",
-                  color: "#fff",
-                  fontWeight: 700,
-                  fontSize: 13,
-                  textDecoration: "none",
-                }}
-              >
-                ⭐ Código especial (3-4 pts)
-              </a>
+        {!acc ? (
+          <div className={styles.authCard}>
+            <div className={styles.authIntro}>
+              <span className={styles.authEyebrow}>CUENTA SEGURA</span>
+              <h1 className={styles.authTitle}>
+                Tu cuenta, <span>bajo llave</span>
+              </h1>
+              <p className={styles.authText}>
+                Ahora tu nombre no basta para entrar. Crea una contraseña y
+                protege tus puntos, tu foto, tus giros y todo tu historial.
+              </p>
             </div>
+            <AuthForm onReady={refresh} />
           </div>
-          <div
-            style={{
-              marginTop: 16,
-              padding: 14,
-              borderRadius: 10,
-              background: "rgba(168,85,247,0.10)",
-              border: "1px solid rgba(168,85,247,0.25)",
-            }}
-          >
-            <h3 style={{ margin: "0 0 8px", fontSize: 14, fontWeight: 700 }}>
-              🎡 Ruleta de premios
-            </h3>
-            <p style={{ margin: "0 0 10px", fontSize: 13, color: "#9ca3af" }}>
-              Gira la ruleta con tus códigos de alpha y gana Robux y diamantes.
-              Cada 250 giros te toca un regalo garantizado.
-            </p>
-            <Link
-              href="/ruleta"
-              className="bounce-click"
-              style={{
-                display: "inline-block",
-                padding: "10px 16px",
-                borderRadius: 10,
-                border: "none",
-                background: "linear-gradient(135deg, #a855f7, #6366f1)",
-                color: "#ffffff",
-                fontWeight: 700,
-                fontSize: 13,
-                textDecoration: "none",
-              }}
-            >
-              Ir a la ruleta
-            </Link>
-          </div>
-          <div
-            style={{
-              marginTop: 16,
-              padding: 14,
-              borderRadius: 10,
-              background: "rgba(250,204,21,0.08)",
-              border: "1px solid rgba(250,204,21,0.2)",
-            }}
-          >
-            <h3 style={{ margin: "0 0 8px", fontSize: 14, fontWeight: 700 }}>
-              🔗 Completaste 2 enlaces de ShortLinks
-            </h3>
-            <p style={{ margin: "0 0 10px", fontSize: 13, color: "#9ca3af" }}>
-              Si ya abriste y completaste los 2 pasos de acortamiento, actívalo
-              aquí para obtener{" "}
-              <b>30 minutos sin pasos</b> en todas las descargas.
-            </p>
-            <button
-              onClick={handleShortlinks}
-              className="bounce-click"
-              style={{
-                width: "100%",
-                padding: "12px",
-                borderRadius: 10,
-                border: "none",
-                background: "#facc15",
-                color: "#000",
-                fontWeight: 700,
-                cursor: "pointer",
-                fontSize: 15,
-              }}
-            >
-              Activar 30 min sin pasos
-            </button>
-          </div>
-        </>
-      )}
+        ) : (
+          <>
+            <header className={styles.hero}>
+              <div className={styles.avatarCluster}>
+                <span className={styles.avatarHalo} aria-hidden="true" />
+                <span className={styles.avatarRing} aria-hidden="true" />
+                <div className={styles.avatarFrame}>
+                  {acc.profilePhoto ? (
+                    // La foto ya llega comprimida a 320×320 desde el editor.
+                    <img
+                      src={acc.profilePhoto}
+                      alt={`Foto de perfil de ${acc.username}`}
+                      className={styles.avatarImage}
+                      draggable={false}
+                    />
+                  ) : (
+                    <span className={styles.avatarFallback} aria-hidden="true">
+                      👤
+                    </span>
+                  )}
+                </div>
+                <span className={styles.verifiedDot} title="Cuenta protegida">
+                  ✓
+                </span>
+              </div>
 
-      {tab === "ruleta" && (
-        <>
-          <h2 style={{ margin: "0 0 14px", fontSize: 18, fontWeight: 700 }}>
-            🎰 Ruleta
-          </h2>
-          <StepRuleta />
-        </>
-      )}
+              <div className={styles.identity}>
+                <p className={styles.eyebrow}>TU PERFIL</p>
+                <h1 className={styles.username} title={acc.username}>
+                  {acc.username}
+                </h1>
+                <p className={styles.member}>
+                  Miembro desde{" "}
+                  {new Date(acc.createdAt).toLocaleDateString("es-ES", {
+                    year: "numeric",
+                    month: "long",
+                    day: "numeric",
+                  })}
+                </p>
+                <span className={styles.secureLine}>🔒 Contraseña protegida</span>
+              </div>
 
-      <div style={{ marginTop: 24, textAlign: "center" }}>
-        <Link
-          href="/"
-          className="bounce-click"
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 6,
-            padding: "10px 16px",
-            borderRadius: 10,
-            border: "1px solid rgba(255,255,255,0.12)",
-            color: "#facc15",
-            textDecoration: "none",
-            fontWeight: 600,
-            fontSize: 14,
-          }}
-        >
-          ← Volver a la tienda
-        </Link>
-      </div>
+              <button
+                type="button"
+                className={`bounce-click ${styles.logoutButton}`}
+                onClick={handleLogout}
+                disabled={loggingOut}
+              >
+                {loggingOut ? (
+                  <span className={styles.logoutSpinner} aria-hidden="true" />
+                ) : (
+                  <span aria-hidden="true">↪</span>
+                )}
+                {loggingOut ? "Saliendo…" : "Cerrar sesión"}
+              </button>
+            </header>
+
+            <section className={styles.stats} aria-label="Resumen de tu cuenta">
+              <div className={styles.statCard}>
+                <div className={styles.statTop}>
+                  <span className={styles.statLabel}>Puntos</span>
+                  <span className={styles.statIcon} aria-hidden="true">
+                    ⭐
+                  </span>
+                </div>
+                <p className={styles.statValue}>
+                  {profile?.points ?? 0}
+                  <span>pts</span>
+                </p>
+              </div>
+              <div className={styles.statCard}>
+                <div className={styles.statTop}>
+                  <span className={styles.statLabel}>Giros</span>
+                  <span className={styles.statIcon} aria-hidden="true">
+                    🎡
+                  </span>
+                </div>
+                <p className={styles.statValue}>
+                  {profile?.spins ?? 0}
+                  <span>total</span>
+                </p>
+              </div>
+              <div className={styles.statCard}>
+                <div className={styles.statTop}>
+                  <span className={styles.statLabel}>Códigos</span>
+                  <span className={styles.statIcon} aria-hidden="true">
+                    🎟️
+                  </span>
+                </div>
+                <p className={styles.statValue}>
+                  {profile?.codes.total ?? 0}
+                  <span>vistos</span>
+                </p>
+              </div>
+              <div className={styles.statCard}>
+                <div className={styles.statTop}>
+                  <span className={styles.statLabel}>Descargas</span>
+                  <span className={styles.statIcon} aria-hidden="true">
+                    📥
+                  </span>
+                </div>
+                <p className={styles.statValue}>
+                  {acc.downloads || 0}
+                  <span>apps</span>
+                </p>
+              </div>
+            </section>
+
+            <nav className={styles.tabs} aria-label="Secciones de la cuenta">
+              {[
+                { key: "perfil" as const, label: "👤 Perfil" },
+                { key: "codigos" as const, label: "🎟️ Códigos" },
+                { key: "ruleta" as const, label: "🎡 Ruleta" },
+              ].map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  className={`${styles.tab} ${tab === item.key ? styles.tabActive : ""}`}
+                  onClick={() => setTab(item.key)}
+                  aria-current={tab === item.key ? "page" : undefined}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </nav>
+
+            <section key={tab} className={styles.panel}>
+              {tab === "perfil" && (
+                <>
+                  <h2 className={styles.sectionTitle}>Tu tarjeta de jugador</h2>
+                  <ProfileEditor />
+                  <AccountSecurity />
+                  {active && (
+                    <div className={styles.skipBanner}>
+                      <span aria-hidden="true">⚡</span>
+                      <span>
+                        Acceso directo activo: te quedan <b>{mins} min</b> sin
+                        pasos en las descargas.
+                      </span>
+                    </div>
+                  )}
+                </>
+              )}
+
+              {tab === "codigos" && (
+                <>
+                  <h2 className={styles.sectionTitle}>Tus códigos</h2>
+                  <SkipBanner />
+                  <CodeRedeem />
+
+                  <div className={styles.generatorCard}>
+                    <h3 className={styles.cardTitle}>🎁 Generar código de puntos</h3>
+                    <p className={styles.cardText}>
+                      Entra por el link de alpha, completa los anuncios y recibe
+                      un código de un solo uso. Después canjéalo en el ranking:
+                      el normal da <b>2 puntos</b> y el especial da{" "}
+                      <b>3 o 4 puntos</b>.
+                    </p>
+                    <div className={styles.actions}>
+                      <a
+                        href="/api/codes/go"
+                        className={`bounce-click ${styles.action} ${styles.actionGold}`}
+                      >
+                        🎟️ Generador normal (2 pts)
+                      </a>
+                      <a
+                        href="/api/codes/go?method=bonus"
+                        className={`bounce-click ${styles.action} ${styles.actionPurple}`}
+                      >
+                        ⭐ Especial (3-4 pts)
+                      </a>
+                    </div>
+                  </div>
+
+                  <div className={`${styles.generatorCard} ${styles.generatorCardPurple}`}>
+                    <h3 className={styles.cardTitle}>🎡 Ruleta de premios</h3>
+                    <p className={styles.cardText}>
+                      Gira con tus códigos de alpha y gana Robux, diamantes y
+                      regalos. La ruleta no suma puntos al ranking.
+                    </p>
+                    <Link
+                      href="/ruleta"
+                      className={`bounce-click ${styles.action} ${styles.actionPurple}`}
+                    >
+                      Ir a la ruleta
+                    </Link>
+                  </div>
+
+                  <div className={styles.generatorCard}>
+                    <h3 className={styles.cardTitle}>
+                      🔗 Saltar pasos durante 30 minutos
+                    </h3>
+                    <p className={styles.cardText}>
+                      Si completaste los enlaces de ShortLinks, activa aquí el
+                      acceso directo temporal para todas las descargas.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={handleShortlinks}
+                      className={`bounce-click ${styles.action} ${styles.actionGold} ${styles.actionWide}`}
+                    >
+                      ⚡ Activar 30 min sin pasos
+                    </button>
+                  </div>
+                </>
+              )}
+
+              {tab === "ruleta" && (
+                <>
+                  <h2 className={styles.sectionTitle}>La ruleta</h2>
+                  <StepRuleta />
+                </>
+              )}
+            </section>
+          </>
+        )}
+
+        <div className={styles.footer}>
+          <Link
+            href="/"
+            className={`bounce-click ${styles.backLink}`}
+          >
+            ← Seguir explorando apps
+          </Link>
+        </div>
+      </main>
     </div>
   );
 }

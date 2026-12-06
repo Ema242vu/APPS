@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { loadAccount } from "@/lib/accounts";
+import { useAccount } from "@/lib/use-account";
 
 type State = "loading" | "ready" | "generating" | "done" | "expired" | "error";
 
@@ -20,6 +20,7 @@ const C = {
 
 export default function CodeGenerator() {
   const router = useRouter();
+  const { account: acc, ready } = useAccount();
   const [state, setState] = useState<State>("loading");
   const [code, setCode] = useState<string | null>(null);
   const [points, setPoints] = useState(0);
@@ -35,11 +36,10 @@ export default function CodeGenerator() {
     if (requestedRef.current) return;
     requestedRef.current = true;
 
-    const acc = loadAccount();
     if (!acc) {
       setState("error");
       setReason("no_account");
-      setError("Crea tu cuenta en Cuenta para generar códigos y sumar puntos al ranking.");
+      setError("Inicia sesión en Cuenta con tu contraseña para generar códigos.");
       requestedRef.current = false;
       return;
     }
@@ -55,11 +55,8 @@ export default function CodeGenerator() {
       const res = await fetch("/api/codes/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          username: acc.username,
-          accountId: acc.id,
-          profilePhoto: acc.profilePhoto,
-        }),
+        credentials: "same-origin",
+        body: JSON.stringify({}),
       });
 
       if (!res.ok) {
@@ -71,7 +68,8 @@ export default function CodeGenerator() {
           router.replace(String(data.redirect));
           return;
         }
-        setReason(String(data?.reason || "invalid"));
+        const reason = res.status === 401 ? "no_account" : String(data?.reason || "invalid");
+        setReason(reason);
         throw new Error(
           data?.error || "No se pudo generar el código. Vuelve a entrar por el link de alpha."
         );
@@ -87,14 +85,14 @@ export default function CodeGenerator() {
       setState("error");
       setError(err instanceof Error ? err.message : "No se pudo generar el código.");
     }
-  }, [router]);
+  }, [router, acc]);
 
-  /* Genera al entrar (una sola vez). */
+  /* Espera a que el servidor confirme la sesión y genera una vez. */
   useEffect(() => {
-    if (requestedRef.current) return;
-    const timer = setTimeout(() => generate(), 400);
+    if (!ready || requestedRef.current) return;
+    const timer = setTimeout(() => generate(), acc ? 400 : 0);
     return () => clearTimeout(timer);
-  }, [generate]);
+  }, [ready, acc, generate]);
 
   /* Si el usuario llega a esta página sin un pase válido (o sin cuenta),
      no le mostramos un error: le llevamos al ranking, que es donde están

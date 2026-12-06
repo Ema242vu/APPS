@@ -31,7 +31,8 @@ export default function CodeRedeem(): JSX.Element {
         const res = await fetch("/api/codes/redeem", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ code: raw, username: acc.username }),
+          credentials: "same-origin",
+          body: JSON.stringify({ code: raw }),
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data?.ok) {

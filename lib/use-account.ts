@@ -1,27 +1,69 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { loadAccount, type Account } from "@/lib/accounts";
+import {
+  clearSessionHint,
+  loadAccount,
+  persistServerAccount,
+  type Account,
+  type ServerAccount,
+} from "@/lib/accounts";
 import { syncProfilePhoto } from "@/lib/profile-photo";
 
-/** Publica la foto local en cuanto la cuenta está disponible. */
+/** Publica la foto local en cuanto hay una sesión válida. */
 function syncPhoto(account: Account | null): void {
   if (account?.profilePhoto) {
     void syncProfilePhoto(account.username, account.profilePhoto);
   }
 }
 
+let sessionRequest: Promise<boolean> | null = null;
+let sessionChecked = false;
+
+/**
+ * Comprueba la cookie de sesión una sola vez por carga de página.
+ * Varios componentes usan `useAccount()` a la vez y no hace falta
+ * lanzar varias peticiones a /api/auth/session.
+ */
+async function validateSessionOnce(): Promise<void> {
+  if (sessionChecked) return;
+  if (!sessionRequest) {
+    sessionRequest = (async () => {
+      try {
+        const res = await fetch("/api/auth/session", {
+          cache: "no-store",
+          credentials: "same-origin",
+        });
+        if (res.ok) {
+          const data = (await res.json()) as { account?: ServerAccount };
+          if (data?.account?.username) {
+            persistServerAccount(data.account);
+          }
+          sessionChecked = true;
+          return true;
+        }
+        if (res.status === 401) {
+          clearSessionHint();
+          sessionChecked = true;
+          return false;
+        }
+        return false;
+      } catch {
+        return false;
+      } finally {
+        sessionRequest = null;
+      }
+    })();
+  }
+  await sessionRequest;
+}
+
 /**
  * Cuenta del usuario sin romper la hidratación.
  *
- * `loadAccount()` lee localStorage, que no existe en el servidor. Si se
- * llamara durante el render, el HTML del servidor (sin cuenta) no
- * coincidiría con el del cliente (con cuenta) y React mostraría un
- * error de hidratación en la consola de cada visita.
- *
- * Con este hook la primera renderización es siempre `null` (igual en
- * el servidor y en el cliente) y la cuenta real se carga justo
- * después, ya en el navegador.
+ * La primera renderización es siempre `null` (igual en servidor y
+ * cliente). Después se valida la cookie httpOnly contra el servidor y
+ * sólo entonces se muestra la cuenta guardada en este navegador.
  */
 export function useAccount() {
   const [account, setAccount] = useState<Account | null>(null);
@@ -30,19 +72,30 @@ export function useAccount() {
   const refresh = useCallback(() => {
     const next = loadAccount();
     setAccount(next);
-    syncPhoto(next);
+    if (next) syncPhoto(next);
   }, []);
 
   useEffect(() => {
-    /* eslint-disable react-hooks/set-state-in-effect */
-    const next = loadAccount();
-    setAccount(next);
-    setReady(true);
-    /* eslint-enable react-hooks/set-state-in-effect */
+    let cancelled = false;
 
-    syncPhoto(next);
-    window.addEventListener("persons-account-change", refresh);
-    return () => window.removeEventListener("persons-account-change", refresh);
+    const onChange = () => {
+      if (!cancelled) refresh();
+    };
+    window.addEventListener("persons-account-change", onChange);
+
+    (async () => {
+      await validateSessionOnce();
+      if (cancelled) return;
+      const next = loadAccount();
+      setAccount(next);
+      setReady(true);
+      syncPhoto(next);
+    })();
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener("persons-account-change", onChange);
+    };
   }, [refresh]);
 
   return { account, ready, refresh };

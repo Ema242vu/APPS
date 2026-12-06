@@ -20,6 +20,26 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Cuentas y seguridad
+
+Las cuentas ya no se identifican sólo por el nombre. Para entrar hace falta
+**nombre + contraseña**:
+
+- La contraseña se guarda en D1 como **hash PBKDF2-SHA256 con sal**; nunca en
+  claro.
+- Al iniciar sesión se crea una sesión aleatoria de 30 días. El navegador sólo
+  guarda un token en una cookie **httpOnly, SameSite=Lax y Secure**.
+- Los puntos, la foto, los códigos y la ruleta usan el usuario de esa sesión.
+  Aunque alguien envíe otro nombre a la API, no puede actuar como esa persona.
+- Hay límite de intentos fallidos y el cambio de contraseña cierra las demás
+  sesiones.
+- Las cuentas antiguas (creadas sólo con el nombre) pueden **proteger su
+  nombre** una vez creando una contraseña desde `/cuenta`. Después ya no se
+  puede entrar sin ella.
+- El botón **Cerrar sesión** borra la cookie del servidor y los datos privados
+  locales. La foto pública elegida se muestra en un marco circular animado en
+  `/cuenta`.
+
 ## Sistema de referidos
 
 El panel está en `/referidos`. Usa Supabase (plan gratuito, sin tarjeta). Las
@@ -273,9 +293,10 @@ Al pulsar cualquier nombre del ranking (o del historial de puntos) se abre
   o giro), cada cuánto los consigue y la hora de cada uno.
 - La **foto de perfil** del usuario, visible también en el ranking. Se recorta
   a un cuadrado de 320×320, se guarda en `accounts.profile_photo` y se publica
-  al pulsar "Guardar perfil" (`POST /api/profile/photo`). Las fotos antiguas
-  que sólo estaban en el navegador se sincronizan automáticamente al abrir la
-  web. Son públicas, igual que el resto del perfil.
+  al pulsar "Guardar perfil" (`POST /api/profile/photo`, sólo con sesión
+  iniciada). Las fotos antiguas que sólo estaban en el navegador se
+  sincronizan automáticamente al abrir la web. Son públicas, igual que el
+  resto del perfil.
 
 Las horas se muestran en la **hora local del visitante**. Nunca se muestran
 los códigos en sí: son privados y de un solo uso.

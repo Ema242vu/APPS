@@ -1,14 +1,12 @@
 /* ============================================================
-   GET /api/roulette/state?user=<usuario>
+   GET /api/roulette/state
 
-   Devuelve:
-   - spins: giros totales de la cuenta
-   - nextGiftIn: giros que faltan para el regalo garantizado
-   - code: código válido disponible para girar (si hay)
-   - prizes: premios entregados
+   Estado privado de la cuenta con sesión iniciada. Ya no acepta
+   ?user=..., para que nadie pueda consultar el panel de otro.
    ============================================================ */
 
 import { NextResponse } from "next/server";
+import { getSessionUser } from "@/lib/auth-server";
 import {
   RouletteError,
   ensureRouletteSchema,
@@ -20,22 +18,31 @@ import { ROULETTE_GIFT_EVERY } from "@/lib/roulette-constants";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(req: Request) {
-  const user = new URL(req.url).searchParams.get("user") || "";
-
+export async function GET() {
   try {
+    const session = await getSessionUser();
+    if (!session) {
+      return NextResponse.json(
+        { error: "Inicia sesión para ver tu ruleta." },
+        { status: 401 }
+      );
+    }
+
     await ensureRouletteSchema();
 
-    const spins = await getSpinCount(user);
-    const code = await getAvailableCode(user);
-    const prizes = await getPrizes(user);
+    const spins = await getSpinCount(session.username);
+    const code = await getAvailableCode(session.username);
+    const prizes = await getPrizes(session.username);
 
-    return NextResponse.json({
-      spins,
-      nextGiftIn: ROULETTE_GIFT_EVERY - (spins % ROULETTE_GIFT_EVERY),
-      code,
-      prizes,
-    });
+    return NextResponse.json(
+      {
+        spins,
+        nextGiftIn: ROULETTE_GIFT_EVERY - (spins % ROULETTE_GIFT_EVERY),
+        code,
+        prizes,
+      },
+      { headers: { "Cache-Control": "no-store" } }
+    );
   } catch (error) {
     if (error instanceof RouletteError) {
       return NextResponse.json({ error: error.message }, { status: error.status });

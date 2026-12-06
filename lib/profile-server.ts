@@ -2,9 +2,9 @@
    Perfil público (servidor).
 
    Guarda la foto de perfil en la tabla `accounts` de D1 para que
-   aparezca en el ranking y en /perfil/[username]. La cuenta se
-   identifica sólo por el nombre de usuario (igual que el resto de
-   la web), así que el endpoint es público.
+   aparezca en el ranking y en /perfil/[username]. El nombre lo
+   aporta la capa de sesión autenticada (cookie httpOnly), nunca el
+   cuerpo de una petición anónima.
    ============================================================ */
 
 import { getCloudflareContext } from "@opennextjs/cloudflare";
