@@ -198,14 +198,14 @@ export default function RankingPage() {
         🏆 Top de puntos
       </h2>
       <p className={styles.introText} style={{ margin: "0 0 8px", fontSize: 13, color: "#9ca3af" }}>
-        Ranking global de quién más puntos tiene con los códigos de alpha y las misiones diarias.
+        Ranking global de quién más puntos tiene con los códigos de alpha.
       </p>
       <p className={styles.introText} style={{ margin: "0 0 18px", fontSize: 12, color: "#6b7280" }}>
         ℹ️ Los códigos del <strong>método normal</strong> dan{" "}
         <strong>2 puntos</strong>. El <strong>método especial</strong> da{" "}
         <strong>3 puntos</strong> y tiene un <strong>40% de probabilidad de dar
         4</strong>. Las <strong>misiones diarias</strong> usan los mismos links
-        y también suman al ranking. Descargar apps no suma nada.
+        pero <strong>no suman al ranking</strong> (sistema aparte). Descargar apps no suma nada.
       </p>
 
       {/* Generador de códigos: el enlace de alpha apunta a /codigos */}

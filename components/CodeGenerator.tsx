@@ -273,8 +273,8 @@ export default function CodeGenerator() {
                 {copied ? "✓ Copiado" : "📋 Copiar código"}
               </button>
               <p style={{ fontSize: 11, color: C.muted, margin: "8px 0 0 0" }}>
-                Después elige dónde canjearlo: en el ranking para sumar tus{" "}
-                {points} puntos o en las misiones diarias para avanzar la racha.
+                Después elige: en el ranking para sumar {points} puntos, o en las
+                misiones diarias para avanzar la racha (no suma al ranking).
               </p>
             </div>
 
@@ -291,8 +291,8 @@ export default function CodeGenerator() {
                 ⭐ Elige dónde canjear este código de +{points} puntos
               </p>
               <p style={{ fontSize: "12px", color: C.muted, margin: "0 0 10px 0", lineHeight: 1.5 }}>
-                En el ranking suma puntos. En las misiones diarias también suma
-                puntos y completa una de las 5 misiones del día.
+                En el ranking suma {points} puntos. En las misiones diarias el
+                código avanza la racha (no suma al ranking).
               </p>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                 <Link
@@ -333,7 +333,7 @@ export default function CodeGenerator() {
                 30 minutos de acceso directo extra.
                 <br />
                 Un código sólo se puede usar una vez: si lo canjeas en el
-                ranking, ya no contará para la misión.
+                ranking o en una misión, ya no servirá para lo otro.
               </p>
             </div>
 

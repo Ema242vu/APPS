@@ -3,7 +3,9 @@
 
    - 5 misiones por día durante 7 días.
    - Cada misión se completa con un código de alpha sin canjear.
-   - El código suma sus puntos al ranking y avanza la misión.
+   - El código NO suma puntos al ranking (sistemas separados).
+     Al usarse en una misión, el código queda marcado como canjeado
+     y no podrá usarse en el ranking.
    - La recompensa (80 Robux / 100 diamantes) se elige al empezar.
    - El siguiente día se abre a medianoche UTC-5.
    ============================================================ */
@@ -13,6 +15,7 @@ import type { D1DatabaseLike } from "@/lib/d1-types";
 import {
   claimCodePoints,
   type RankingPointSource,
+  CODE_POINTS,
 } from "@/lib/codes-server";
 import {
   MISSION_DAYS,
@@ -498,17 +501,31 @@ export async function claimMissionCode(input: {
     };
   }
 
-  const source: RankingPointSource = "mision";
-  let claimed: Awaited<ReturnType<typeof claimCodePoints>>;
+  /* Valida y consume el código para la misión (sin sumar al ranking).
+     El código debe existir, pertenecer al usuario, no estar canjeado (points = 0)
+     y no haber caducado. */
+  const codeRow = (await db
+    .prepare(
+      `SELECT code, username, reward, expires_at, points
+       FROM user_codes
+       WHERE code = ?`
+    )
+    .bind(code)
+    .first<{
+      code: string;
+      username: string;
+      reward?: number | null;
+      expires_at: number;
+      points: number;
+    }>()) as {
+    code: string;
+    username: string;
+    reward?: number | null;
+    expires_at: number;
+    points: number;
+  } | null;
 
-  try {
-    claimed = await claimCodePoints({
-      code,
-      username,
-      profilePhoto: input.profilePhoto ?? null,
-      source,
-    });
-  } catch (error) {
+  if (!codeRow) {
     await db
       .prepare(
         `DELETE FROM mission_completions
@@ -517,44 +534,90 @@ export async function claimMissionCode(input: {
       .bind(username, currentDay, slot, code)
       .run()
       .catch(() => null);
-    throw error;
-  }
-
-  if (!claimed.ok) {
-    await db
-      .prepare(
-        `DELETE FROM mission_completions
-         WHERE username = ? AND day = ? AND slot = ? AND code = ? AND points = 0`
-      )
-      .bind(username, currentDay, slot, code)
-      .run()
-      .catch(() => null);
-
     return {
       ok: false,
-      msg: claimed.msg,
+      msg: "Ese código no existe.",
       state: await loadState(db, username),
     };
   }
 
-  const points = Number(claimed.points ?? 0);
+  if (codeRow.username !== username) {
+    await db
+      .prepare(
+        `DELETE FROM mission_completions
+         WHERE username = ? AND day = ? AND slot = ? AND code = ? AND points = 0`
+      )
+      .bind(username, currentDay, slot, code)
+      .run()
+      .catch(() => null);
+    return {
+      ok: false,
+      msg: "Ese código no pertenece a tu cuenta.",
+      state: await loadState(db, username),
+    };
+  }
 
+  if (codeRow.expires_at <= now) {
+    await db
+      .prepare(
+        `DELETE FROM mission_completions
+         WHERE username = ? AND day = ? AND slot = ? AND code = ? AND points = 0`
+      )
+      .bind(username, currentDay, slot, code)
+      .run()
+      .catch(() => null);
+    return {
+      ok: false,
+      msg: "Ese código ya caducó.",
+      state: await loadState(db, username),
+    };
+  }
+
+  if (codeRow.points > 0) {
+    await db
+      .prepare(
+        `DELETE FROM mission_completions
+         WHERE username = ? AND day = ? AND slot = ? AND code = ? AND points = 0`
+      )
+      .bind(username, currentDay, slot, code)
+      .run()
+      .catch(() => null);
+    return {
+      ok: false,
+      msg: "Ese código ya se canjeó (en el ranking o en otra misión).",
+      state: await loadState(db, username),
+    };
+  }
+
+  const reward = Number(codeRow.reward ?? CODE_POINTS);
+
+  /* Marca el código como usado para misión: ponemos sus puntos y
+     claimed_at, pero NO llamamos a addRankingPoints. Así el ranking
+     lo verá como ya canjeado y no permitirá usarlo allí. */
+  await db
+    .prepare(
+      `UPDATE user_codes
+       SET points = ?, claimed_at = ?, purpose = 'mision'
+       WHERE code = ?`
+    )
+    .bind(reward, now, code)
+    .run();
+
+  /* Guarda los puntos de la misión (solo para mostrar en la UI). */
   await db
     .prepare(
       `UPDATE mission_completions
        SET points = ?
        WHERE username = ? AND day = ? AND slot = ? AND code = ?`
     )
-    .bind(points, username, currentDay, slot, code)
+    .bind(reward, username, currentDay, slot, code)
     .run()
     .catch(() => null);
 
   const advanced = await advanceDayIfComplete(db, username, profile, now);
   const state = await loadState(db, username);
 
-  let msg = `¡Misión ${slot} completada! +${points} punto${
-    points === 1 ? "" : "s"
-  } para el ranking.`;
+  let msg = `¡Misión ${slot} completada!`;
 
   if (advanced.challengeCompleted) {
     msg = "¡Racha de 7 días completada! Tu recompensa quedó registrada y está en revisión.";
@@ -565,7 +628,7 @@ export async function claimMissionCode(input: {
   return {
     ok: true,
     msg,
-    points,
+    points: reward,
     state,
     dayCompleted: advanced.dayCompleted,
     challengeCompleted: advanced.challengeCompleted,

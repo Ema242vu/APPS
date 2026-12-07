@@ -437,11 +437,7 @@ export default function MissionsClient() {
                 </li>
                 <li>
                   Los códigos normales dan 2 puntos y los especiales 3 o 4.
-                  También suman al ranking.
-                </li>
-                <li>
-                  Se mantiene el límite de 20 puntos cada 3 horas. Si lo
-                  alcanzas, el código no se gasta y puedes intentarlo más tarde.
+                  Esos puntos sirven para la misión, <strong>no suman al ranking</strong>.
                 </li>
                 <li>
                   El siguiente día se abre a medianoche (UTC-5). Si un día se te
@@ -663,8 +659,8 @@ export default function MissionsClient() {
 
                     <p className={styles.hint}>
                       Usa los mismos links del ranking. El código debe canjearse
-                      aquí para contar para la misión; si lo canjeas primero en
-                      el ranking, ya no podrás usarlo en la racha.
+                      aquí para la misión; si lo canjeas primero en el ranking
+                      (o en otra misión), ya no podrás usarlo en la racha.
                     </p>
                   </>
                 )}
@@ -677,9 +673,9 @@ export default function MissionsClient() {
                 <li>5 misiones por día · 35 misiones en total.</li>
                 <li>El siguiente día se abre a medianoche (UTC-5).</li>
                 <li>
-                  Los puntos de cada código también suman al ranking, con el
-                  límite de 20 puntos cada 3 horas. Si el límite bloquea el
-                  código, no se gasta y la misión no avanza.
+                  Los puntos del código valen para la misión; <strong>no suman
+                  al ranking</strong>. Un código usado en misión no puede usarse
+                  en el ranking y viceversa.
                 </li>
                 <li>
                   La recompensa elegida se registra al completar el día 7 y se
