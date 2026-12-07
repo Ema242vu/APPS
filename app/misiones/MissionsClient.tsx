@@ -440,6 +440,10 @@ export default function MissionsClient() {
                   También suman al ranking.
                 </li>
                 <li>
+                  Se mantiene el límite de 20 puntos cada 3 horas. Si lo
+                  alcanzas, el código no se gasta y puedes intentarlo más tarde.
+                </li>
+                <li>
                   El siguiente día se abre a medianoche (UTC-5). Si un día se te
                   pasa, puedes continuar donde lo dejaste.
                 </li>
@@ -674,7 +678,8 @@ export default function MissionsClient() {
                 <li>El siguiente día se abre a medianoche (UTC-5).</li>
                 <li>
                   Los puntos de cada código también suman al ranking, con el
-                  límite de 20 puntos cada 3 horas.
+                  límite de 20 puntos cada 3 horas. Si el límite bloquea el
+                  código, no se gasta y la misión no avanza.
                 </li>
                 <li>
                   La recompensa elegida se registra al completar el día 7 y se
