@@ -122,3 +122,111 @@ export function formatMissionCountdown(ms: number): string {
   }
   return `${minutes}m ${String(seconds).padStart(2, "0")}s`;
 }
+
+/* ============================================================
+   Racha diaria consecutiva (estilo Duolingo).
+   ============================================================ */
+
+/** Días de hito para recompensas de racha diaria. */
+export const DAILY_STREAK_MILESTONES = [3, 7, 14, 30, 60, 100, 180, 365] as const;
+
+/** Recompensas por hitos de racha diaria (solo visuales / simbólicas). */
+export type DailyStreakMilestoneReward = {
+  days: number;
+  label: string;
+  icon: string;
+  description: string;
+};
+
+export const DAILY_STREAK_MILESTONE_REWARDS: DailyStreakMilestoneReward[] = [
+  { days: 3, label: "Iniciado", icon: "🔥", description: "3 días seguidos — la llama arde" },
+  { days: 7, label: "Semana", icon: "⭐", description: "7 días — una semana completa" },
+  { days: 14, label: "Quincena", icon: "🌙", description: "14 días — media luna" },
+  { days: 30, label: "Mes", icon: "🌕", description: "30 días — luna llena" },
+  { days: 60, label: "Constancia", icon: "💎", description: "60 días — diamante" },
+  { days: 100, label: "Centuria", icon: "🏆", description: "100 días — leyenda" },
+  { days: 180, label: "Semestre", icon: "👑", description: "180 días — corona" },
+  { days: 365, label: "Año", icon: "🌟", description: "365 días — maestro de la racha" },
+];
+
+export type DailyStreakState = {
+  /** Racha actual (días consecutivos completando al menos 1 misión). */
+  currentStreak: number;
+  /** Racha más alta histórica. */
+  longestStreak: number;
+  /** Último día en que se completó una misión (timestamp UTC-5 midnight). */
+  lastActiveDay: number | null;
+  /** Si la racha está activa hoy (ya completaste al menos 1 misión hoy). */
+  activeToday: boolean;
+  /** Próximo hito y días que faltan. */
+  nextMilestone: { days: number; label: string; icon: string } | null;
+  /** Hitos ya alcanzados. */
+  achievedMilestones: number[];
+};
+
+export type MissionStateWithStreak = MissionState & {
+  dailyStreak: DailyStreakState;
+};
+
+export type MissionClaimResultWithStreak = MissionClaimResult & {
+  dailyStreak?: DailyStreakState;
+};
+
+export type MissionPublicSummaryWithStreak = MissionPublicSummary & {
+  dailyStreak: DailyStreakState;
+};
+
+/** Calcula el timestamp de medianoche UTC-5 para una fecha dada. */
+export function getDayStartUTC5(date = new Date()): number {
+  const offsetMs = MISSION_TIMEZONE_OFFSET_MINUTES * 60 * 1000;
+  const shifted = new Date(date.getTime() + offsetMs);
+  return Date.UTC(
+    shifted.getUTCFullYear(),
+    shifted.getUTCMonth(),
+    shifted.getUTCDate()
+  ) - offsetMs;
+}
+
+/** Verifica si dos timestamps caen en días consecutivos (UTC-5). */
+export function areConsecutiveDays(dayA: number, dayB: number): boolean {
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  return Math.abs(dayA - dayB) === DAY_MS;
+}
+
+/** Calcula el estado de racha diaria a partir del perfil. */
+export function computeDailyStreak(
+  lastActiveDay: number | null,
+  currentStreak: number,
+  longestStreak: number,
+  now = Date.now()
+): DailyStreakState {
+  const todayStart = getDayStartUTC5(new Date(now));
+  const activeToday = lastActiveDay === todayStart;
+
+  let current = currentStreak;
+  if (lastActiveDay !== null) {
+    const yesterdayStart = todayStart - 24 * 60 * 60 * 1000;
+    if (lastActiveDay === yesterdayStart) {
+      // Racha continua
+    } else if (lastActiveDay < yesterdayStart) {
+      // Racha rota
+      current = 0;
+    }
+    // Si lastActiveDay === todayStart, current se mantiene
+  }
+
+  const achieved = DAILY_STREAK_MILESTONES.filter((d) => d <= current);
+  const next = DAILY_STREAK_MILESTONES.find((d) => d > current) ?? null;
+  const nextMilestone = next
+    ? { days: next, label: DAILY_STREAK_MILESTONE_REWARDS.find((r) => r.days === next)?.label ?? "", icon: DAILY_STREAK_MILESTONE_REWARDS.find((r) => r.days === next)?.icon ?? "" }
+    : null;
+
+  return {
+    currentStreak: current,
+    longestStreak: Math.max(longestStreak, current),
+    lastActiveDay,
+    activeToday,
+    nextMilestone,
+    achievedMilestones: achieved,
+  };
+}

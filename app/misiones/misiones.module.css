@@ -1157,6 +1157,331 @@
   }
 }
 
+/* ============================================================
+   Racha diaria consecutiva (estilo Duolingo)
+   ============================================================ */
+
+.dailyStreakCard {
+  border-color: rgba(251, 146, 60, 0.22);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(251, 146, 60, 0.14), transparent 48%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02)),
+    rgba(16, 13, 8, 0.8);
+  animation-delay: 120ms;
+}
+
+.dailyStreakHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.dailyStreakTitle {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 900;
+  background: linear-gradient(90deg, #fb923c, #facc15, #fde68a);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.dailyStreakSub {
+  margin: 5px 0 0;
+  color: #a1a1aa;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.dailyStreakCount {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 7px 11px;
+  border-radius: 12px;
+  border: 1px solid rgba(251, 146, 60, 0.35);
+  background: rgba(251, 146, 60, 0.1);
+  color: #fde68a;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.dailyStreakCount strong {
+  font-size: 22px;
+  line-height: 1;
+  color: #fb923c;
+  text-shadow: 0 0 10px rgba(251, 146, 60, 0.3);
+}
+
+.dailyStreakFlames {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 7px;
+  margin: 14px 0 10px;
+}
+
+.dailyFlame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 10px 3px 8px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.025);
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease,
+    background 0.2s ease;
+}
+
+.dailyFlameIcon {
+  font-size: 22px;
+  line-height: 1;
+  filter: grayscale(1);
+  opacity: 0.28;
+  transition:
+    filter 0.3s ease,
+    opacity 0.3s ease,
+    transform 0.3s ease;
+}
+
+.dailyFlameDay {
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  color: #71717a;
+  text-transform: uppercase;
+}
+
+.dailyFlameLit {
+  border-color: rgba(251, 146, 60, 0.5);
+  background: linear-gradient(180deg, rgba(251, 146, 60, 0.18), rgba(250, 204, 21, 0.04));
+  box-shadow: 0 0 18px rgba(251, 146, 60, 0.09);
+}
+
+.dailyFlameLit .dailyFlameIcon {
+  filter: none;
+  opacity: 1;
+  animation: dailyFlicker 1.7s ease-in-out infinite;
+}
+
+.dailyFlameLit .dailyFlameDay {
+  color: #fde68a;
+}
+
+.dailyStreakProgress {
+  margin-top: 10px;
+}
+
+.dailyStreakProgressTrack {
+  position: relative;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+.dailyStreakProgressFill {
+  position: relative;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #fb923c, #facc15 55%, #fde68a);
+  transition: width 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: 0 0 14px rgba(251, 146, 60, 0.35);
+}
+
+.dailyStreakProgressFill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+  animation: shimmer 2.2s linear infinite;
+}
+
+.dailyStreakProgressText {
+  margin: 8px 0 0;
+  color: #a1a1aa;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.dailyStreakProgressText strong {
+  color: #fde68a;
+}
+
+.dailyStreakMilestones {
+  margin-top: 14px;
+}
+
+.dailyStreakMilestonesTitle {
+  margin: 0 0 8px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: #fde68a;
+}
+
+.dailyStreakMilestonesList {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.dailyMilestone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 8px 6px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.025);
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease,
+    background 0.2s ease;
+}
+
+.dailyMilestone:hover {
+  transform: translateY(-2px);
+}
+
+.dailyMilestoneAchieved {
+  border-color: rgba(74, 222, 128, 0.35);
+  background: linear-gradient(180deg, rgba(74, 222, 128, 0.12), rgba(74, 222, 128, 0.02));
+  box-shadow: 0 0 14px rgba(74, 222, 128, 0.08);
+}
+
+.dailyMilestoneCurrent {
+  border-color: rgba(251, 146, 60, 0.5);
+  background: linear-gradient(180deg, rgba(251, 146, 60, 0.1), rgba(250, 204, 21, 0.02));
+  animation: dailyPulse 2s ease-in-out infinite;
+}
+
+.dailyMilestoneIcon {
+  display: block;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.dailyMilestoneLabel {
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  text-align: center;
+  color: #a1a1aa;
+}
+
+.dailyMilestoneDays {
+  font-size: 8.5px;
+  font-weight: 800;
+  color: #71717a;
+}
+
+.dailyMilestoneAchieved .dailyMilestoneLabel {
+  color: #86efac;
+}
+
+.dailyMilestoneAchieved .dailyMilestoneDays {
+  color: #86efac;
+}
+
+.dailyMilestoneCurrent .dailyMilestoneLabel {
+  color: #fde68a;
+}
+
+.dailyMilestoneCurrent .dailyMilestoneDays {
+  color: #fb923c;
+}
+
+.dailyStreakBest {
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  color: #a1a1aa;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.dailyStreakBest strong {
+  color: #fde68a;
+  font-size: 13px;
+}
+
+/* Animaciones específicas para racha diaria */
+@keyframes dailyFlicker {
+  0%,
+  100% {
+    transform: scale(1) rotate(-1.5deg);
+    filter: drop-shadow(0 0 5px rgba(251, 146, 60, 0.25));
+  }
+  50% {
+    transform: scale(1.1) rotate(1.5deg);
+    filter: drop-shadow(0 0 12px rgba(251, 146, 60, 0.5));
+  }
+}
+
+@keyframes dailyPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 6px rgba(251, 146, 60, 0.1);
+  }
+  50% {
+    box-shadow: 0 0 16px rgba(251, 146, 60, 0.25);
+  }
+}
+
+@media (max-width: 520px) {
+  .dailyStreakMilestonesList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .dailyMilestone {
+    padding: 6px 4px;
+  }
+
+  .dailyMilestoneIcon {
+    font-size: 17px;
+  }
+
+  .dailyMilestoneLabel {
+    font-size: 8px;
+  }
+
+  .dailyMilestoneDays {
+    font-size: 7.5px;
+  }
+
+  .dailyStreakFlames {
+    gap: 4px;
+  }
+
+  .dailyFlame {
+    padding: 8px 2px 6px;
+  }
+
+  .dailyFlameIcon {
+    font-size: 18px;
+  }
+
+  .dailyFlameDay {
+    font-size: 8px;
+    letter-spacing: 0.3px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .page *,
   .page *::before,

@@ -16,8 +16,11 @@ import {
   MISSIONS_PER_DAY,
   MISSION_SLOTS,
   formatMissionCountdown,
+  DAILY_STREAK_MILESTONES,
+  DAILY_STREAK_MILESTONE_REWARDS,
   type MissionReward,
-  type MissionState,
+  type MissionStateWithStreak,
+  type DailyStreakState,
 } from "@/lib/missions";
 import styles from "./misiones.module.css";
 
@@ -47,7 +50,7 @@ function rewardLabel(reward: MissionReward | null): string {
 
 export default function MissionsClient() {
   const { account: acc, ready } = useAccount();
-  const [missionState, setMissionState] = useState<MissionState | null>(null);
+  const [missionState, setMissionState] = useState<MissionStateWithStreak | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selectedReward, setSelectedReward] = useState<MissionReward | null>(null);
@@ -83,7 +86,7 @@ export default function MissionsClient() {
         return;
       }
 
-      setMissionState(data.state as MissionState);
+      setMissionState(data.state as MissionStateWithStreak);
     } catch {
       setError("No se pudieron cargar tus misiones.");
       setMissionState(null);
@@ -171,11 +174,11 @@ export default function MissionsClient() {
           ok: false,
           text: data?.msg || "No se pudo empezar la racha.",
         });
-        if (data?.state) setMissionState(data.state as MissionState);
+        if (data?.state) setMissionState(data.state as MissionStateWithStreak);
         return;
       }
 
-      setMissionState(data.state as MissionState);
+      setMissionState(data.state as MissionStateWithStreak);
       setSelectedReward(null);
       setFeedback({ ok: true, text: data.msg || "¡Racha iniciada!" });
       triggerCelebration();
@@ -210,11 +213,11 @@ export default function MissionsClient() {
           ok: false,
           text: data?.msg || "No se pudo completar la misión.",
         });
-        if (data?.state) setMissionState(data.state as MissionState);
+        if (data?.state) setMissionState(data.state as MissionStateWithStreak);
         return;
       }
 
-      setMissionState(data.state as MissionState);
+      setMissionState(data.state as MissionStateWithStreak);
       setCode("");
       setFeedback({ ok: true, text: data.msg || "¡Misión completada!" });
 
@@ -505,6 +508,111 @@ export default function MissionsClient() {
                   {completed ? "Racha completada" : `${completedDays}/7 días`}
                 </span>
               </div>
+            </section>
+
+            {/* Racha diaria consecutiva (estilo Duolingo) */}
+            <section className={styles.card + " " + styles.dailyStreakCard}>
+              <div className={styles.dailyStreakHeader}>
+                <div>
+                  <h2 className={styles.dailyStreakTitle}>🔥 Racha diaria</h2>
+                  <p className={styles.dailyStreakSub}>
+                    Completa al menos 1 misión cada día para mantener la llama encendida.
+                  </p>
+                </div>
+                <span className={styles.dailyStreakCount}>
+                  <strong>{missionState?.dailyStreak?.currentStreak ?? 0}</strong> días
+                </span>
+              </div>
+
+              <div className={styles.dailyStreakFlames}>
+                {Array.from({ length: 7 }, (_, index) => {
+                  const day = index + 1;
+                  const streak = missionState?.dailyStreak?.currentStreak ?? 0;
+                  const lit = day <= streak;
+                  return (
+                    <div
+                      key={day}
+                      className={`${styles.dailyFlame} ${lit ? styles.dailyFlameLit : ""}`}
+                      title={lit ? `Día ${day} consecutivo` : `Día ${day}`}
+                    >
+                      <span className={styles.dailyFlameIcon} aria-hidden="true">
+                        {lit ? "🔥" : "🕯️"}
+                      </span>
+                      <span className={styles.dailyFlameDay}>Día {day}</span>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className={styles.dailyStreakProgress}>
+                <div className={styles.dailyStreakProgressTrack} aria-hidden="true">
+                  <span
+                    className={styles.dailyStreakProgressFill}
+                    style={{
+                      width: `${Math.min(
+                        100,
+                        ((missionState?.dailyStreak?.currentStreak ?? 0) / 7) * 100
+                      )}%`,
+                    }}
+                  />
+                </div>
+                <p className={styles.dailyStreakProgressText}>
+                  {missionState?.dailyStreak?.nextMilestone ? (
+                    <>
+                      Próximo hito: <strong>{missionState.dailyStreak.nextMilestone.label}</strong> ({missionState.dailyStreak.nextMilestone.days} días) — faltan{" "}
+                      <strong>
+                        {missionState.dailyStreak.nextMilestone.days -
+                          (missionState.dailyStreak.currentStreak ?? 0)}
+                      </strong>{" "}
+                      días
+                    </>
+                  ) : (
+                    "🏆 ¡Racha máxima alcanzada!"
+                  )}
+                </p>
+              </div>
+
+              <div className={styles.dailyStreakMilestones}>
+                <p className={styles.dailyStreakMilestonesTitle}>Hitos</p>
+                <div className={styles.dailyStreakMilestonesList}>
+                  {DAILY_STREAK_MILESTONE_REWARDS.map((milestone) => {
+                    const achieved =
+                      (missionState?.dailyStreak?.achievedMilestones ?? []).includes(
+                        milestone.days
+                      );
+                    const current =
+                      (missionState?.dailyStreak?.currentStreak ?? 0) >=
+                      milestone.days;
+                    return (
+                      <div
+                        key={milestone.days}
+                        className={`${styles.dailyMilestone} ${
+                          achieved ? styles.dailyMilestoneAchieved : ""
+                        } ${current ? styles.dailyMilestoneCurrent : ""}`}
+                        title={
+                          achieved
+                            ? `¡Completado! ${milestone.description}`
+                            : `Faltan ${milestone.days - (missionState?.dailyStreak?.currentStreak ?? 0)} días`
+                        }
+                      >
+                        <span className={styles.dailyMilestoneIcon} aria-hidden="true">
+                          {milestone.icon}
+                        </span>
+                        <span className={styles.dailyMilestoneLabel}>
+                          {milestone.label}
+                        </span>
+                        <span className={styles.dailyMilestoneDays}>
+                          {milestone.days} días
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <p className={styles.dailyStreakBest}>
+                🏅 Tu mejor racha: <strong>{missionState?.dailyStreak?.longestStreak ?? 0}</strong> días consecutivos
+              </p>
             </section>
 
             {feedback && (

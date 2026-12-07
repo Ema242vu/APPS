@@ -30,6 +30,14 @@ import {
   type MissionRewardStatus,
   type MissionState,
   type MissionSlotState,
+  DAILY_STREAK_MILESTONES,
+  DAILY_STREAK_MILESTONE_REWARDS,
+  type DailyStreakState,
+  type MissionStateWithStreak,
+  type MissionClaimResultWithStreak,
+  type MissionPublicSummaryWithStreak,
+  getDayStartUTC5,
+  computeDailyStreak,
 } from "@/lib/missions";
 
 type Db = D1DatabaseLike;
@@ -45,6 +53,10 @@ type MissionProfileRow = {
   reward_status?: string | null;
   reward_delivered_at?: number | null;
   updated_at?: number;
+  /* Racha diaria consecutiva (estilo Duolingo). */
+  daily_streak_current?: number;
+  daily_streak_longest?: number;
+  daily_streak_last_day?: number | null;
 };
 
 type MissionCompletionRow = {
@@ -64,7 +76,11 @@ const MISSION_SCHEMA_SQL = [
      completed_at INTEGER,
      reward_status TEXT NOT NULL DEFAULT 'pending',
      reward_delivered_at INTEGER,
-     updated_at INTEGER NOT NULL
+     updated_at INTEGER NOT NULL,
+     /* Racha diaria consecutiva. */
+     daily_streak_current INTEGER NOT NULL DEFAULT 0,
+     daily_streak_longest INTEGER NOT NULL DEFAULT 0,
+     daily_streak_last_day INTEGER
    )`,
   `CREATE INDEX IF NOT EXISTS idx_mission_profiles_completed
      ON mission_profiles (completed_days DESC, completed_at ASC)`,
@@ -96,10 +112,31 @@ async function ensureSchema(db: Db): Promise<void> {
     schemaPromise = (async () => {
       if (typeof db.batch === "function") {
         await db.batch(MISSION_SCHEMA_SQL.map((sql) => db.prepare(sql)));
-        return;
+      } else {
+        for (const sql of MISSION_SCHEMA_SQL) {
+          await db.prepare(sql).run();
+        }
       }
-      for (const sql of MISSION_SCHEMA_SQL) {
-        await db.prepare(sql).run();
+
+      /* Migración: añadir columnas de racha diaria si no existen. */
+      try {
+        const info = (await db
+          .prepare(`PRAGMA table_info(mission_profiles)`)
+          .all()) as { results?: { name?: string }[] };
+        const cols = new Set((info.results ?? []).map((c) => c.name));
+        if (!cols.has("daily_streak_current")) {
+          await db.prepare(`ALTER TABLE mission_profiles ADD COLUMN daily_streak_current INTEGER NOT NULL DEFAULT 0`).run();
+        }
+        if (!cols.has("daily_streak_longest")) {
+          await db.prepare(`ALTER TABLE mission_profiles ADD COLUMN daily_streak_longest INTEGER NOT NULL DEFAULT 0`).run();
+        }
+        if (!cols.has("daily_streak_last_day")) {
+          await db.prepare(`ALTER TABLE mission_profiles ADD COLUMN daily_streak_last_day INTEGER`).run();
+        }
+      } catch (error) {
+        try {
+          console.error(`[missions-schema] daily streak migration: ${String(error)}`);
+        } catch {}
       }
     })().catch((error) => {
       schemaPromise = null;
@@ -149,7 +186,9 @@ function emptyMissions(): MissionSlotState[] {
   }));
 }
 
-function emptyState(): MissionState {
+function emptyState(): MissionStateWithStreak {
+  const now = Date.now();
+  const dailyStreak = computeDailyStreak(null, 0, 0, now);
   return {
     started: false,
     reward: null,
@@ -166,6 +205,7 @@ function emptyState(): MissionState {
     totalDone: 0,
     totalMissions: MISSION_TOTAL,
     timezoneOffsetMinutes: MISSION_TIMEZONE_OFFSET_MINUTES,
+    dailyStreak,
   };
 }
 
@@ -174,7 +214,7 @@ function buildState(
   rows: MissionCompletionRow[],
   totalDone: number,
   now: number
-): MissionState {
+): MissionStateWithStreak {
   const currentDay = clamp(profile.current_day, 1, MISSION_DAYS);
   const completedDays = clamp(profile.completed_days, 0, MISSION_DAYS);
   const nextDayAt = Number(profile.next_day_at ?? 0) || null;
@@ -200,6 +240,13 @@ function buildState(
   const missionsDone = missions.filter((mission) => mission.done).length;
   const locked = Boolean(nextDayAt && now < nextDayAt);
 
+  const dailyStreak = computeDailyStreak(
+    profile.daily_streak_last_day ?? null,
+    profile.daily_streak_current ?? 0,
+    profile.daily_streak_longest ?? 0,
+    now
+  );
+
   return {
     started: true,
     reward: isMissionReward(profile.reward) ? profile.reward : null,
@@ -217,6 +264,7 @@ function buildState(
     totalDone: Math.max(0, Number(totalDone) || 0),
     totalMissions: MISSION_TOTAL,
     timezoneOffsetMinutes: MISSION_TIMEZONE_OFFSET_MINUTES,
+    dailyStreak,
   };
 }
 
@@ -224,7 +272,8 @@ async function readProfile(db: Db, username: string): Promise<MissionProfileRow 
   return (await db
     .prepare(
       `SELECT username, reward, started_at, current_day, completed_days,
-              next_day_at, completed_at, reward_status, reward_delivered_at, updated_at
+              next_day_at, completed_at, reward_status, reward_delivered_at, updated_at,
+              daily_streak_current, daily_streak_longest, daily_streak_last_day
        FROM mission_profiles
        WHERE username = ?
        LIMIT 1`
@@ -258,7 +307,7 @@ async function readTotalDone(db: Db, username: string): Promise<number> {
   return Math.max(0, Number(row?.total ?? 0));
 }
 
-async function loadState(db: Db, username: string): Promise<MissionState> {
+async function loadState(db: Db, username: string): Promise<MissionStateWithStreak> {
   const profile = await readProfile(db, username);
   if (!profile) return emptyState();
 
@@ -271,7 +320,7 @@ async function loadState(db: Db, username: string): Promise<MissionState> {
   return buildState(profile, rows, totalDone, Date.now());
 }
 
-export async function getMissionState(usernameInput: string): Promise<MissionState> {
+export async function getMissionState(usernameInput: string): Promise<MissionStateWithStreak> {
   const username = normalizeUsername(usernameInput);
   if (!username) return emptyState();
 
@@ -384,16 +433,18 @@ export async function startMissionChallenge(
   }
 
   const now = Date.now();
+  const todayStart = getDayStartUTC5(new Date(now));
 
   try {
     await db
       .prepare(
         `INSERT INTO mission_profiles
            (username, reward, started_at, current_day, completed_days,
-            next_day_at, completed_at, reward_status, reward_delivered_at, updated_at)
-         VALUES (?, ?, ?, 1, 0, NULL, NULL, 'pending', NULL, ?)`
+            next_day_at, completed_at, reward_status, reward_delivered_at, updated_at,
+            daily_streak_current, daily_streak_longest, daily_streak_last_day)
+         VALUES (?, ?, ?, 1, 0, NULL, NULL, 'pending', NULL, ?, 0, 0, ?)`
       )
-      .bind(username, rewardInput, now, now)
+      .bind(username, rewardInput, now, now, todayStart)
       .run();
   } catch {
     return {
@@ -614,6 +665,37 @@ export async function claimMissionCode(input: {
     .run()
     .catch(() => null);
 
+  /* Actualiza la racha diaria consecutiva (estilo Duolingo). */
+  const todayStart = getDayStartUTC5(new Date(now));
+  const lastDay = profile.daily_streak_last_day ?? null;
+  let newCurrentStreak = profile.daily_streak_current ?? 0;
+  let newLongestStreak = profile.daily_streak_longest ?? 0;
+
+  if (lastDay !== todayStart) {
+    const yesterdayStart = todayStart - 24 * 60 * 60 * 1000;
+    if (lastDay === yesterdayStart) {
+      // Día consecutivo: incrementar racha
+      newCurrentStreak += 1;
+    } else if (lastDay === null || lastDay < yesterdayStart) {
+      // Racha rota o primera vez: empezar en 1
+      newCurrentStreak = 1;
+    }
+    // Si lastDay === todayStart, no cambiar (ya completó una misión hoy)
+    newLongestStreak = Math.max(newLongestStreak, newCurrentStreak);
+
+    await db
+      .prepare(
+        `UPDATE mission_profiles
+         SET daily_streak_current = ?,
+             daily_streak_longest = ?,
+             daily_streak_last_day = ?,
+             updated_at = ?
+         WHERE username = ?`
+      )
+      .bind(newCurrentStreak, newLongestStreak, todayStart, now, username)
+      .run();
+  }
+
   const advanced = await advanceDayIfComplete(db, username, profile, now);
   const state = await loadState(db, username);
 
@@ -639,7 +721,8 @@ export async function claimMissionCode(input: {
    Resumen público (para el perfil)
    ------------------------------------------------------------ */
 
-function emptyPublicSummary(): MissionPublicSummary {
+function emptyPublicSummary(): MissionPublicSummaryWithStreak {
+  const dailyStreak = computeDailyStreak(null, 0, 0, Date.now());
   return {
     started: false,
     completedDays: 0,
@@ -648,12 +731,13 @@ function emptyPublicSummary(): MissionPublicSummary {
     rewardStatus: null,
     totalDone: 0,
     totalMissions: MISSION_TOTAL,
+    dailyStreak,
   };
 }
 
 export async function getMissionPublicSummary(
   usernameInput: string
-): Promise<MissionPublicSummary> {
+): Promise<MissionPublicSummaryWithStreak> {
   const username = normalizeUsername(usernameInput);
   if (!username) return emptyPublicSummary();
 
@@ -665,6 +749,12 @@ export async function getMissionPublicSummary(
 
     const totalDone = await readTotalDone(db, username);
     const completedDays = clamp(profile.completed_days, 0, MISSION_DAYS);
+    const dailyStreak = computeDailyStreak(
+      profile.daily_streak_last_day ?? null,
+      profile.daily_streak_current ?? 0,
+      profile.daily_streak_longest ?? 0,
+      Date.now()
+    );
 
     return {
       started: true,
@@ -675,6 +765,7 @@ export async function getMissionPublicSummary(
         profile.reward_status === "delivered" ? "delivered" : "pending",
       totalDone,
       totalMissions: MISSION_TOTAL,
+      dailyStreak,
     };
   } catch {
     return emptyPublicSummary();
@@ -697,6 +788,10 @@ export type MissionAdminRow = {
   rewardDeliveredAt: number | null;
   totalDone: number;
   lastMissionAt: number | null;
+  /* Racha diaria consecutiva. */
+  dailyStreakCurrent: number;
+  dailyStreakLongest: number;
+  dailyStreakLastDay: number | null;
 };
 
 export type MissionAdminStats = {
@@ -734,6 +829,7 @@ export async function listMissionAdmin(search = ""): Promise<{
     .prepare(
       `SELECT p.username, p.reward, p.started_at, p.current_day, p.completed_days,
               p.completed_at, p.reward_status, p.reward_delivered_at,
+              p.daily_streak_current, p.daily_streak_longest, p.daily_streak_last_day,
               a.profile_photo,
               (SELECT COUNT(*) FROM mission_completions c WHERE c.username = p.username) AS total_done,
               (SELECT MAX(created_at) FROM mission_completions c WHERE c.username = p.username) AS last_mission_at
@@ -764,6 +860,9 @@ export async function listMissionAdmin(search = ""): Promise<{
     rewardDeliveredAt: Number(row.reward_delivered_at ?? 0) || null,
     totalDone: Math.max(0, Number(row.total_done ?? 0)),
     lastMissionAt: Number(row.last_mission_at ?? 0) || null,
+    dailyStreakCurrent: Number(row.daily_streak_current ?? 0),
+    dailyStreakLongest: Number(row.daily_streak_longest ?? 0),
+    dailyStreakLastDay: Number(row.daily_streak_last_day ?? 0) || null,
   }));
 
   return {
