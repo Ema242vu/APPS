@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import styles from "./test-banner.module.css";
 
-const BANNER_SCRIPT = `
+const BANNER_1 = `
 <script>
   atOptions = {
     'key' : '9c418f5f528430201ed07204e5c895aa',
@@ -15,6 +15,12 @@ const BANNER_SCRIPT = `
 </script>
 <script data-cfasync="false" src="https://bellnewyork.org/22/9c418f5f528430201ed07204e5c895aa"></script>
 `;
+
+const BANNER_2 = `
+<script data-cfasync="false" src="https://bellnewyork.org/14/cfed6f54b73385057c4c709b0d06da79"></script>
+`;
+
+const BANNER_COMBINED = BANNER_1 + BANNER_2;
 
 const IRRELEVANT_CONTENT = `
   <div class="irrelevant-block">
@@ -153,27 +159,143 @@ export default function TestBannerPage() {
           </h2>
           <p className={styles.stepDescription}>{STEP_DESCRIPTIONS[currentStep]}</p>
 
-          {/* BANNER PUBLICITARIO - El script que proporcionaste */}
-          <div className={styles.bannerWrapper}>
-            <div className={styles.bannerLabel}>📢 Contenido patrocinado (requerido para continuar)</div>
-            <div 
-              className={styles.bannerIframe}
-              dangerouslySetInnerHTML={{ __html: BANNER_SCRIPT }}
-            />
-            {bannerLoaded[currentStep] && (
-              <div className={styles.bannerLoaded}>✅ Banner cargado correctamente</div>
-            )}
-            <button 
-              className={styles.simulateLoadBtn}
-              onClick={() => handleBannerLoad(currentStep)}
-              disabled={bannerLoaded[currentStep]}
-            >
-              {bannerLoaded[currentStep] ? "✅ Simular carga completada" : "🔄 Simular carga del banner (click cuando aparezca)"}
-            </button>
+          {/* MÚLTIPLES BANNERS EN EL PASO */}
+          <div className={styles.bannerSection}>
+            <h3 className={styles.bannerSectionTitle}>📢 Banners requeridos para continuar</h3>
+            
+            {/* Banner 1 - El principal con iframe */}
+            <div className={styles.bannerWrapper}>
+              <div className={styles.bannerLabel}>Banner 1: Formato iframe 300x250 (principal)</div>
+              <div 
+                className={styles.bannerIframe}
+                dangerouslySetInnerHTML={{ __html: BANNER_1 }}
+              />
+            </div>
+
+            {/* Banner 2 - El segundo script */}
+            <div className={styles.bannerWrapper}>
+              <div className={styles.bannerLabel}>Banner 2: Script adicional (cfasync=false)</div>
+              <div 
+                className={styles.bannerIframe}
+                dangerouslySetInnerHTML={{ __html: BANNER_2 }}
+              />
+            </div>
+
+            {/* Banner combinado - ambos juntos */}
+            <div className={styles.bannerWrapper}>
+              <div className={styles.bannerLabel}>Banner 3: Ambos scripts combinados</div>
+              <div 
+                className={styles.bannerIframe}
+                dangerouslySetInnerHTML={{ __html: BANNER_COMBINED }}
+              />
+            </div>
+
+            {/* Estado de carga simulado */}
+            <div className={styles.bannerControls}>
+              {bannerLoaded[currentStep] ? (
+                <div className={styles.bannerLoaded}>✅ Todos los banners simulados como cargados</div>
+              ) : (
+                <button 
+                  className={styles.simulateLoadBtn}
+                  onClick={() => handleBannerLoad(currentStep)}
+                >
+                  🔄 Simular carga de TODOS los banners (click cuando aparezcan)
+                </button>
+              )}
+            </div>
           </div>
 
-          {/* CONTENIDO IRRELEVANTE MASIVO */}
-          <div className={styles.irrelevantContent} dangerouslySetInnerHTML={{ __html: IRRELEVANT_CONTENT }} />
+          {/* CONTENIDO IRRELEVANTE MASIVO CON BANNERS ENTRE MEDIO */}
+          <div className={styles.irrelevantContent}>
+            {/* Bloque 1 */}
+            <div className={styles.irrelevantBlock}>
+              <h4>📋 Información importante del paso</h4>
+              <p>Antes de continuar, por favor lea detenidamente los siguientes términos y condiciones que afectan su experiencia de usuario:</p>
+              <ul>
+                <li>Al hacer clic en "Continuar", acepta que sus datos de navegación puedan ser procesados por terceros con fines analíticos y publicitarios.</li>
+                <li>Este paso incluye contenido patrocinado que ayuda a mantener el servicio gratuito para todos los usuarios.</li>
+                <li>La visualización de anuncios es obligatoria para desbloquear la siguiente misión.</li>
+                <li>Su dirección IP, tipo de dispositivo y zona horaria se registran automáticamente.</li>
+                <li>Los datos se conservan por un período de 13 meses según la normativa vigente.</li>
+              </ul>
+              <p><strong>Nota:</strong> Si no está de acuerdo con estos términos, no podrá avanzar en la racha diaria.</p>
+            </div>
+
+            {/* BANNER ENTRE BLOQUES 1 Y 2 */}
+            <div className={styles.inlineBanner}>
+              <span className={styles.inlineBannerLabel}>📢 Banner inline entre contenido</span>
+              <div dangerouslySetInnerHTML={{ __html: BANNER_2 }} />
+            </div>
+
+            {/* Bloque 2 */}
+            <div className={styles.irrelevantBlock}>
+              <h4>🔧 Detalles técnicos del sistema</h4>
+              <pre className={styles.techPre}>
+{`{ "step": 1, "timestamp": "2026-12-07T14:32:00.000Z", "userAgent": "Mozilla/5.0...", "screenResolution": "1920x1080", "timezone": "UTC-5", "sessionId": "sess_abc123xyz", "abTestVariant": "banner_v2", "adNetwork": "bellnewyork", "format": "iframe", "dimensions": "300x250", "fillRate": 0.87, "eCPM": 4.23, "viewability": 0.68 }`}
+              </pre>
+              <p>El sistema verifica automáticamente la compatibilidad de su navegador con los formatos de anuncio actuales.</p>
+            </div>
+
+            {/* BANNER ENTRE BLOQUES 2 Y 3 */}
+            <div className={styles.inlineBanner}>
+              <span className={styles.inlineBannerLabel}>📢 Banner inline - formato iframe</span>
+              <div dangerouslySetInnerHTML={{ __html: BANNER_1 }} />
+            </div>
+
+            {/* Bloque 3 */}
+            <div className={styles.irrelevantBlock}>
+              <h4>📊 Estadísticas de su progreso</h4>
+              <table className={styles.statsTable}>
+                <tr><td>Misiones completadas hoy</td><td>0 / 5</td></tr>
+                <tr><td>Racha de 7 días</td><td>Día 1</td></tr>
+                <tr><td>Racha diaria consecutiva</td><td>0 días</td></tr>
+                <tr><td>Puntos de misión acumulados</td><td>0</td></tr>
+                <tr><td>Anuncios visualizados esta sesión</td><td>0</td></tr>
+                <tr><td>Tiempo medio por misión</td><td>—</td></tr>
+              </table>
+            </div>
+
+            {/* BANNER ENTRE BLOQUES 3 Y 4 */}
+            <div className={styles.inlineBanner}>
+              <span className={styles.inlineBannerLabel}>📢 Banner inline - script adicional</span>
+              <div dangerouslySetInnerHTML={{ __html: BANNER_2 }} />
+            </div>
+
+            {/* Bloque 4 */}
+            <div className={styles.irrelevantBlock}>
+              <h4>⚠️ Avisos legales y de privacidad</h4>
+              <p className={styles.legalText}>
+                Al interactuar con este banner, usted consiente el tratamiento de sus datos personales de conformidad con el Reglamento General de Protección de Datos (RGPD) y la Ley de Privacidad del Consumidor de California (CCPA). Los datos recopilados incluyen, pero no se limitan a: identificadores en línea, datos de geolocalización aproximada, información del dispositivo, historial de navegación y preferencias inferidas. Estos datos pueden ser compartidos con socios publicitarios, redes de intercambio de ofertas en tiempo real (RTB), plataformas de gestión de datos (DMP) y proveedores de atribución. Usted tiene derecho a acceder, rectificar, suprimir, limitar u oponerse al tratamiento de sus datos, así como a la portabilidad de los mismos. Para ejercer sus derechos, contacte a nuestro Delegado de Protección de Datos en dpo@ejemplo.com. La base legal para el tratamiento es el consentimiento (art. 6.1.a RGPD) e interés legítimo (art. 6.1.f RGPD). Los datos se conservarán mientras dure la finalidad del tratamiento o hasta que retire su consentimiento. Puede retirar su consentimiento en cualquier momento mediante la configuración de su navegador o nuestro panel de preferencias de privacidad.
+              </p>
+            </div>
+
+            {/* BANNER ENTRE BLOQUES 4 Y 5 */}
+            <div className={styles.inlineBanner}>
+              <span className={styles.inlineBannerLabel}>📢 Banner inline - combinado</span>
+              <div dangerouslySetInnerHTML={{ __html: BANNER_COMBINED }} />
+            </div>
+
+            {/* Bloque 5 */}
+            <div className={styles.irrelevantBlock}>
+              <h4>🎯 Preguntas frecuentes (FAQ)</h4>
+              <details className={styles.faqDetail}>
+                <summary className={styles.faqSummary}>¿Por qué veo este anuncio?</summary>
+                <p className={styles.faqAnswer}>Los anuncios financian el desarrollo y mantenimiento de la plataforma, permitiendo que las misiones y recompensas sean gratuitas.</p>
+              </details>
+              <details className={styles.faqDetail}>
+                <summary className={styles.faqSummary}>¿Puedo saltarme el anuncio?</summary>
+                <p className={styles.faqAnswer}>No, la visualización completa es requerida para validar el paso de la misión. El sistema detecta si el iframe se carga correctamente.</p>
+              </details>
+              <details className={styles.faqDetail}>
+                <summary className={styles.faqSummary}>¿Qué pasa si bloqueo los anuncios?</summary>
+                <p className={styles.faqAnswer}>Si usa un bloqueador de anuncios, es posible que la misión no se registre como completada. Le recomendamos desactivarlo para este sitio.</p>
+              </details>
+              <details className={styles.faqDetail}>
+                <summary className={styles.faqSummary}>¿Mis datos están seguros?</summary>
+                <p className={styles.faqAnswer}>Sí, todos los datos se transmiten cifrados mediante TLS 1.3 y se almacenan en servidores certificados ISO 27001.</p>
+              </details>
+            </div>
+          </div>
 
           {/* Navigation buttons */}
           <div className={styles.stepActions}>
@@ -198,34 +320,33 @@ export default function TestBannerPage() {
           </div>
         </section>
 
-        {/* Side info panel */}
-        <aside className={styles.sidePanel}>
-          <h3>📋 Estado de los 5 pasos</h3>
-          <ul className={styles.stepList}>
+        {/* Compact progress indicator at bottom */}
+        <div className={styles.bottomProgress}>
+          <h4>📋 Progreso de los 5 pasos</h4>
+          <div className={styles.bottomStepList}>
             {STEP_TITLES.map((title, index) => (
-              <li key={index} className={`${styles.stepListItem} ${
-                isStepCompleted(index) ? styles.listCompleted : ""
-              } ${isStepActive(index) ? styles.listActive : ""} ${isStepLocked(index) ? styles.listLocked : ""}`}>
-                <span className={styles.listStepNum}>{index + 1}</span>
-                <span className={styles.listTitle}>{title.split(": ")[1]}</span>
-                <span className={styles.listStatus}>
-                  {isStepCompleted(index) ? "✅" : isStepActive(index) ? "👉" : isStepLocked(index) ? "🔒" : "⏳"}
+              <div key={index} className={`${styles.bottomStepItem} ${
+                isStepCompleted(index) ? styles.bottomCompleted : ""
+              } ${isStepActive(index) ? styles.bottomActive : ""} ${isStepLocked(index) ? styles.bottomLocked : ""}`}>
+                <span className={styles.bottomStepNum}>{index + 1}</span>
+                <span className={styles.bottomStepTitle}>{title.split(": ")[1]}</span>
+                <span className={styles.bottomStepStatus}>
+                  {isStepCompleted(index) ? "✅" : isStepActive(index) ? "👉 ACTIVO" : isStepLocked(index) ? "🔒 BLOQUEADO" : "⏳ PENDIENTE"}
                 </span>
-              </li>
+              </div>
             ))}
-          </ul>
-
-          <div className={styles.infoBox}>
+          </div>
+          <div className={styles.bottomInfoBox}>
             <h4>ℹ️ Para probar:</h4>
             <ul className={styles.infoList}>
-              <li>El banner tarda ~2-5s en cargar</li>
-              <li>Botón "Continuar" se habilita tras cargar</li>
-              <li>Cada paso tiene el MISMO banner + relleno</li>
-              <li>Scroll para ver todo el contenido irrelevante</li>
-              <li>Panel lateral muestra progreso global</li>
+              <li>El banner tarda ~2-5s en cargar (simulado con botón)</li>
+              <li>Botón "Continuar" se habilita tras simular carga</li>
+              <li>Cada paso tiene MÚLTIPLES banners + mucho relleno</li>
+              <li>Scroll vertical para ver todo el contenido irrelevante</li>
+              <li>5 pasos idénticos en estructura, distinto texto</li>
             </ul>
           </div>
-        </aside>
+        </div>
       </main>
     </div>
   );
