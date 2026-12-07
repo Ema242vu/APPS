@@ -12,14 +12,32 @@ export type AdminTokenPayload = {
   sid: string;
 };
 
+function readWorkerEnvString(value: unknown): string {
+  return typeof value === "string" && value.length > 0 ? value : "";
+}
+
 export function getAdminSecret(): string {
   // Acceso dinámico para que el valor no quede incrustado en el bundle.
   const env = process.env as Record<string, string | undefined>;
-  const secret = env.ADMIN_SECRET_KEY || env.NEXT_PUBLIC_ADMIN_SECRET_KEY;
+  const secretFromProcess = env.ADMIN_SECRET_KEY || env.NEXT_PUBLIC_ADMIN_SECRET_KEY;
+
+  /* En el Worker de Cloudflare, las variables y secretos llegan en
+     `env` del contexto global de OpenNext, no necesariamente en
+     `process.env`. Se lee la misma clave desde ahí como respaldo. */
+  const globalScope = globalThis as unknown as { [key: symbol]: unknown };
+  const cloudflareContext = globalScope[Symbol.for("__cloudflare-context__")] as
+    | { env?: Record<string, unknown> }
+    | undefined;
+  const workerEnv = cloudflareContext?.env;
+  const secretFromWorker =
+    readWorkerEnvString(workerEnv?.ADMIN_SECRET_KEY) ||
+    readWorkerEnvString(workerEnv?.NEXT_PUBLIC_ADMIN_SECRET_KEY);
+
+  const secret = secretFromProcess || secretFromWorker;
 
   if (!secret) {
     throw new Error(
-      "Faltan ADMIN_SECRET_KEY o NEXT_PUBLIC_ADMIN_SECRET_KEY en las variables de entorno."
+      "Faltan ADMIN_SECRET_KEY o NEXT_PUBLIC_ADMIN_SECRET_KEY en las variables del Worker."
     );
   }
 
