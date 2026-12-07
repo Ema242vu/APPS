@@ -1,9 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import Link from "next/link";
-import RankingIntro from "@/components/RankingIntro";
-import RankingCountdown from "./RankingCountdown";
+import RankingLeaderSpotlight from "@/components/RankingLeaderSpotlight";
 import styles from "./ranking.module.css";
 import { useAccount } from "@/lib/use-account";
 import {
@@ -42,9 +41,6 @@ export default function RankingPage() {
   const [claiming, setClaiming] = useState(false);
   const [claimMsg, setClaimMsg] = useState("");
   const [claimOk, setClaimOk] = useState(false);
-  const [introDone, setIntroDone] = useState(false);
-  const [pointsClosed, setPointsClosed] = useState(false);
-  const closeIntro = useCallback(() => setIntroDone(true), []);
 
   /* Canjea un código escrito a mano: suma sus puntos al ranking. */
   const claimPoints = async () => {
@@ -176,9 +172,6 @@ export default function RankingPage() {
           />
         ))}
       </div>
-      {!introDone && ranking.length > 0 && (
-        <RankingIntro entries={ranking.slice(0, 3)} onDone={closeIntro} />
-      )}
       <Link
         href="/"
         className={`bounce-click ${styles.backLink}`}
@@ -199,31 +192,28 @@ export default function RankingPage() {
         ← Volver a la tienda
       </Link>
 
+      <RankingLeaderSpotlight entries={ranking} loading={loading} />
+
       <h2 className={styles.pageTitle} style={{ margin: "0 0 8px", fontSize: 20, fontWeight: 800 }}>
         🏆 Top de puntos
       </h2>
       <p className={styles.introText} style={{ margin: "0 0 8px", fontSize: 13, color: "#9ca3af" }}>
-        Ranking global de quién más puntos tiene (sólo los códigos de alpha).
+        Ranking global de quién más puntos tiene con los códigos de alpha y las misiones diarias.
       </p>
       <p className={styles.introText} style={{ margin: "0 0 18px", fontSize: 12, color: "#6b7280" }}>
         ℹ️ Los códigos del <strong>método normal</strong> dan{" "}
         <strong>2 puntos</strong>. El <strong>método especial</strong> da{" "}
         <strong>3 puntos</strong> y tiene un <strong>40% de probabilidad de dar
-        4</strong>. La ruleta va aparte y <strong>no suma puntos</strong>.{" "}
-        <strong>Descargar apps no suma nada</strong> al ranking.
+        4</strong>. Las <strong>misiones diarias</strong> usan los mismos links
+        y también suman al ranking. Descargar apps no suma nada.
       </p>
-
-      <RankingCountdown onClosedChange={setPointsClosed} />
 
       {/* Generador de códigos: el enlace de alpha apunta a /codigos */}
       <a
         href="/api/codes/go"
-        aria-disabled={pointsClosed}
         className={`bounce-click ${styles.actionButton}`}
         style={{
           display: "block",
-          opacity: pointsClosed ? 0.45 : 1,
-          pointerEvents: pointsClosed ? "none" : "auto",
           marginBottom: 18,
           padding: "16px 18px",
           borderRadius: 16,
@@ -253,12 +243,9 @@ export default function RankingPage() {
       {/* Método especial: SOLO los 4 links nuevos → 3 pts (40% de 4) */}
       <a
         href="/api/codes/go?method=bonus"
-        aria-disabled={pointsClosed}
         className={`bounce-click ${styles.specialButton}`}
         style={{
           display: "block",
-          opacity: pointsClosed ? 0.45 : 1,
-          pointerEvents: pointsClosed ? "none" : "auto",
           marginBottom: 8,
           padding: "16px 18px",
           borderRadius: 16,
@@ -311,7 +298,7 @@ export default function RankingPage() {
             value={claimCode}
             onChange={(e) => setClaimCode(e.target.value.toUpperCase())}
             placeholder="PERS-XXXXXXX"
-            disabled={claiming || pointsClosed}
+            disabled={claiming}
             style={{
               flex: 1,
               minWidth: 180,
@@ -327,20 +314,20 @@ export default function RankingPage() {
           />
           <button
             onClick={claimPoints}
-            disabled={claiming || pointsClosed}
+            disabled={claiming}
             className={`bounce-click ${styles.claimButton}`}
             style={{
               padding: "12px 20px",
               borderRadius: 12,
               border: "none",
-              background: claiming || pointsClosed ? "#64748b" : "#22c55e",
+              background: claiming ? "#64748b" : "#22c55e",
               color: "#fff",
               fontWeight: 800,
               fontSize: 14,
-              cursor: pointsClosed ? "not-allowed" : claiming ? "wait" : "pointer",
+              cursor: claiming ? "wait" : "pointer",
             }}
           >
-            {pointsClosed ? "Ranking cerrado" : claiming ? "Canjeando..." : "Canjear"}
+            {claiming ? "Canjeando..." : "Canjear"}
           </button>
         </div>
         {claimMsg && (
@@ -359,25 +346,26 @@ export default function RankingPage() {
         )}
       </div>
 
-      {/* Ruleta de premios */}
+      {/* Misiones diarias: reemplazan a la ruleta */}
       <Link
-        href="/ruleta"
-        className={`bounce-click ${styles.rouletteButton}`}
+        href="/misiones"
+        className="bounce-click"
         style={{
           display: "block",
           marginBottom: 18,
-          padding: "16px 18px",
+          padding: "17px 18px",
           borderRadius: 16,
-          background: "linear-gradient(135deg, #a855f7, #6366f1)",
+          background:
+            "linear-gradient(135deg, #a855f7 0%, #7c3aed 55%, #fb923c 130%)",
           color: "#ffffff",
-          fontWeight: 800,
+          fontWeight: 900,
           fontSize: 15,
           textDecoration: "none",
           textAlign: "center",
-          boxShadow: "0 8px 24px rgba(168,85,247,0.25)",
+          boxShadow: "0 10px 28px rgba(168,85,247,0.28)",
         }}
       >
-        🎡 Ruleta de premios (Robux y diamantes)
+        🔥 Misiones diarias · 5 al día por 7 días
       </Link>
       <p
         style={{
@@ -387,7 +375,7 @@ export default function RankingPage() {
           textAlign: "center",
         }}
       >
-        Cada código de alpha te da 1 giro. Cada 250 giros, regalo garantizado.
+        Elige 80 Robux o 100 diamantes y completa la racha con tus códigos.
       </p>
 
       {!ready ? null : !acc ? (
@@ -597,7 +585,7 @@ export default function RankingPage() {
           Público: cada punto reclamado queda registrado con su hora y de dónde vino.
         </p>
         <p style={{ margin: "0 0 12px", fontSize: 12, color: "#9ca3af" }}>
-          Toca cualquier perfil para ver sus puntos, giros y códigos completos con hora.
+          Toca cualquier perfil para ver sus puntos, racha y códigos con hora.
         </p>
         {events.length === 0 ? (
           <p style={{ margin: 0, color: "#9ca3af", fontSize: 13 }}>
@@ -632,7 +620,7 @@ export default function RankingPage() {
                 }
               >
                 <span className={styles.giftIcon} style={{ fontSize: 18 }} aria-hidden>
-                  🎁
+                  {ev.source === "mision" ? "🔥" : "🎁"}
                 </span>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <p
@@ -649,7 +637,8 @@ export default function RankingPage() {
                     <span className={styles.newPoints} style={{ color: "#4ade80", fontWeight: 800 }}>+{ev.points} pts</span>
                   </p>
                   <p style={{ margin: "2px 0 0", fontSize: 11, color: "#9ca3af" }}>
-                    Código de alpha · {formatPointTime(ev.createdAt)}
+                    {ev.source === "mision" ? "Misión diaria" : "Código de alpha"} ·{" "}
+                    {formatPointTime(ev.createdAt)}
                   </p>
                 </div>
                 <span style={{ fontSize: 11, color: "#6b7280", whiteSpace: "nowrap" }}>

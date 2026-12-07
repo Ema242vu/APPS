@@ -9,6 +9,11 @@ import {
   formatPointTime,
   timeAgo,
 } from "@/lib/time-format";
+import {
+  MISSION_DAYS,
+  missionRewardIcon,
+  missionRewardLabel,
+} from "@/lib/missions";
 
 const C = {
   gold: "#facc15",
@@ -269,11 +274,6 @@ export default function PublicProfilePage({
     profile.lastPointAt,
     profile.pointClaims
   );
-  const spinAvg = averageInterval(
-    profile.firstSpinAt,
-    profile.lastSpinAt,
-    profile.spins
-  );
   const codeAvg = averageInterval(
     profile.codes.firstAt,
     profile.codes.lastAt,
@@ -346,7 +346,7 @@ export default function PublicProfilePage({
             {profile.username}
           </h1>
           <p style={{ margin: "4px 0 0", fontSize: 12, color: C.muted }}>
-            Puntos, giros y códigos con su hora.
+            Puntos, racha y códigos con su hora.
           </p>
         </div>
       </div>
@@ -361,7 +361,11 @@ export default function PublicProfilePage({
         }}
       >
         <Stat icon="🏆" label="Puntos" value={profile.points} />
-        <Stat icon="🎡" label="Giros" value={profile.spins} />
+        <Stat
+          icon="🔥"
+          label={`Racha / ${MISSION_DAYS}`}
+          value={profile.missions.completedDays}
+        />
         <Stat icon="🎁" label="Códigos" value={profile.codes.total} />
       </div>
 
@@ -394,9 +398,11 @@ export default function PublicProfilePage({
             {profile.pointEvents.map((ev, i) => (
               <EventRow
                 key={`p-${ev.createdAt}-${i}`}
-                icon="🏆"
+                icon={ev.source === "mision" ? "🔥" : "🏆"}
                 title={`+${ev.points} punto${ev.points !== 1 ? "s" : ""}`}
-                detail={`Canjeado ${formatPointTime(ev.createdAt)}`}
+                detail={`${ev.source === "mision" ? "Misión diaria" : "Código canjeado"} · ${formatPointTime(
+                  ev.createdAt
+                )}`}
                 createdAt={ev.createdAt}
                 last={i === profile.pointEvents.length - 1}
               />
@@ -405,38 +411,69 @@ export default function PublicProfilePage({
         )}
       </section>
 
-      {/* Giros de la ruleta */}
+      {/* Racha de misiones diarias */}
       <section style={{ marginTop: 28 }}>
         <h2 style={{ margin: "0 0 5px", fontSize: 16, fontWeight: 800, color: C.gold }}>
-          🎡 Giros de la ruleta
+          🔥 Racha de misiones
         </h2>
         <p style={{ margin: "0 0 12px", fontSize: 12, color: C.muted, lineHeight: 1.6 }}>
-          Lleva {profile.spins} giro{profile.spins !== 1 ? "s" : ""}
-          {spinAvg ? ` · ≈ 1 giro cada ${formatInterval(spinAvg)}` : ""}
-          {profile.spinEvents.length < profile.spins
-            ? ` · últimos ${profile.spinEvents.length}`
-            : ""}
-          .
+          {profile.missions.started
+            ? `${profile.missions.completedDays} de ${MISSION_DAYS} días completados · ${profile.missions.totalDone} de ${profile.missions.totalMissions} misiones.`
+            : "Todavía no ha empezado la racha de 7 días."}
         </p>
-        {profile.spinEvents.length === 0 ? (
-          <Empty>
-            {profile.spins > 0
-              ? "Los giros antiguos no tienen hora registrada."
-              : "Todavía no ha girado la ruleta."}
-          </Empty>
-        ) : (
+        {profile.missions.started ? (
           <div style={listStyle}>
-            {profile.spinEvents.map((ev, i) => (
-              <EventRow
-                key={`s-${ev.createdAt}-${i}`}
-                icon="🎡"
-                title="Giro de la ruleta"
-                detail={`Giró ${formatPointTime(ev.createdAt)}`}
-                createdAt={ev.createdAt}
-                last={i === profile.spinEvents.length - 1}
-              />
-            ))}
+            <div style={{ ...rowStyle, gap: 7, flexWrap: "wrap" }}>
+              {Array.from({ length: MISSION_DAYS }, (_, index) => {
+                const day = index + 1;
+                const done = day <= profile.missions.completedDays;
+                return (
+                  <span
+                    key={day}
+                    title={`Día ${day}`}
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 4,
+                      padding: "6px 8px",
+                      borderRadius: 10,
+                      border: `1px solid ${
+                        done ? "rgba(250,204,21,0.35)" : C.border
+                      }`,
+                      background: done
+                        ? "rgba(250,204,21,0.1)"
+                        : "rgba(255,255,255,0.02)",
+                      color: done ? C.gold : C.dim,
+                      fontSize: 11,
+                      fontWeight: 800,
+                    }}
+                  >
+                    <span aria-hidden="true">{done ? "🔥" : "🕯️"}</span>
+                    D{day}
+                  </span>
+                );
+              })}
+            </div>
+            <div style={{ ...rowStyle, borderTop: `1px solid ${C.border}` }}>
+              <span style={{ fontSize: 17 }} aria-hidden="true">
+                {missionRewardIcon(profile.missions.reward)}
+              </span>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <p style={rowTitleStyle}>
+                  Recompensa: {missionRewardLabel(profile.missions.reward)}
+                </p>
+                <p style={rowSubStyle}>
+                  {profile.missions.completed
+                    ? profile.missions.rewardStatus === "delivered"
+                      ? "Entregada"
+                      : "En revisión"
+                    : "Se registra al completar los 7 días"}
+                </p>
+              </div>
+            </div>
           </div>
+        ) : (
+          <Empty>La racha empieza al elegir 80 Robux o 100 diamantes.</Empty>
         )}
       </section>
 
@@ -448,7 +485,7 @@ export default function PublicProfilePage({
         <p style={{ margin: "0 0 12px", fontSize: 12, color: C.muted, lineHeight: 1.6 }}>
           {profile.codes.total} código{profile.codes.total !== 1 ? "s" : ""}
           {profile.codes.total > 0
-            ? ` · ${profile.codes.ranking} para el ranking · ${profile.codes.roulette} para giros`
+            ? ` · ${profile.codes.ranking} para el ranking`
             : ""}
           {codeAvg ? ` · ≈ 1 código cada ${formatInterval(codeAvg)}` : ""}
           {profile.codes.events.length < profile.codes.total
@@ -463,12 +500,8 @@ export default function PublicProfilePage({
             {profile.codes.events.map((ev, i) => (
               <EventRow
                 key={`c-${ev.createdAt}-${i}`}
-                icon={ev.purpose === "ruleta" ? "🎡" : "🏆"}
-                title={
-                  ev.purpose === "ruleta"
-                    ? "Código para girar"
-                    : "Código para el ranking"
-                }
+                icon="🎟️"
+                title="Código de alpha"
                 detail={`Obtenido ${formatPointTime(ev.createdAt)}`}
                 createdAt={ev.createdAt}
                 last={i === profile.codes.events.length - 1}

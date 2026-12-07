@@ -93,10 +93,11 @@ export type RedeemResult = {
   code?: string;
 };
 
-/** Origen de los puntos del ranking (hoy sólo los códigos de alpha). */
-export type RankingPointSource = "codigo";
+/** Origen de los puntos del ranking. */
+export type RankingPointSource = "codigo" | "mision";
 
 let schemaPromise: Promise<void> | null = null;
+let rankingResetChecked = false;
 
 async function getDb(): Promise<Db> {
   const { env } = await getCloudflareContext();
@@ -162,6 +163,12 @@ const CODE_SCHEMA_SQL = [
      ON ranking_point_events (created_at DESC)`,
   `CREATE INDEX IF NOT EXISTS idx_ranking_point_events_user
      ON ranking_point_events (username, created_at DESC)`,
+  /* Ajustes internos (por ejemplo, el reinicio único del ranking). */
+  `CREATE TABLE IF NOT EXISTS app_settings (
+     key TEXT PRIMARY KEY,
+     value TEXT NOT NULL,
+     updated_at INTEGER NOT NULL
+   )`,
   /* Pases de alpha: 1 código por cada visita que viene de alpha. */
   `CREATE TABLE IF NOT EXISTS alpha_passes (
      token TEXT PRIMARY KEY,
@@ -241,6 +248,75 @@ async function ensureSchema(db: Db): Promise<void> {
     });
   }
   return schemaPromise;
+}
+
+/**
+ * Reinicio único del ranking (2026-12-06): deja a todo el mundo con
+ * cero puntos para empezar la nueva temporada de misiones.
+ *
+ * La marca en `app_settings` evita que se borren los puntos nuevos en
+ * cada arranque en frío del Worker. Si el borrado falla, la marca se
+ * retira para que el siguiente request lo vuelva a intentar.
+ */
+const RANKING_RESET_KEY = "ranking_zero_reset_2026_12_06";
+
+async function ensureRankingResetOnce(db: Db): Promise<void> {
+  if (rankingResetChecked) return;
+  await resetRankingOnce(db);
+  rankingResetChecked = true;
+}
+
+async function resetRankingOnce(db: Db): Promise<void> {
+  const now = Date.now();
+  const notDone = `NOT EXISTS (
+    SELECT 1 FROM app_settings WHERE key = ?
+  )`;
+
+  /* El batch de D1 es transaccional y serializa las escrituras.
+     Si dos Workers intentan el reinicio a la vez, el primero borra
+     e inserta la marca; el segundo ya ve la marca y sus DELETE no
+     tocan nada. Así ningún punto nuevo se borra por accidente. */
+  if (typeof db.batch === "function") {
+    await db.batch([
+      db.prepare(`DELETE FROM ranking_points WHERE ${notDone}`).bind(
+        RANKING_RESET_KEY
+      ),
+      db.prepare(`DELETE FROM ranking_point_events WHERE ${notDone}`).bind(
+        RANKING_RESET_KEY
+      ),
+      /* También se limpian los códigos ya cobrados para que la
+         ventana móvil de 20 puntos/3 h empiece desde cero. Los
+         códigos sin cobrar se conservan. */
+      db
+        .prepare(`DELETE FROM user_codes WHERE points > 0 AND ${notDone}`)
+        .bind(RANKING_RESET_KEY),
+      db
+        .prepare(
+          `INSERT OR IGNORE INTO app_settings (key, value, updated_at)
+           VALUES (?, 'done', ?)`
+        )
+        .bind(RANKING_RESET_KEY, now),
+    ]);
+    return;
+  }
+
+  /* Respaldo para entornos sin batch. */
+  const existing = (await db
+    .prepare("SELECT value FROM app_settings WHERE key = ? LIMIT 1")
+    .bind(RANKING_RESET_KEY)
+    .first<{ value?: string }>()) as { value?: string } | null;
+  if (existing) return;
+
+  await db.prepare("DELETE FROM ranking_points").run();
+  await db.prepare("DELETE FROM ranking_point_events").run();
+  await db.prepare("DELETE FROM user_codes WHERE points > 0").run();
+  await db
+    .prepare(
+      `INSERT OR IGNORE INTO app_settings (key, value, updated_at)
+       VALUES (?, 'done', ?)`
+    )
+    .bind(RANKING_RESET_KEY, now)
+    .run();
 }
 
 /** Añade columnas que falten en una tabla (idempotente). */
@@ -393,6 +469,7 @@ export async function addRankingPoints(
 
   const database = db ?? (await getDb());
   await ensureSchema(database);
+  await ensureRankingResetOnce(database);
   const stamp = now ?? Date.now();
   const storedPhoto =
     typeof profilePhoto === "string" &&
@@ -503,6 +580,7 @@ export async function claimCodePoints(input: {
   code: string;
   username: string;
   profilePhoto?: string | null;
+  source?: RankingPointSource;
 }): Promise<{ ok: boolean; msg: string; points?: number }> {
   const code = normalizeCode(input.code);
   const username = normalizeUsername(input.username);
@@ -518,6 +596,9 @@ export async function claimCodePoints(input: {
 
   const db = await getDb();
   await ensureSchema(db);
+  /* Si este es el primer canje tras el reinicio del ranking, se
+     limpian los puntos viejos ANTES de sumar los nuevos. */
+  await ensureRankingResetOnce(db);
 
   const now = Date.now();
   const row = (await db
@@ -610,7 +691,14 @@ export async function claimCodePoints(input: {
     return { ok: false, msg: "Ese código ya se canjeó." };
   }
 
-  await addRankingPoints(username, reward, input.profilePhoto ?? null, db, now, "codigo");
+  await addRankingPoints(
+    username,
+    reward,
+    input.profilePhoto ?? null,
+    db,
+    now,
+    input.source ?? "codigo"
+  );
 
   return {
     ok: true,
@@ -1035,4 +1123,6 @@ export async function consumeAlphaPass(
 export async function ensureCodesSchema(): Promise<void> {
   const db = await getDb();
   await ensureSchema(db);
+
+  await ensureRankingResetOnce(db);
 }

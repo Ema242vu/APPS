@@ -13,6 +13,7 @@
 
 import { NextResponse } from "next/server";
 import { ensureCodesSchema } from "@/lib/codes-server";
+import { ensureMissionsSchema, getMissionPublicSummary } from "@/lib/missions-server";
 import { ensureRouletteSchema } from "@/lib/roulette-server";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +32,7 @@ type PointAggRow = {
 
 type PointRow = {
   points?: number;
+  source?: string | null;
   created_at?: number;
 };
 
@@ -65,6 +67,7 @@ export async function GET(req: Request) {
 
   try {
     await ensureCodesSchema().catch(() => {});
+    await ensureMissionsSchema().catch(() => {});
     await ensureRouletteSchema().catch(() => {});
 
     const { getCloudflareContext } = await import("@opennextjs/cloudflare");
@@ -131,7 +134,7 @@ export async function GET(req: Request) {
 
     const pointRows = await db
       .prepare(
-        `SELECT points, created_at
+        `SELECT points, source, created_at
          FROM ranking_point_events
          WHERE username = ?
          ORDER BY created_at DESC
@@ -202,6 +205,7 @@ export async function GET(req: Request) {
       Math.max(0, Number(codeAgg?.roulette ?? 0))
     );
     const codeRanking = Math.max(0, codeTotal - codeRoulette);
+    const missions = await getMissionPublicSummary(username).catch(() => null);
 
     return NextResponse.json({
       username: String(account.username ?? username),
@@ -213,8 +217,18 @@ export async function GET(req: Request) {
       lastPointAt: pointAgg?.last_at ?? null,
       pointEvents: (pointRows.results ?? []).map((row) => ({
         points: Number(row.points ?? 0),
+        source: row.source === "mision" ? "mision" : "codigo",
         createdAt: Number(row.created_at ?? 0),
       })),
+      missions: missions ?? {
+        started: false,
+        completedDays: 0,
+        completed: false,
+        reward: null,
+        rewardStatus: null,
+        totalDone: 0,
+        totalMissions: 35,
+      },
       spins,
       firstSpinAt: spinAgg?.first_at ?? null,
       lastSpinAt: spinAgg?.last_at ?? null,

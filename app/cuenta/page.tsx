@@ -13,12 +13,16 @@ import { getPublicProfile, type PublicProfile } from "@/lib/ranking";
 import AuthForm from "@/components/AuthForm";
 import ProfileEditor from "@/components/ProfileEditor";
 import CodeRedeem from "@/components/CodeRedeem";
-import StepRuleta from "@/components/StepRuleta";
 import SkipBanner from "@/components/SkipBanner";
+import {
+  MISSION_DAYS,
+  missionRewardIcon,
+  missionRewardLabel,
+} from "@/lib/missions";
 import AccountSecurity from "./AccountSecurity";
 import styles from "./cuenta.module.css";
 
-type Tab = "perfil" | "codigos" | "ruleta";
+type Tab = "perfil" | "codigos" | "misiones";
 
 export default function CuentaPage() {
   const [tab, setTab] = useState<Tab>("perfil");
@@ -107,7 +111,7 @@ export default function CuentaPage() {
               </h1>
               <p className={styles.authText}>
                 Ahora tu nombre no basta para entrar. Crea una contraseña y
-                protege tus puntos, tu foto, tus giros y todo tu historial.
+                protege tus puntos, tu foto, tus misiones y todo tu historial.
               </p>
             </div>
             <AuthForm onReady={refresh} />
@@ -184,14 +188,14 @@ export default function CuentaPage() {
               </div>
               <div className={styles.statCard}>
                 <div className={styles.statTop}>
-                  <span className={styles.statLabel}>Giros</span>
+                  <span className={styles.statLabel}>Racha</span>
                   <span className={styles.statIcon} aria-hidden="true">
-                    🎡
+                    🔥
                   </span>
                 </div>
                 <p className={styles.statValue}>
-                  {profile?.spins ?? 0}
-                  <span>total</span>
+                  {profile?.missions.completedDays ?? 0}
+                  <span>de {MISSION_DAYS}</span>
                 </p>
               </div>
               <div className={styles.statCard}>
@@ -224,7 +228,7 @@ export default function CuentaPage() {
               {[
                 { key: "perfil" as const, label: "👤 Perfil" },
                 { key: "codigos" as const, label: "🎟️ Códigos" },
-                { key: "ruleta" as const, label: "🎡 Ruleta" },
+                { key: "misiones" as const, label: "🔥 Misiones" },
               ].map((item) => (
                 <button
                   key={item.key}
@@ -287,16 +291,17 @@ export default function CuentaPage() {
                   </div>
 
                   <div className={`${styles.generatorCard} ${styles.generatorCardPurple}`}>
-                    <h3 className={styles.cardTitle}>🎡 Ruleta de premios</h3>
+                    <h3 className={styles.cardTitle}>🔥 Misiones diarias</h3>
                     <p className={styles.cardText}>
-                      Gira con tus códigos de alpha y gana Robux, diamantes y
-                      regalos. La ruleta no suma puntos al ranking.
+                      Completa 5 misiones al día durante 7 días. Elige entre 80
+                      Robux o 100 diamantes y usa tus códigos para avanzar la
+                      racha.
                     </p>
                     <Link
-                      href="/ruleta"
+                      href="/misiones"
                       className={`bounce-click ${styles.action} ${styles.actionPurple}`}
                     >
-                      Ir a la ruleta
+                      Ir a mis misiones
                     </Link>
                   </div>
 
@@ -319,10 +324,71 @@ export default function CuentaPage() {
                 </>
               )}
 
-              {tab === "ruleta" && (
+              {tab === "misiones" && (
                 <>
-                  <h2 className={styles.sectionTitle}>La ruleta</h2>
-                  <StepRuleta />
+                  <h2 className={styles.sectionTitle}>Tu racha diaria</h2>
+                  <div className={styles.generatorCard}>
+                    <h3 className={styles.cardTitle}>🔥 Racha de 7 días</h3>
+                    <p className={styles.cardText}>
+                      {profile?.missions.started
+                        ? `Llevas ${profile.missions.completedDays} de ${MISSION_DAYS} días completados.`
+                        : "Todavía no has empezado. Elige tu recompensa y completa 5 misiones al día."}
+                    </p>
+
+                    <div className={styles.missionFlameRow} aria-label="Días de la racha">
+                      {Array.from({ length: MISSION_DAYS }, (_, index) => {
+                        const day = index + 1;
+                        const done =
+                          day <= (profile?.missions.completedDays ?? 0);
+                        const current =
+                          Boolean(profile?.missions.started) &&
+                          !profile?.missions.completed &&
+                          day === (profile?.missions.completedDays ?? 0) + 1;
+                        return (
+                          <span
+                            key={day}
+                            className={`${styles.missionFlame} ${
+                              done ? styles.missionFlameDone : ""
+                            } ${current ? styles.missionFlameCurrent : ""}`}
+                            title={`Día ${day}`}
+                          >
+                            <span aria-hidden="true">{done ? "🔥" : "🕯️"}</span>
+                            <small>D{day}</small>
+                          </span>
+                        );
+                      })}
+                    </div>
+
+                    {profile?.missions.reward ? (
+                      <p className={styles.cardText}>
+                        Recompensa elegida:{" "}
+                        <strong>
+                          {missionRewardIcon(profile.missions.reward)}{" "}
+                          {missionRewardLabel(profile.missions.reward)}
+                        </strong>
+                        {profile.missions.completed
+                          ? profile.missions.rewardStatus === "delivered"
+                            ? " · Entregada ✅"
+                            : " · En revisión ⏳"
+                          : ""}
+                      </p>
+                    ) : (
+                      <p className={styles.cardText}>
+                        Recompensa: 80 Robux o 100 diamantes.
+                      </p>
+                    )}
+
+                    <div className={styles.actions}>
+                      <Link
+                        href="/misiones"
+                        className={`bounce-click ${styles.action} ${styles.actionPurple}`}
+                      >
+                        {profile?.missions.started
+                          ? "Continuar mi racha"
+                          : "Empezar mi racha"}
+                      </Link>
+                    </div>
+                  </div>
                 </>
               )}
             </section>

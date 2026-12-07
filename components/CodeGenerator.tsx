@@ -133,14 +133,8 @@ export default function CodeGenerator() {
       await navigator.clipboard.writeText(code);
       setCopied(true);
     } catch {
-      /* Si el portapapeles falla, el código sigue en la URL. */
+      /* Si el portapapeles falla, el código sigue visible para copiarlo. */
     }
-
-    /* Al copiarlo, lleva al usuario al ranking con el código ya
-       puesto en el campo: sólo tiene que pulsar "Canjear". */
-    setTimeout(() => {
-      router.push(`/ranking?code=${encodeURIComponent(code)}`);
-    }, 500);
   };
 
   return (
@@ -276,11 +270,11 @@ export default function CodeGenerator() {
                   cursor: "pointer",
                 }}
               >
-                {copied ? "✓ Copiado · te llevo al ranking" : "📋 Copiar código"}
+                {copied ? "✓ Copiado" : "📋 Copiar código"}
               </button>
               <p style={{ fontSize: 11, color: C.muted, margin: "8px 0 0 0" }}>
-                Al copiarlo te llevo al ranking con el código puesto: sólo
-                pulsa <b>Canjear</b> para sumar tus {points} puntos.
+                Después elige dónde canjearlo: en el ranking para sumar tus{" "}
+                {points} puntos o en las misiones diarias para avanzar la racha.
               </p>
             </div>
 
@@ -294,34 +288,52 @@ export default function CodeGenerator() {
               }}
             >
               <p style={{ fontSize: "14px", fontWeight: 700, margin: "0 0 6px 0" }}>
-                ⭐ Canjea este código en el ranking para sumar +{points} puntos
+                ⭐ Elige dónde canjear este código de +{points} puntos
               </p>
               <p style={{ fontSize: "12px", color: C.muted, margin: "0 0 10px 0", lineHeight: 1.5 }}>
-                Los puntos sólo se suman cuando escribes el código a mano en{" "}
-                <b>Ranking → Canjear código</b>. Copia el código y pégalo allí.
+                En el ranking suma puntos. En las misiones diarias también suma
+                puntos y completa una de las 5 misiones del día.
               </p>
-              <Link
-                href={`/ranking?code=${encodeURIComponent(code ?? "")}`}
-                className="bounce-click"
-                style={{
-                  display: "inline-block",
-                  padding: "10px 18px",
-                  borderRadius: 10,
-                  background: "linear-gradient(135deg, #facc15, #f59e0b)",
-                  color: "#000",
-                  fontWeight: 800,
-                  fontSize: 13,
-                  textDecoration: "none",
-                }}
-              >
-                🏆 Ir al ranking a canjearlo
-              </Link>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <Link
+                  href={`/ranking?code=${encodeURIComponent(code ?? "")}`}
+                  className="bounce-click"
+                  style={{
+                    display: "inline-block",
+                    padding: "10px 16px",
+                    borderRadius: 10,
+                    background: "linear-gradient(135deg, #facc15, #f59e0b)",
+                    color: "#000",
+                    fontWeight: 800,
+                    fontSize: 13,
+                    textDecoration: "none",
+                  }}
+                >
+                  🏆 Canjear en el ranking
+                </Link>
+                <Link
+                  href={`/misiones?code=${encodeURIComponent(code ?? "")}`}
+                  className="bounce-click"
+                  style={{
+                    display: "inline-block",
+                    padding: "10px 16px",
+                    borderRadius: 10,
+                    background: "linear-gradient(135deg, #a855f7, #7c3aed)",
+                    color: "#fff",
+                    fontWeight: 800,
+                    fontSize: 13,
+                    textDecoration: "none",
+                  }}
+                >
+                  🔥 Completar misión diaria
+                </Link>
+              </div>
               <p style={{ fontSize: "12px", color: C.muted, margin: "12px 0 0 0", lineHeight: 1.5 }}>
                 También puedes canjearlo en <b>Cuenta → Códigos</b> para obtener
                 30 minutos de acceso directo extra.
                 <br />
-                Este código es sólo para el ranking: <b>no sirve para la ruleta</b>{" "}
-                (allí hace falta su propio código, con sus anuncios).
+                Un código sólo se puede usar una vez: si lo canjeas en el
+                ranking, ya no contará para la misión.
               </p>
             </div>
 

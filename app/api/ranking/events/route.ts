@@ -55,7 +55,7 @@ export async function GET(req: Request) {
       rows.map((row) => ({
         username: row.username ?? "",
         points: Number(row.points ?? 0),
-        source: "codigo",
+        source: row.source === "mision" ? "mision" : "codigo",
         createdAt: Number(row.created_at ?? 0),
       }))
     );

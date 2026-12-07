@@ -771,6 +771,41 @@ export default function Home() {
           <span style={{ fontSize: 18, color: c.accent, flexShrink: 0 }}>→</span>
         </a>
 
+        {/* ============ MISIONES DIARIAS ============ */}
+        <Link
+          href="/misiones"
+          className="bounce-click"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: S.x12,
+            padding: `${S.x16}px ${S.x16}px`,
+            marginBottom: S.x20,
+            borderRadius: R.lg,
+            background:
+              "linear-gradient(135deg, rgba(168,85,247,0.18), rgba(250,204,21,0.1))",
+            border: "1px solid rgba(168,85,247,0.35)",
+            textDecoration: "none",
+            color: c.text,
+            position: "relative",
+            overflow: "hidden",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: S.x12, minWidth: 0 }}>
+            <span style={{ fontSize: 24, flexShrink: 0 }}>🔥</span>
+            <div style={{ minWidth: 0 }}>
+              <p style={{ margin: 0, fontSize: 13, fontWeight: W.semi }}>
+                Misiones diarias · 5 al día por 7 días
+              </p>
+              <p style={{ margin: "2px 0 0", fontSize: 11, color: c.muted, lineHeight: 1.4 }}>
+                Elige 80 Robux o 100 diamantes y completa la racha con tus códigos.
+              </p>
+            </div>
+          </div>
+          <span style={{ fontSize: 18, color: "#c084fc", flexShrink: 0 }}>→</span>
+        </Link>
+
         {/* ============ BUSCADOR ============ */}
         <div style={{ marginBottom: S.x24 }}>
           <input

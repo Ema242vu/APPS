@@ -11,14 +11,12 @@ export const RANKING_POINTS_PER_WINDOW = 20;
 /** Ventana móvil: cada punto deja de contar 3 horas después. */
 export const RANKING_POINTS_WINDOW_MS = 3 * 60 * 60 * 1000;
 
-/** Cierre global de la recepción de puntos: 2026-12-06 05:10 UTC. */
-export const RANKING_POINTS_CLOSE_AT = Date.UTC(2026, 11, 6, 5, 10, 0);
-
-/** Duración de la cuenta atrás previa al cierre (para su progreso). */
-export const RANKING_POINTS_COUNTDOWN_MS = 11 * 60 * 60 * 1000;
-
-export function isRankingPointsClosed(now = Date.now()): boolean {
-  return now >= RANKING_POINTS_CLOSE_AT;
+/**
+ * El ranking está reactivado. Se mantiene la función para que las
+ * rutas antiguas no rompan, pero ya no existe un cierre global.
+ */
+export function isRankingPointsClosed(): boolean {
+  return false;
 }
 
 export type RankingPointWindowEvent = {

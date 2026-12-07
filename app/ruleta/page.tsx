@@ -1,16 +1,7 @@
-import type { Metadata } from "next";
-import RouletteWheel from "@/components/RouletteWheel";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Ruleta de premios | PERSONS-COMUNITY",
-  description: "Gira la ruleta y gana Robux y diamantes.",
-  robots: { index: false, follow: false },
-};
-
-/* Página estática: el componente de cliente es quien habla con la
-   API de la ruleta. Evita renderizarla en el Worker en cada visita
-   (error 1102 por límite de CPU en Cloudflare). */
-
+/* La ruleta se retiró del sitio. Los enlaces antiguos llevan a las
+   misiones diarias, que ahora ocupan su lugar. */
 export default function RuletaPage() {
-  return <RouletteWheel />;
+  redirect("/misiones");
 }

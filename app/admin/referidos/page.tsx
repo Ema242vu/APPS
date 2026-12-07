@@ -143,10 +143,23 @@ export default function AdminReferidosPage() {
           }}
         >
           <h1 style={{ fontSize: 24, margin: 0 }}>Panel de referidos</h1>
-          <div style={{ display: "flex", gap: 10 }}>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             <button onClick={fetchStats} style={{ cursor: "pointer" }}>
               Actualizar
             </button>
+            <a
+              href="/admin/misiones"
+              style={{
+                padding: "6px 12px",
+                borderRadius: 8,
+                border: "1px solid var(--border-color)",
+                color: "var(--text-primary)",
+                textDecoration: "none",
+                fontSize: 14,
+              }}
+            >
+              🔥 Misiones
+            </a>
             <a
               href="/admin/ruleta"
               style={{

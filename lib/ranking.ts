@@ -1,3 +1,5 @@
+import type { MissionPublicSummary } from "@/lib/missions";
+
 /* ============================================================
    Ranking de puntos (cliente).
 
@@ -116,8 +118,8 @@ export async function getUserRanking(
 export type RankingPointEvent = {
   username: string;
   points: number;
-  /** Origen de los puntos: hoy sólo los códigos de alpha. */
-  source: "codigo";
+  /** Origen de los puntos: código suelto o misión diaria. */
+  source: "codigo" | "mision";
   /** Hora exacta en milisegundos (UTC). */
   createdAt: number;
 };
@@ -132,7 +134,7 @@ export async function getPointEvents(limit = 50): Promise<RankingPointEvent[]> {
     return data.map((row) => ({
       username: String(row?.username ?? ""),
       points: Number(row?.points ?? 0),
-      source: "codigo",
+      source: row?.source === "mision" ? "mision" : "codigo",
       createdAt: Number(row?.createdAt ?? 0),
     }));
   } catch {
@@ -161,8 +163,10 @@ export type PublicProfile = {
   pointClaims: number;
   firstPointAt: number | null;
   lastPointAt: number | null;
-  pointEvents: { points: number; createdAt: number }[];
-  /** Giros totales de la ruleta. */
+  pointEvents: { points: number; createdAt: number; source: "codigo" | "mision" }[];
+  /** Racha de misiones diarias. */
+  missions: MissionPublicSummary;
+  /** Giros totales de la ruleta (histórico; la ruleta ya no está activa). */
   spins: number;
   firstSpinAt: number | null;
   lastSpinAt: number | null;
@@ -222,10 +226,31 @@ export async function getPublicProfile(username: string): Promise<PublicProfileR
         pointClaims: toNumber(data.pointClaims),
         firstPointAt: toTimestamp(data.firstPointAt),
         lastPointAt: toTimestamp(data.lastPointAt),
-        pointEvents: rawPoints.map((row: { points?: unknown; createdAt?: unknown }) => ({
-          points: toNumber(row?.points),
-          createdAt: toNumber(row?.createdAt),
-        })),
+        pointEvents: rawPoints.map(
+          (row: { points?: unknown; createdAt?: unknown; source?: unknown }) => ({
+            points: toNumber(row?.points),
+            createdAt: toNumber(row?.createdAt),
+            source: row?.source === "mision" ? "mision" : "codigo",
+          })
+        ),
+        missions: {
+          started: Boolean(data.missions?.started),
+          completedDays: toNumber(data.missions?.completedDays),
+          completed: Boolean(data.missions?.completed),
+          reward:
+            data.missions?.reward === "robux80" ||
+            data.missions?.reward === "diamantes100"
+              ? data.missions.reward
+              : null,
+          rewardStatus:
+            data.missions?.rewardStatus === "delivered"
+              ? "delivered"
+              : data.missions?.rewardStatus === "pending"
+                ? "pending"
+                : null,
+          totalDone: toNumber(data.missions?.totalDone),
+          totalMissions: toNumber(data.missions?.totalMissions) || 35,
+        },
         spins: toNumber(data.spins),
         firstSpinAt: toTimestamp(data.firstSpinAt),
         lastSpinAt: toTimestamp(data.lastSpinAt),
