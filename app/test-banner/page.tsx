@@ -7,7 +7,14 @@ const ACCOUNTUT_POPUNDER = `<script data-cfasync="false" src="https://accountut.
 const SOCIAL_BAR = `<script data-cfasync="false" src="https://bellnewyork.org/14/5aac1f4975e7f31aaab5da82c9fbaee7"></script>`;
 const NATIVE_BANNER = `<script async fetchpriority="high" data-cfasync="false" src="https://bellnewyork.org/21/b5b553459dec98aa8155f9908f7b15f5"></script><div id="container-b5b553459dec98aa8155f9908f7b15f5" style="min-height:250px;width:100%;max-width:300px;margin:0 auto;border:1px dashed #ccc;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#999;font-size:12px;background:#fafafa;">Native banner container</div>`;
 const BANNER_IFRAME = `<script>atOptions={'key':'d2e1c53baf08ad8dd08c4d79944f6638','format':'iframe','height':250,'width':300,'params':{}};</script><script data-cfasync="false" src="https://bellnewyork.org/22/d2e1c53baf08ad8dd08c4d79944f6638"></script>`;
-const SCRIPT_PLACEHOLDER = (label: string) => `<div style="width:100%;height:250px;border:1px dashed #ccc;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#fafafa;color:#666;font-family:system-ui;padding:16px;text-align:center;"><div style="font-size:24px;margin-bottom:8px;">📜</div><div style="font-weight:600;margin-bottom:4px;">${label}</div><div style="font-size:11px;color:#999;">Script cargando...</div><div style="font-size:10px;color:#ccc;margin-top:8px;font-family:monospace;">(script tag inyectado arriba)</div></div>`;
+const ScriptPlaceholder = ({ label }: { label: string }) => (
+  <div style={{ width: "100%", height: 250, border: "1px dashed #ccc", borderRadius: 8, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: "#fafafa", color: "#666", fontFamily: "system-ui", padding: 16, textAlign: "center" }}>
+    <div style={{ fontSize: 24, marginBottom: 8 }}>📜</div>
+    <div style={{ fontWeight: 600, marginBottom: 4 }}>{label}</div>
+    <div style={{ fontSize: 11, color: "#999" }}>Script cargando...</div>
+    <div style={{ fontSize: 10, color: "#ccc", marginTop: 8, fontFamily: "monospace" }}>(script tag inyectado arriba)</div>
+  </div>
+);
 const FLOATING_BAR = `<div style="font-family:system-ui;position:fixed;bottom:0;left:0;right:0;max-width:480px;margin:0 auto;background:#000;border-top:1px solid #333;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 -4px 20px rgba(0,0,0,0.15);z-index:9999;"><div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;"><div style="width:36px;height:36px;border-radius:6px;background:#1a1a1a;display:flex;align-items:center;justify-content:center;font-size:16px;">🎁</div><div style="min-width:0;"><div style="font-size:13px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Oferta exclusiva: 100 diamantes gratis</div><div style="font-size:11px;color:#888;">Solo por hoy • Toca para reclamar</div></div></div><a href="#" style="padding:8px 16px;background:#fff;color:#000;border-radius:6px;text-decoration:none;font-size:11px;font-weight:700;white-space:nowrap;flex-shrink:0;">Reclamar</a><button onclick="this.parentElement.style.display='none'" style="background:none;border:none;color:#666;font-size:18px;cursor:pointer;padding:4px;line-height:1;flex-shrink:0;">✕</button></div>`;
 const INTERSTITIAL = `<div style="font-family:system-ui;position:fixed;inset:0;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;z-index:10000;padding:20px;"><div style="background:#fff;border-radius:12px;max-width:360px;width:100%;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,0.3);"><div style="position:relative;"><button onclick="this.closest('.interstitial-wrap').remove()" style="position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:50%;background:#f5f5f5;border:none;cursor:pointer;font-size:18px;line-height:1;color:#666;display:flex;align-items:center;justify-content:center;z-index:1;">✕</button></div><div style="padding:24px;text-align:center;"><div style="font-size:48px;margin-bottom:12px;">🎉</div><h3 style="margin:0 0 8px;font-size:20px;font-weight:700;color:#000;">¡Felicidades!</h3><p style="margin:0 0 20px;font-size:14px;color:#666;line-height:1.5;">Has desbloqueado una recompensa especial por tu actividad.</p><a href="#" style="display:inline-block;padding:14px 32px;background:#000;color:#fff;border-radius:8px;text-decoration:none;font-size:14px;font-weight:600;">Reclamar ahora</a></div></div></div>`;
 const STEPS = [{title:"Verificación",desc:"Comprobamos que tu cuenta cumple los requisitos."},{title:"Identidad",desc:"Confirmamos que eres el titular de la cuenta."},{title:"Actividad",desc:"Analizamos tu actividad reciente en la plataforma."},{title:"Progreso",desc:"Revisamos tus estadísticas y hitos alcanzados."},{title:"Finalizar",desc:"Completas la misión y registras tu recompensa."}];
@@ -37,12 +44,8 @@ export default function TestBannerPage() {
   const renderBannerBox = (index: number, label: string, html: string, showPlaceholder = false) => (
     <div key={index} className={styles.bannerBox}>
       <span className={styles.bannerLabel}>{label}</span>
-      <div 
-        className={styles.bannerIframe}
-        onClick={() => handleBannerClick(index)}
-        style={{ cursor: "pointer" }}
-      >
-        {showPlaceholder && SCRIPT_PLACEHOLDER(label)}
+      <div className={styles.bannerIframe} onClick={() => handleBannerClick(index)} style={{ cursor: "pointer" }}>
+        {showPlaceholder && <ScriptPlaceholder label={label} />}
         <div dangerouslySetInnerHTML={{ __html: html }} />
       </div>
       {index === 0 && (
