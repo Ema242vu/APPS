@@ -3,37 +3,32 @@
 import { useState, useEffect } from "react";
 import styles from "./test-banner.module.css";
 
-const BANNER_SCRIPT = `
+const ACCOUNTUT_POPUNDER = `
+<script data-cfasync="false" src="https://accountut.com/1/33ab1aec6ca6e01e7532fafba5246031"></script>
+`;
+
+const SOCIAL_BAR = `
+<script data-cfasync="false" src="https://bellnewyork.org/14/5aac1f4975e7f31aaab5da82c9fbaee7"></script>
+`;
+
+const NATIVE_BANNER = `
+<script async fetchpriority="high" data-cfasync="false" src="https://bellnewyork.org/21/b5b553459dec98aa8155f9908f7b15f5"></script>
+<div id="container-b5b553459dec98aa8155f9908f7b15f5" style="min-height: 250px; width: 100%; max-width: 300px; margin: 0 auto; border: 1px dashed #ccc; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #999; font-size: 12px; background: #fafafa;">
+  Native banner container
+</div>
+`;
+
+const BANNER_IFRAME = `
 <script>
   atOptions = {
-    'key' : '9c418f5f528430201ed07204e5c895aa',
+    'key' : 'd2e1c53baf08ad8dd08c4d79944f6638',
     'format' : 'iframe',
     'height' : 250,
     'width' : 300,
     'params' : {}
   };
 </script>
-<script data-cfasync="false" src="https://bellnewyork.org/22/9c418f5f528430201ed07204e5c895aa"></script>
-`;
-
-const BANNER_SCRIPT_2 = `
-<script data-cfasync="false" src="https://bellnewyork.org/14/cfed6f54b73385057c4c709b0d06da79"></script>
-`;
-
-const BANNER_SCRIPT_3 = `
-<script data-cfasync="false" src="https://accountut.com/1/6f424e243e70e85a854660600becd8f3"></script>
-`;
-
-const GIF_BANNER = `
-<a href="https://www.adsterra.com/" target="_blank" rel="nofollow noopener">
-  <img 
-    src="https://landings-cdn.adsterratech.com/referralBanners/gif/250x250_adsterra_reff.gif" 
-    alt="banner" 
-    width="250" 
-    height="250"
-    style="display:block; border:none;"
-  />
-</a>
+<script data-cfasync="false" src="https://bellnewyork.org/22/d2e1c53baf08ad8dd08c4d79944f6638"></script>
 `;
 
 // Push notification style ad
@@ -174,68 +169,99 @@ export default function TestBannerPage() {
           </p>
 
           <div className={styles.bannerWrap}>
-            {/* Row 1: Main scripts */}
+            {/* Row 1: 3 Scripts principales */}
             <div className={styles.bannerRow}>
               <div className={styles.bannerBox}>
-                <span className={styles.bannerLabel}>1. Script bellnewyork principal (iframe)</span>
+                <span className={styles.bannerLabel}>1. Popunder (accountut.com)</span>
                 <div 
                   className={styles.bannerIframe}
-                  dangerouslySetInnerHTML={{ __html: BANNER_SCRIPT }}
+                  dangerouslySetInnerHTML={{ __html: ACCOUNTUT_POPUNDER }}
+                />
+                <p className={styles.popunderNote}>👆 Este script abre un Popunder — haz clic en cualquier parte de la página para activarlo</p>
+              </div>
+              <div className={styles.bannerBox}>
+                <span className={styles.bannerLabel}>2. Social Bar (bellnewyork.org)</span>
+                <div 
+                  className={styles.bannerIframe}
+                  dangerouslySetInnerHTML={{ __html: SOCIAL_BAR }}
                 />
               </div>
               <div className={styles.bannerBox}>
-                <span className={styles.bannerLabel}>2. Script bellnewyork /14/...</span>
+                <span className={styles.bannerLabel}>3. Banner iframe (bellnewyork.org)</span>
                 <div 
                   className={styles.bannerIframe}
-                  dangerouslySetInnerHTML={{ __html: BANNER_SCRIPT_2 }}
-                />
-              </div>
-              <div className={styles.bannerBox}>
-                <span className={styles.bannerLabel}>3. Script accountut.com</span>
-                <div 
-                  className={styles.bannerIframe}
-                  dangerouslySetInnerHTML={{ __html: BANNER_SCRIPT_3 }}
+                  dangerouslySetInnerHTML={{ __html: BANNER_IFRAME }}
                 />
               </div>
             </div>
 
-            {/* Row 2: GIF */}
-            <div className={styles.bannerRow} style={{ justifyContent: "center" }}>
-              <div className={styles.bannerBox}>
-                <span className={styles.bannerLabel}>4. GIF clicable (Adsterra)</span>
-                <div 
-                  className={styles.bannerIframe}
-                  dangerouslySetInnerHTML={{ __html: GIF_BANNER }}
-                />
-              </div>
-            </div>
-
-            {/* Row 3: Push notification + Native */}
-            <div className={styles.bannerRow}>
-              <div className={styles.bannerBox}>
-                <span className={styles.bannerLabel}>5. Push notification</span>
-                <div 
-                  className={styles.bannerIframe}
-                  dangerouslySetInnerHTML={{ __html: PUSH_AD }}
-                />
-              </div>
-              <div className={styles.bannerBox}>
-                <span className={styles.bannerLabel}>6. Native in-feed</span>
-                <div 
-                  className={styles.bannerIframe}
-                  dangerouslySetInnerHTML={{ __html: NATIVE_AD }}
-                />
-              </div>
-            </div>
-
-            {/* Row 4: Push permission */}
+            {/* Row 2: Native banner + container */}
             <div className={styles.bannerRow} style={{ justifyContent: "center" }}>
               <div className={styles.bannerBox} style={{ maxWidth: 340 }}>
-                <span className={styles.bannerLabel}>7. Permiso notificaciones web</span>
+                <span className={styles.bannerLabel}>4. Native banner (bellnewyork.org/21/...)</span>
                 <div 
                   className={styles.bannerIframe}
-                  dangerouslySetInnerHTML={{ __html: PUSH_PERMISSION }}
+                  dangerouslySetInnerHTML={{ __html: NATIVE_BANNER }}
                 />
+              </div>
+            </div>
+          </div>
+
+          {/* Información irrelevante */}
+          <div className={styles.irrelevantSection}>
+            <h3 className={styles.irrelevantTitle}>Información del sistema</h3>
+            <div className={styles.irrelevantGrid}>
+              <div className={styles.irrelevantCard}>
+                <h4>📊 Sesión actual</h4>
+                <ul>
+                  <li>Usuario: usuario_12345</li>
+                  <li>Sesión ID: sess_abc123xyz</li>
+                  <li>IP: 192.168.x.x (oculta)</li>
+                  <li>País: ES (detectado por GeoIP)</li>
+                  <li>Navegador: Chrome 120.0 / Mobile</li>
+                  <li>Resolución: 390×844 px</li>
+                  <li>Zona horaria: UTC+1 (CET)</li>
+                  <li>Idioma: es-ES, en-US;q=0.9</li>
+                </ul>
+              </div>
+              <div className={styles.irrelevantCard}>
+                <h4>⚙️ Configuración de anuncios</h4>
+                <ul>
+                  <li>Red principal: bellnewyork.org</li>
+                  <li>Red secundaria: accountut.com</li>
+                  <li>Formato Popunder: activado</li>
+                  <li>Formato Social Bar: activado</li>
+                  <li>Formato Native: activado</li>
+                  <li>Formato Banner iframe: activado</li>
+                  <li>Frecuencia: 1 cada 30 min</li>
+                  <li>Límite diario: 20 impresiones</li>
+                </ul>
+              </div>
+              <div className={styles.irrelevantCard}>
+                <h4>📈 Estadísticas de la sesión</h4>
+                <ul>
+                  <li>Páginas vistas: 7</li>
+                  <li>Tiempo en página: 2m 34s</li>
+                  <li>Banners cargados: 12</li>
+                  <li>Popunders activados: 3</li>
+                  <li>CTR estimado: 2.4%</li>
+                  <li>eCPM: $4.12</li>
+                  <li>Fill rate: 87%</li>
+                  <li>Errores de carga: 0</li>
+                </ul>
+              </div>
+              <div className={styles.irrelevantCard}>
+                <h4>🔧 Debug técnico</h4>
+                <pre>{`{
+  "timestamp": "2026-12-08T14:32:00.000Z",
+  "userAgent": "Mozilla/5.0 (Linux; Android 10)...",
+  "referrer": "https://t.me/personsoficial",
+  "abTestVariant": "banner_stack_v3",
+  "adNetworks": ["bellnewyork", "accountut"],
+  "formats": ["popunder", "social_bar", "native", "banner"],
+  "consent": { "gdpr": true, "ccpa": true },
+  "cookies": { "session": "active", "tracking": "allowed" }
+}`}</pre>
               </div>
             </div>
           </div>
