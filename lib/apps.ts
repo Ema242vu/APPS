@@ -6897,6 +6897,27 @@ export const apps: {
   "developer": "Electronic Arts (EA)",
   "rating": 4.5
 },
+{
+  "slug": "console-launcher",
+  "name": "Console Launcher",
+  "description": "Convierte tu Android en una consola de juegos retro.",
+  "longDescription": "Console Launcher transforma la pantalla de inicio de tu Android en una interfaz tipo consola de videojuegos. Organiza tus juegos y apps en una cuadrícula elegante con carátulas, sonidos y animaciones inspiradas en las consolas clásicas. Personaliza el tema, los iconos y el estilo visual para sentir que navegas por un menú de consola real. Ideal para gamers que quieren una experiencia retro y ordenada en su dispositivo, con soporte para emuladores y acceso rápido a tus títulos favoritos.",
+  "link": "https://alpharede.com/OlCJn60T0Hx",
+  "altLinks": [],
+  "iconUrl": "https://i.supaimg.com/1bcde049-7a5c-402a-bf6f-5b5cbca3092d/8227f91a-b7c6-4627-9422-c25a874ef03e.jpg",
+  "emoji": "🎮",
+  "category": "Herramientas",
+  "isTop": false,
+  "isNew": true,
+  "version": "1.0.0",
+  "size": "78.5 MB",
+  "updated": "Oct 2026",
+  "glow": "rgba(239, 68, 68, 0.4)",
+  "border": "rgba(239, 68, 68, 0.6)",
+  "text": "#ef4444",
+  "developer": "Console Launcher",
+  "rating": 4.5
+},
 ];
 
 export const categorias = ["Todas", "Video", "Música", "Social", "Herramientas", "Educación", "Juegos", "+18"];
@@ -6912,6 +6933,7 @@ export type App = (typeof apps)[number];
 
 /* Orden manual de 'Últimas actualizaciones': lo más nuevo arriba. */
 export const recentOrder: string[] = [
+  "console-launcher",
   "ea-sports-fc-mobile",
   "alarmy",
   "movie-plus-premium",
