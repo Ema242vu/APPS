@@ -752,23 +752,51 @@ export default function MissionsClient() {
 
                     <div className={styles.linksRow}>
                       <a
-                        href="/api/codes/go"
+                        href="https://vplink.in/AIbCkP"
+                        target="_blank"
+                        rel="noopener noreferrer"
                         className={`bounce-click ${styles.linkButton} ${styles.linkNormal}`}
                       >
-                        🎁 Código normal (2 pts)
+                        🎁 Misión 1
                       </a>
                       <a
-                        href="/api/codes/go?method=bonus"
-                        className={`bounce-click ${styles.linkButton} ${styles.linkBonus}`}
+                        href="https://zflexlink.com/ahqtFPM"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`bounce-click ${styles.linkButton} ${styles.linkNormal}`}
                       >
-                        ⭐ Código especial (3-4 pts)
+                        🎁 Misión 2
+                      </a>
+                      <a
+                        href="https://shrinki.cc/eEud"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`bounce-click ${styles.linkButton} ${styles.linkNormal}`}
+                      >
+                        🎁 Misión 3
+                      </a>
+                      <a
+                        href="https://ouo.io/5REdnYn"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`bounce-click ${styles.linkButton} ${styles.linkNormal}`}
+                      >
+                        🎁 Misión 4
+                      </a>
+                      <a
+                        href="https://shortxlinks.in/2wW6yq"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`bounce-click ${styles.linkButton} ${styles.linkNormal}`}
+                      >
+                        🎁 Misión 5
                       </a>
                     </div>
 
                     <p className={styles.hint}>
-                      Usa los mismos links del ranking. El código debe canjearse
-                      aquí para la misión; si lo canjeas primero en el ranking
-                      (o en otra misión), ya no podrás usarlo en la racha.
+                      Cada misión usa su link específico (arriba). Completa las 5
+                      misiones del día para avanzar la racha. Si fallas un día,
+                      pierdes la racha diaria.
                     </p>
                   </>
                 )}
