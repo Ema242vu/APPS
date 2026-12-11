@@ -176,7 +176,8 @@ const CODE_SCHEMA_SQL = [
      created_at INTEGER NOT NULL,
      expires_at INTEGER NOT NULL,
      used INTEGER NOT NULL DEFAULT 0,
-     campaign TEXT NOT NULL DEFAULT 'normal'
+     campaign TEXT NOT NULL DEFAULT 'normal',
+     from_page TEXT
    )`,
   /* Tiempo acumulado de anuncios (por IP y por tipo de código).
      Sirve para que el tiempo se vaya sumando entre visitas: si los
@@ -236,6 +237,7 @@ async function ensureSchema(db: Db): Promise<void> {
       try {
         await ensureColumns(db, "alpha_passes", [
           { name: "campaign", type: "TEXT NOT NULL DEFAULT 'normal'" },
+          { name: "from_page", type: "TEXT" },
         ]);
       } catch (error) {
         try {
@@ -884,7 +886,8 @@ export async function createAlphaPass(
   ip?: string | null,
   origin: AlphaPassOrigin = "b",
   kind: AlphaPassKind = "codigos",
-  campaign: AlphaPassCampaign = "normal"
+  campaign: AlphaPassCampaign = "normal",
+  from?: string | null
 ): Promise<string> {
   const db = await getDb();
   await ensureSchema(db);
@@ -898,10 +901,10 @@ export async function createAlphaPass(
 
   await db
     .prepare(
-      `INSERT INTO alpha_passes (token, ip_hash, created_at, expires_at, used, campaign)
-       VALUES (?, ?, ?, ?, 0, ?)`
+      `INSERT INTO alpha_passes (token, ip_hash, created_at, expires_at, used, campaign, from_page)
+       VALUES (?, ?, ?, ?, 0, ?, ?)`
     )
-    .bind(token, ipHash, now, now + ALPHA_PASS_TTL_MS, passCampaign)
+    .bind(token, ipHash, now, now + ALPHA_PASS_TTL_MS, passCampaign, from ?? null)
     .run();
 
   return token;
@@ -1020,7 +1023,7 @@ async function clearWaited(db: Db, ipHash: string | null, kind: AlphaPassKind): 
 export async function consumeAlphaPass(
   token: string | null | undefined,
   ip?: string | null
-): Promise<AlphaPassResult> {
+): Promise<AlphaPassResult & { from?: string | null }> {
   if (!token) return { ok: false, reason: "invalid" };
 
   const db = await getDb();
@@ -1038,6 +1041,7 @@ export async function consumeAlphaPass(
         expires_at: number;
         used: number;
         campaign?: string | null;
+        from_page?: string | null;
       }
     | null;
 
@@ -1116,6 +1120,7 @@ export async function consumeAlphaPass(
     ok: changes > 0,
     reason: changes > 0 ? undefined : "invalid",
     campaign: changes > 0 ? campaign : undefined,
+    from: changes > 0 ? (row.from_page ?? null) : undefined,
   };
 }
 

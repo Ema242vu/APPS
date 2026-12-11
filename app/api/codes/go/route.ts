@@ -34,16 +34,26 @@ function getIp(req: Request): string | null {
 }
 
 export async function GET(req: Request) {
-  const method = new URL(req.url).searchParams.get("method");
+  const url = new URL(req.url);
+  const method = url.searchParams.get("method");
+  const fromParam = url.searchParams.get("from");
   const bonus = method === "bonus";
   const alphaLink = bonus ? getBonusAlphaLink() : getAlphaLink();
+
+  /* Si no viene ?from= en la URL, intentamos deducirlo del Referer.
+     Así los acortadores externos que redirigen aquí sin ?from=
+     funcionan si el usuario viene de /misiones. */
+  const referer = req.headers.get("referer") || "";
+  const fromReferer = referer.includes("/misiones") ? "misiones" : null;
+  const from = fromParam || fromReferer;
 
   try {
     const token = await createAlphaPass(
       getIp(req),
       "b",
       "codigos",
-      bonus ? "bonus" : "normal"
+      bonus ? "bonus" : "normal",
+      from
     );
 
     const res = NextResponse.redirect(alphaLink, 302);

@@ -81,6 +81,12 @@ export default function CodeGenerator() {
       setPoints(Number(data.points) || 2);
       setState("done");
       setSecondsLeft(15);
+
+      /* Si el código viene de una misión, redirigir automáticamente a /misiones con el código. */
+      if (data.from === "misiones") {
+        router.replace(`/misiones?code=${encodeURIComponent(data.code ?? "")}`);
+        return;
+      }
     } catch (err) {
       setState("error");
       setError(err instanceof Error ? err.message : "No se pudo generar el código.");

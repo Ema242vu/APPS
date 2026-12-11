@@ -121,6 +121,7 @@ export async function POST(req: Request) {
       points: result.points,
       campaign,
       expiresAt: result.expiresAt,
+      from: pass.from ?? null,
     });
 
     /* Código entregado → se gasta el pase. */
