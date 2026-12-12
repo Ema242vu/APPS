@@ -93,10 +93,13 @@ export default function CodeGenerator() {
     }
   }, [router, acc]);
 
-  /* Espera a que el servidor confirme la sesión y genera una vez. */
+  /* Espera a que el servidor confirme la sesión y genera una vez.
+     Si ya hay cuenta, genera INMEDIATAMENTE (sin delay de 400ms) para que
+     el código aparezca lo antes posible al volver de alpha. */
   useEffect(() => {
     if (!ready || requestedRef.current) return;
-    const timer = setTimeout(() => generate(), acc ? 400 : 0);
+    const delay = acc ? 0 : 400; // Sin delay si ya hay cuenta
+    const timer = setTimeout(() => generate(), delay);
     return () => clearTimeout(timer);
   }, [ready, acc, generate]);
 
