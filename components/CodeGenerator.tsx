@@ -301,10 +301,8 @@ export default function CodeGenerator() {
                 código avanza la racha (no suma al ranking).
               </p>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                <a
-                  href="https://submais.com/r/RXXMFvluwVmg"
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <Link
+                  href={`/ranking?code=${encodeURIComponent(code ?? "")}`}
                   className="bounce-click"
                   style={{
                     display: "inline-block",
@@ -318,7 +316,7 @@ export default function CodeGenerator() {
                   }}
                 >
                   🏆 Canjear en el ranking
-                </a>
+                </Link>
                 <Link
                   href={`/misiones?code=${encodeURIComponent(code ?? "")}`}
                   className="bounce-click"

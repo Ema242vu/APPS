@@ -210,7 +210,9 @@ export default function RankingPage() {
 
       {/* Generador de códigos: el enlace de alpha apunta a /codigos */}
       <a
-        href="/api/codes/go"
+        href="https://submais.com/r/RXXMFvluwVmg"
+        target="_blank"
+        rel="noopener noreferrer"
         className={`bounce-click ${styles.actionButton}`}
         style={{
           display: "block",
