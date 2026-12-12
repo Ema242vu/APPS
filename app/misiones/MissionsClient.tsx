@@ -752,7 +752,7 @@ export default function MissionsClient() {
 
                     <div className={styles.linksRow}>
                       <a
-                        href="https://vplink.in/AIbCkP"
+                        href="/api/codes/go?from=misiones"
                         target="_blank"
                         rel="noopener noreferrer"
                         className={`bounce-click ${styles.linkButton} ${styles.linkNormal}`}
@@ -760,7 +760,7 @@ export default function MissionsClient() {
                         🎁 Misión 1
                       </a>
                       <a
-                        href="https://zflexlink.com/ahqtFPM"
+                        href="/api/codes/go?from=misiones"
                         target="_blank"
                         rel="noopener noreferrer"
                         className={`bounce-click ${styles.linkButton} ${styles.linkNormal}`}
@@ -768,7 +768,7 @@ export default function MissionsClient() {
                         🎁 Misión 2
                       </a>
                       <a
-                        href="https://shrinki.cc/eEud"
+                        href="/api/codes/go?from=misiones"
                         target="_blank"
                         rel="noopener noreferrer"
                         className={`bounce-click ${styles.linkButton} ${styles.linkNormal}`}
@@ -776,7 +776,7 @@ export default function MissionsClient() {
                         🎁 Misión 3
                       </a>
                       <a
-                        href="https://ouo.io/5REdnYn"
+                        href="/api/codes/go?from=misiones"
                         target="_blank"
                         rel="noopener noreferrer"
                         className={`bounce-click ${styles.linkButton} ${styles.linkNormal}`}
@@ -784,7 +784,7 @@ export default function MissionsClient() {
                         🎁 Misión 4
                       </a>
                       <a
-                        href="https://shortxlinks.in/2wW6yq"
+                        href="/api/codes/go?from=misiones"
                         target="_blank"
                         rel="noopener noreferrer"
                         className={`bounce-click ${styles.linkButton} ${styles.linkNormal}`}
