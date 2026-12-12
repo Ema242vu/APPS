@@ -655,15 +655,26 @@ export async function claimMissionCode(input: {
     .run();
 
   /* Guarda los puntos de la misión (solo para mostrar en la UI). */
-  await db
+  const updateResult = await db
     .prepare(
       `UPDATE mission_completions
        SET points = ?
        WHERE username = ? AND day = ? AND slot = ? AND code = ?`
     )
     .bind(reward, username, currentDay, slot, code)
-    .run()
-    .catch(() => null);
+    .run() as { meta?: { changes?: number } } | null;
+
+  if ((updateResult?.meta?.changes ?? 0) === 0) {
+    /* Si el UPDATE no afectó filas, algo falló. Intentamos leer para verificar. */
+    const checkRow = await db
+      .prepare(`SELECT points FROM mission_completions WHERE username = ? AND day = ? AND slot = ? AND code = ?`)
+      .bind(username, currentDay, slot, code)
+      .first<{ points?: number }>();
+
+    if (!checkRow || (checkRow.points ?? 0) === 0) {
+      console.error(`[missions] UPDATE points failed for ${username} day ${currentDay} slot ${slot} code ${code}`);
+    }
+  }
 
   /* Actualiza la racha diaria consecutiva (estilo Duolingo). */
   const todayStart = getDayStartUTC5(new Date(now));
