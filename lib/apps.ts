@@ -7220,6 +7220,27 @@ export const apps: {
   "developer": "23fpsz y comunidad",
   "rating": 4.5
 },
+{
+  "slug": "goat-simulator-3",
+  "name": "Goat Simulator 3",
+  "description": "Causa el caos más absurdo con una cabra en un mundo abierto lleno de humor y destrucción.",
+  "longDescription": "Goat Simulator 3 es la secuela del icónico juego de simulación de cabras, ahora con un mundo abierto mucho más grande y caótico. Controla a Pilgor y desata el absurdo: destroza objetos, explora escenarios llenos de secretos, desbloquea nuevas cabras con habilidades únicas y participa en misiones disparatadas. Incluye modo cooperativo hasta 4 jugadores, física realista (y cómica), montones de coleccionables, trajes y un sinfín de referencias humorísticas. Es una experiencia sandbox sin reglas donde la diversión está en hacer el ridículo de la forma más creativa posible.",
+  "link": "https://zflexlink.com/GoatSimulator3",
+  "altLinks": [],
+  "iconUrl": "https://i.supaimg.com/1bcde049-7a5c-402a-bf6f-5b5cbca3092d/24b67595-731d-4d50-b9da-4e6a11ac4fce.jpg",
+  "emoji": "🐐",
+  "category": "Juegos",
+  "isTop": true,
+  "isNew": true,
+  "version": "1.0.0",
+  "size": "800 MB",
+  "updated": "Dic 2026",
+  "glow": "rgba(132, 204, 22, 0.4)",
+  "border": "rgba(132, 204, 22, 0.6)",
+  "text": "#84cc16",
+  "developer": "Coffee Stain Studios",
+  "rating": 4.6
+},
 ];
 
 export const categorias = ["Todas", "Video", "Música", "Social", "Herramientas", "Educación", "Juegos", "+18"];
@@ -7235,6 +7256,7 @@ export type App = (typeof apps)[number];
 
 /* Orden manual de 'Últimas actualizaciones': lo más nuevo arriba. */
 export const recentOrder: string[] = [
+  "goat-simulator-3",
   "quackify",
   "youtube-gold",
   "remote-control-tv",
