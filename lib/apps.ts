@@ -7241,6 +7241,27 @@ export const apps: {
   "developer": "Coffee Stain Studios",
   "rating": 4.6
 },
+{
+  "slug": "ltscores",
+  "name": "LTScores",
+  "description": "Sigue los marcadores en vivo y disfruta de streaming deportivo con un reproductor integrado.",
+  "longDescription": "LTScores es una aplicación gratuita para Android diseñada para los fanáticos del deporte que quieren seguir la acción en tiempo real. Ofrece actualizaciones de marcadores y eventos al instante, además de un reproductor multimedia integrado para ver transmisiones deportivas de forma fluida y sin interrupciones. Es una herramienta compacta que combina lo mejor de ambos mundos: resultados en vivo y una experiencia de visualización mejorada, ideal para no perderte ningún momento decisivo de tus partidos favoritos. La app no aloja contenido multimedia propio, sino que actúa como plataforma de enlace a transmisiones de terceros.",
+  "link": "https://zflexlink.com/Afxz5",
+  "altLinks": [],
+  "iconUrl": "https://i.supaimg.com/1bcde049-7a5c-402a-bf6f-5b5cbca3092d/a278cacb-b218-4249-b371-13c9d0a12608.jpg",
+  "emoji": "⚽",
+  "category": "Video",
+  "isTop": true,
+  "isNew": false,
+  "version": "2.0",
+  "size": "5.1 MB",
+  "updated": "Nov 2023",
+  "glow": "rgba(59, 130, 246, 0.4)",
+  "border": "rgba(59, 130, 246, 0.6)",
+  "text": "#3b82f6",
+  "developer": "LTDevs",
+  "rating": 4.2
+},
 ];
 
 export const categorias = ["Todas", "Video", "Música", "Social", "Herramientas", "Educación", "Juegos", "+18"];
@@ -7256,6 +7277,7 @@ export type App = (typeof apps)[number];
 
 /* Orden manual de 'Últimas actualizaciones': lo más nuevo arriba. */
 export const recentOrder: string[] = [
+  "ltscores",
   "goat-simulator-3",
   "quackify",
   "youtube-gold",
