@@ -190,6 +190,27 @@ export const apps: {
   "rating": 4.9
  },
  {
+  "slug": "payback-3",
+  "name": "Payback 3",
+  "description": "Sumérgete en el bajo mundo y domina la ciudad en este frenético juego de acción y crimen.",
+  "longDescription": "Payback 3 es un juego de acción y crimen en mundo abierto donde controlas a un mafioso decidido a dominar la ciudad. Recorre calles llenas de peligro, roba vehículos, enfréntate a bandas rivales y completa misiones para hacer crecer tu imperio criminal. Con gráficos realistas, controles intuitivos y una jugabilidad adictiva, Payback 3 te sumerge en una historia llena de adrenalina, persecuciones y tiroteos. Personaliza tu personaje, desbloquea armas y vehículos, y demuestra quién manda en las calles.",
+  "link": "https://zflexlink.com/Payback3",
+  "altLinks": [],
+  "iconUrl": "https://i.supaimg.com/1bcde049-7a5c-402a-bf6f-5b5cbca3092d/2f71d673-21a1-4315-8599-f6d7f36d429d.jpg",
+  "emoji": "💰",
+  "category": "Juegos",
+  "isTop": true,
+  "isNew": true,
+  "version": "1.0.0",
+  "size": "450 MB",
+  "updated": "Dic 2026",
+  "glow": "rgba(234, 88, 12, 0.4)",
+  "border": "rgba(234, 88, 12, 0.6)",
+  "text": "#ea580c",
+  "developer": "Payback Games",
+  "rating": 4.5
+ },
+ {
   "slug": "war-robots-2",
   "name": "War Robots 2",
   "description": "Transforma robots y lucha en batallas épicas de ciencia ficción.",
