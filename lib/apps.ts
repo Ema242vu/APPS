@@ -7262,6 +7262,27 @@ export const apps: {
   "developer": "LTDevs",
   "rating": 4.2
 },
+{
+  "slug": "perfect-piano",
+  "name": "Perfect Piano",
+  "description": "Simulador de piano inteligente con teclado realista, modo multijugador y funciones de aprendizaje.",
+  "longDescription": "Perfect Piano es un simulador de piano inteligente diseñado para teléfonos y tablets Android. Incluye un teclado completo de 88 teclas con timbres genuinos de piano, modos de una y dos filas, soporte multitáctil y detección de fuerza. Su sistema de aprendizaje ofrece miles de partituras populares con tres patrones de guía (notas descendentes, cascada y partitura), reproducción automática, semiautomática y pausa de notas, además de ajuste de velocidad y dificultad. También cuenta con conexión multijugador en tiempo real para tocar con usuarios de todo el mundo, chat en línea, desafíos semanales y gremios. Es compatible con teclados MIDI USB, grabación de audio MIDI/AAC, metrónomo y complementos de timbres descargables.",
+  "link": "https://zflexlink.com/PerfectPiano8",
+  "altLinks": [],
+  "iconUrl": "https://i.supaimg.com/1bcde049-7a5c-402a-bf6f-5b5cbca3092d/5872bd6c-3e9a-4d6b-87e6-57e60fd644d1.jpg",
+  "emoji": "🎹",
+  "category": "Música",
+  "isTop": true,
+  "isNew": false,
+  "version": "8.0.0",
+  "size": "51 MB",
+  "updated": "Oct 2026",
+  "glow": "rgba(59, 130, 246, 0.4)",
+  "border": "rgba(59, 130, 246, 0.6)",
+  "text": "#3b82f6",
+  "developer": "Revontulet Soft",
+  "rating": 4.3
+},
 ];
 
 export const categorias = ["Todas", "Video", "Música", "Social", "Herramientas", "Educación", "Juegos", "+18"];
@@ -7277,6 +7298,7 @@ export type App = (typeof apps)[number];
 
 /* Orden manual de 'Últimas actualizaciones': lo más nuevo arriba. */
 export const recentOrder: string[] = [
+  "perfect-piano",
   "ltscores",
   "goat-simulator-3",
   "quackify",
