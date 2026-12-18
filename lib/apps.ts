@@ -7199,6 +7199,27 @@ export const apps: {
     "Android 8.0+"
   ]
 },
+{
+  "slug": "quackify",
+  "name": "Quackify",
+  "description": "Cliente nativo de Spotify para Android con reproducción de música, letras sincronizadas y funciones avanzadas.",
+  "longDescription": "Quackify es un cliente nativo de Spotify para Android construido con Jetpack Compose y Material 3, sin WebView. Es la continuación de SpotiDuck y ofrece una experiencia de streaming familiar inspirada en reproductores modernos. Incluye reproducción de playlists y álbumes, letras sincronizadas palabra por palabra con múltiples proveedores (Spotify, LRCLIB, Musixmatch, LRC.red), traducción de letras, crossfade, Automix (beta), temporizador para dormir, controles de video en pantalla completa, Android Auto, y personalización de botones del reproductor. Es un proyecto comunitario de código abierto (GPL-3.0), no afiliado a Spotify AB.",
+  "link": "https://zflexlink.com/Quackify",
+  "altLinks": [],
+  "iconUrl": "https://i.supaimg.com/1bcde049-7a5c-402a-bf6f-5b5cbca3092d/c0f16078-6fb0-4c58-b4b8-96d050096a4e.jpg",
+  "emoji": "🦆",
+  "category": "Música",
+  "isTop": true,
+  "isNew": true,
+  "version": "0.14.26.12.13",
+  "size": "35 MB",
+  "updated": "Dic 2026",
+  "glow": "rgba(29, 185, 84, 0.4)",
+  "border": "rgba(29, 185, 84, 0.6)",
+  "text": "#1DB954",
+  "developer": "23fpsz y comunidad",
+  "rating": 4.5
+},
 ];
 
 export const categorias = ["Todas", "Video", "Música", "Social", "Herramientas", "Educación", "Juegos", "+18"];
@@ -7214,6 +7235,7 @@ export type App = (typeof apps)[number];
 
 /* Orden manual de 'Últimas actualizaciones': lo más nuevo arriba. */
 export const recentOrder: string[] = [
+  "quackify",
   "youtube-gold",
   "remote-control-tv",
   "rough-animation",
