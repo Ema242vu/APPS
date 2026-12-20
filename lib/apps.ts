@@ -7412,6 +7412,153 @@ export const appsSinSeccionMod: string[] = ["minecraft", "minecraft-rust", "mine
 /* Tipo de una app (derivado del array) para tipar props y metadata */
 export type App = (typeof apps)[number];
 
+/* Categorías de la barra lateral: generales + específicas. */
+export type CategoryGroup = { title: string; items: string[] };
+
+export const categoryGroups: CategoryGroup[] = [
+  {
+    title: "General",
+    items: ["Todas", "Apps", "Juegos"],
+  },
+  {
+    title: "Categorías",
+    items: ["Video", "Música", "Social", "Herramientas", "Educación", "+18", "ROMS", "Add-ons Minecraft"],
+  },
+  {
+    title: "Más específicas",
+    items: [
+      "Streaming",
+      "Fotografía",
+      "Edición de video",
+      "IA",
+      "Fitness",
+      "Productividad",
+      "Seguridad",
+      "Diseño",
+      "Emuladores",
+      "Viajes",
+    ],
+  },
+];
+
+export const sidebarCategories: string[] = categoryGroups.flatMap((group) => group.items);
+
+const normalizeCategoryText = (value: string) => value.toLowerCase();
+const appCategoryText = (app: App) => normalizeCategoryText(`${app.name} ${app.description} ${app.slug}`);
+const appCategoryName = (app: App) => normalizeCategoryText(`${app.name} ${app.slug}`);
+const includesAny = (text: string, terms: string[]) => terms.some((term) => text.includes(term));
+
+/**
+ * Comprueba si una app pertenece a una categoría de la barra lateral.
+ * Las categorías específicas se calculan por palabras clave para no
+ * tener que reescribir la categoría base de las 300 apps existentes.
+ */
+export function appMatchesCategory(app: App, category: string): boolean {
+  if (category === "Todas") return true;
+
+  if (category === "Apps") {
+    return app.category !== "Juegos" && app.category !== "+18" && app.category !== "ROMS" && app.category !== "Add-ons Minecraft";
+  }
+
+  if (category === "Juegos") return app.category === "Juegos";
+  if (category === "ROMS") return app.category === "ROMS";
+  if (category === "Add-ons Minecraft") return app.category === "Add-ons Minecraft";
+
+  if (category === "Video") return app.category === "Video" || app.category === "Foto/Video";
+
+  if (["Música", "Social", "Herramientas", "Educación", "+18"].includes(category)) {
+    return app.category === category;
+  }
+
+  const text = appCategoryText(app);
+
+  if (category === "Streaming") {
+    if (app.category !== "Video") return false;
+    const editingTerms = [
+      "editor", "edición", "edicion", "photo", "foto", "camera", "cámara", "animation", "animación",
+      "pixel", "remini", "scanner", "compressor", "recorder", "wallpaper", "hypic", "picsart",
+      "pixlr", "ibispaint", "lightroom", "photoroom", "pixelcut", "depthpix", "y2k", "pgt",
+      "wink", "inshot", "capcut", "kinemaster", "filmora", "alight", "flipaclip", "rough",
+      "airvid", "vn video", "blurrr",
+    ];
+    if (includesAny(text, editingTerms)) return false;
+    return includesAny(text, [
+      "tv", "film", "movie", "cine", "series", "serie", "drama", "anime", "stream", "netflix",
+      "hbo", "disney", "prime", "hikari", "youdrama", "reelshort", "melolo", "goodshort",
+      "dramabox", "dramora", "king hydra", "king red", "lol films", "play af", "play tv",
+      "easyplay", "hi tv", "xuper", "moviebox", "movie plus", "streamflix", "cloudstream",
+      "novastrim", "twitch", "youtube", "hotstar", "cricfy", "ltscores", "noutube", "xyper",
+    ]);
+  }
+
+  if (category === "Fotografía") {
+    if (app.category === "Juegos" || app.category === "+18" || app.slug === "material-capsule") return false;
+    return includesAny(text, [
+      "photo", "foto", "camera", "cámara", "remini", "picsart", "pixlr", "lightroom",
+      "photoroom", "pixelcut", "background eraser", "depthpix", "hypic", "y2k", "pgt",
+      "imgbb", "scanner", "wallpaper", "wallcandy", "walli", "zedge", "lockmypix",
+    ]);
+  }
+
+  if (category === "Edición de video") {
+    if (app.category === "Juegos" || app.category === "+18") return false;
+    return includesAny(text, [
+      "capcut", "inshot", "kinemaster", "alight motion", "wink", "filmora", "vn video",
+      "flipaclip", "rough animation", "video compressor", "blurrr", "airvid", "pgt",
+      "pixlr", "picsart", "ibispaint", "lightroom", "photoroom", "pixelcut", "hypic", "y2k",
+    ]);
+  }
+
+  if (category === "IA") {
+    return includesAny(appCategoryName(app), [
+      "chatgpt", "grok", "perplexity", "sweet ai", "sp-ia", "funai", "seekee",
+      "ai chatbot", "symmetry ia", "emochi", "sim simi",
+    ]);
+  }
+
+  if (category === "Fitness") {
+    if (app.category === "Juegos" || app.category === "+18") return false;
+    return includesAny(text, [
+      "fitia", "fitness", "ejercicios", "sixpack", "strava", "lifesum", "symmetry",
+      "workout", "gym", "entrenamiento",
+    ]);
+  }
+
+  if (category === "Productividad") {
+    if (app.category === "Juegos" || app.category === "+18") return false;
+    return includesAny(text, [
+      "word", "pdf", "document", "ilovepdf", "alarmy", "standby", "nzb360", "translate",
+      "calc", "office", "scanner", "notes", "mimo", "knowunity",
+    ]);
+  }
+
+  if (category === "Seguridad") {
+    return app.category === "Herramientas" && includesAny(text, [
+      "vpn", "appblock", "lockmypix", "security", "seguridad", "proxy", "cloner",
+    ]);
+  }
+
+  if (category === "Diseño") {
+    if (app.category === "Juegos" || app.category === "+18") return false;
+    return includesAny(text, [
+      "ibispaint", "picsart", "pixlr", "kwgt", "icon pack", "wallpaper", "walli",
+      "wallcandy", "zedge", "canva", "design", "diseño", "launcher", "theme", "sticker",
+    ]);
+  }
+
+  if (category === "Emuladores") {
+    return includesAny(text, ["emulator", "emulador", "console launcher", "m64plus", "ppsspp"]);
+  }
+
+  if (category === "Viajes") {
+    return app.category === "Herramientas" && !text.includes("minecraft") && includesAny(text, [
+      "flightradar", "osmand", "travel", "viaje", "gps",
+    ]);
+  }
+
+  return false;
+}
+
 /* Orden manual de 'Últimas actualizaciones': lo más nuevo arriba. */
 export const recentOrder: string[] = [
   "xyper-hydra",

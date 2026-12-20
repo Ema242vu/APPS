@@ -3,9 +3,18 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { apps, categorias, recentApps, appsSinSeccionMod, hiddenCategories, type App } from "@/lib/apps";
+import {
+  apps,
+  categoryGroups,
+  sidebarCategories,
+  appMatchesCategory,
+  recentApps,
+  appsSinSeccionMod,
+  hiddenCategories,
+  type App,
+} from "@/lib/apps";
 import AppCardCompact from "@/components/AppCardCompact";
-import CategoryGrid from "@/components/CategoryGrid";
+import CategorySidebar from "@/components/CategorySidebar";
 import SkipBanner from "@/components/SkipBanner";
 
 /* ============================================
@@ -254,7 +263,12 @@ export default function Home() {
     try {
       setHasEntered(sessionStorage.getItem("enteredStore") === "yes");
       const savedTheme = localStorage.getItem("theme");
-      if (savedTheme) setTheme(savedTheme);
+      if (savedTheme === "light" || savedTheme === "dark") {
+        setTheme(savedTheme);
+      } else {
+        setTheme("dark");
+        localStorage.setItem("theme", "dark");
+      }
       const savedRatings = localStorage.getItem("ratings");
       if (savedRatings) setRatings(JSON.parse(savedRatings));
       const savedFavorites = localStorage.getItem("favorites");
@@ -276,10 +290,11 @@ export default function Home() {
   }, [selectedCategory, searchTerm, viewMode]);
 
   const toggleTheme = (newTheme: string) => {
-    setTheme(newTheme);
-    document.documentElement.setAttribute("data-theme", newTheme);
+    const nextTheme = newTheme === "light" ? "light" : "dark";
+    setTheme(nextTheme);
+    document.documentElement.setAttribute("data-theme", nextTheme);
     if (typeof window !== "undefined") {
-      localStorage.setItem("theme", newTheme);
+      localStorage.setItem("theme", nextTheme);
     }
   };
 
@@ -325,7 +340,7 @@ export default function Home() {
   };
 
   const handleCategorySelect = (name: string) => {
-    const idx = categorias.indexOf(name);
+    const idx = sidebarCategories.indexOf(name);
     if (idx !== -1) {
       setSelectedCategory(idx);
       setViewMode("inicio");
@@ -347,8 +362,11 @@ export default function Home() {
   };
 
   const visibleApps = apps.filter((app) => !hiddenCategories.includes(app.category));
+  const selectedCategoryName = sidebarCategories[selectedCategory] ?? "Todas";
+  const selectedCategoryIsHidden = hiddenCategories.includes(selectedCategoryName);
+  const categoryPool = selectedCategoryIsHidden ? apps : visibleApps;
 
-  const filteredApps = visibleApps.filter((app) => {
+  const filteredApps = categoryPool.filter((app) => {
     let matchesView = true;
 
     if (viewMode === "juegos") {
@@ -359,7 +377,7 @@ export default function Home() {
       matchesView = app.isTop === true;
     } else {
       matchesView =
-        selectedCategory === 0 || app.category === categorias[selectedCategory];
+        selectedCategory === 0 || appMatchesCategory(app, selectedCategoryName);
     }
 
     const matchesSearch =
@@ -374,8 +392,9 @@ export default function Home() {
   const newApps = recentApps(9);
 
   const appCounts: Record<string, number> = {};
-  visibleApps.forEach((a) => {
-    appCounts[a.category] = (appCounts[a.category] || 0) + 1;
+  sidebarCategories.forEach((category) => {
+    const pool = hiddenCategories.includes(category) ? apps : visibleApps;
+    appCounts[category] = pool.filter((app) => appMatchesCategory(app, category)).length;
   });
 
   const totalPages = Math.ceil(filteredApps.length / APPS_POR_PAGINA);
@@ -384,7 +403,8 @@ export default function Home() {
 
   const goToPage = (page: number) => {
     setCurrentPage(page);
-    window.scrollTo({ top: 600, behavior: "smooth" });
+    const section = document.getElementById("apps-list");
+    if (section) section.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const getPageNumbers = () => {
@@ -401,7 +421,7 @@ export default function Home() {
     return pages;
   };
 
-  const currentCategoryName = categorias[selectedCategory];
+  const currentCategoryName = selectedCategoryName;
 
   const sectionTitle = (() => {
     if (viewMode === "juegos") return "Juegos";
@@ -415,53 +435,20 @@ export default function Home() {
     if (viewMode === "juegos") return "🎮";
     if (viewMode === "apps") return "📱";
     if (viewMode === "popular") return "⭐";
-    if (selectedCategory === 0) return "🎮";
+    if (selectedCategory === 0) return "🗂️";
     return "📂";
   })();
 
-  /* ---- theme colors (Figma discipline: 1 accent max) ---- */
+  /* ---- theme colors: solo blanco o negro ---- */
+  const isLight = theme === "light";
   const c = {
-    bg:
-      theme === "light"
-        ? "#ffffff"
-        : theme === "cyberpunk"
-        ? "#08001a"
-        : theme === "sunset"
-        ? "#150808"
-        : theme === "ice"
-        ? "#080d18"
-        : "#0a0a0f",
-    text:
-      theme === "light"
-        ? "#000000"
-        : theme === "cyberpunk"
-        ? "#e0d4ff"
-        : theme === "sunset"
-        ? "#ffe4c4"
-        : theme === "ice"
-        ? "#e2e8f0"
-        : "#ffffff",
-    muted:
-      theme === "light"
-        ? "#595959"
-        : theme === "cyberpunk"
-        ? "#a78bfa"
-        : theme === "sunset"
-        ? "#fdba74"
-        : theme === "ice"
-        ? "#94a3b8"
-        : "#8b8b9a",
-    card: theme === "light" ? "#ffffff" : "rgba(255,255,255,0.025)",
-    cardSoft: theme === "light" ? "#f7f7f8" : "rgba(255,255,255,0.04)",
-    border: theme === "light" ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.08)",
-    accent:
-      theme === "cyberpunk"
-        ? "#22d3ee"
-        : theme === "sunset"
-        ? "#f472b6"
-        : theme === "ice"
-        ? "#38bdf8"
-        : "#facc15",
+    bg: isLight ? "#ffffff" : "#0a0a0f",
+    text: isLight ? "#000000" : "#ffffff",
+    muted: isLight ? "#595959" : "#8b8b9a",
+    card: isLight ? "#ffffff" : "rgba(255,255,255,0.025)",
+    cardSoft: isLight ? "#f7f7f8" : "rgba(255,255,255,0.04)",
+    border: isLight ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.08)",
+    accent: "#facc15",
   };
 
   /* ---- MAIN ---- */
@@ -497,7 +484,7 @@ export default function Home() {
       <div
         style={{
           width: "100%",
-          maxWidth: 640,
+          maxWidth: 1180,
           margin: "0 auto",
           position: "relative",
           zIndex: 10,
@@ -511,6 +498,8 @@ export default function Home() {
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
+            flexWrap: "wrap",
+            gap: S.x8,
             paddingBottom: S.x20,
             borderBottom: `1px solid ${c.border}`,
             marginBottom: S.x32,
@@ -577,11 +566,8 @@ export default function Home() {
               outline: "none",
             }}
           >
-            <option value="dark">🌙</option>
-            <option value="light">☀️</option>
-            <option value="cyberpunk">🟣</option>
-            <option value="sunset">🌅</option>
-            <option value="ice">❄️</option>
+            <option value="dark">🌙 Negro</option>
+            <option value="light">☀️ Blanco</option>
           </select>
           <Link
             href="/cuenta"
@@ -617,6 +603,8 @@ export default function Home() {
           </Link>
         </nav>
 
+        <div className="store-layout">
+          <div className="store-main">
         {/* ============ HERO ============ */}
         <section style={{ marginBottom: S.x32 }}>
           <div
@@ -737,39 +725,6 @@ export default function Home() {
             ))}
           </div>
         </section>
-
-        {/* ============ BANNER DE APOYO ============ */}
-        <a
-          href="https://uplcm.com/4/11940275"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="bounce-click"
-          aria-label="Apoyar el proyecto viendo un anuncio"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: S.x12,
-            padding: `${S.x12}px ${S.x16}px`,
-            marginBottom: S.x20,
-            borderRadius: R.lg,
-            background: `linear-gradient(135deg, ${c.accent}20, ${c.card})`,
-            border: `1px solid ${c.accent}45`,
-            textDecoration: "none",
-            color: c.text,
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: S.x12, minWidth: 0 }}>
-            <span style={{ fontSize: 24, flexShrink: 0 }}>🎁</span>
-            <div style={{ minWidth: 0 }}>
-              <p style={{ margin: 0, fontSize: 13, fontWeight: W.semi }}>Apoya a PERSONS</p>
-              <p style={{ margin: "2px 0 0", fontSize: 11, color: c.muted, lineHeight: 1.4 }}>
-                Mira un anuncio corto y ayúdanos a seguir subiendo apps gratis.
-              </p>
-            </div>
-          </div>
-          <span style={{ fontSize: 18, color: c.accent, flexShrink: 0 }}>→</span>
-        </a>
 
         {/* ============ MISIONES DIARIAS ============ */}
         <Link
@@ -938,14 +893,13 @@ export default function Home() {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(3, 1fr)",
+            gridTemplateColumns: "repeat(4, 1fr)",
             gap: S.x8,
             marginBottom: S.x32,
           }}
         >
           {[
             { href: "/", emoji: "🏠", label: "Inicio" },
-            { href: "/escaner", emoji: "🔍", label: "Escáner" },
             { href: "/blog", emoji: "📚", label: "Blog" },
             { href: "/tutorial", emoji: "📖", label: "Tutorial" },
             { href: "/faq", emoji: "❓", label: "FAQ" },
@@ -1096,13 +1050,7 @@ export default function Home() {
                 {newApps.length} nuevas
               </span>
             </div>
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(3, 1fr)",
-                gap: S.x8,
-              }}
-            >
+            <div className="new-apps-grid">
               {newApps.map((app, i) => (
                 <AppCardCompact
                   key={i}
@@ -1119,29 +1067,6 @@ export default function Home() {
                 />
               ))}
             </div>
-          </section>
-        )}
-
-        {/* ============ CATEGORÍAS ============ */}
-        {viewMode === "inicio" && (
-          <section style={{ marginBottom: S.x32 }}>
-            <h2
-              style={{
-                fontSize: "18px",
-                fontWeight: W.semi,
-                color: c.text,
-                margin: 0,
-                marginBottom: S.x12,
-                letterSpacing: "-0.3px",
-              }}
-            >
-              📂 Categorías
-            </h2>
-            <CategoryGrid
-              appCounts={appCounts}
-              selected={selectedCategory > 0 ? categorias[selectedCategory] : ""}
-              onSelect={handleCategorySelect}
-            />
           </section>
         )}
 
@@ -1202,13 +1127,7 @@ export default function Home() {
           </div>
 
           {loading ? (
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(2, 1fr)",
-                gap: S.x12,
-              }}
-            >
+            <div className="apps-grid" style={{ marginBottom: S.x24 }}>
               {[1, 2, 3, 4].map((i) => (
                 <div
                   key={i}
@@ -1219,16 +1138,9 @@ export default function Home() {
             </div>
           ) : filteredApps.length > 0 ? (
             <>
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(2, 1fr)",
-                  gap: S.x12,
-                  marginBottom: S.x24,
-                }}
-              >
-                  {paginatedApps.map((app, index) => (
-                    <div key={index} style={{ position: "relative" }}>
+              <div className="apps-grid" style={{ marginBottom: S.x24 }}>
+                  {paginatedApps.map((app) => (
+                    <div key={app.slug} className="app-grid-item" style={{ position: "relative" }}>
                       <button
                         onClick={(e) => toggleFavorite(app.name, e)}
                         aria-label={
@@ -1255,7 +1167,7 @@ export default function Home() {
 
                       <Link
                         href={`/apps/${app.slug}`}
-                        className="bounce-click"
+                        className="app-grid-card bounce-click"
                         onClick={(e) => handleAppClick(e, app)}
                         style={{
                           height: "100%",
@@ -1476,7 +1388,6 @@ export default function Home() {
               { href: "/faq", label: "FAQ" },
               { href: "/tutorial", label: "Tutorial" },
               { href: "/blog", label: "Blog" },
-              { href: "/referidos", label: "Referidos" },
             ].map((link) => (
               <Link
                 key={link.href}
@@ -1506,6 +1417,21 @@ export default function Home() {
             Hecho con 💛 desde Termux
           </p>
         </footer>
+          </div>
+
+          <CategorySidebar
+            groups={categoryGroups}
+            counts={appCounts}
+            selected={
+              viewMode === "juegos"
+                ? "Juegos"
+                : viewMode === "apps"
+                ? "Apps"
+                : selectedCategoryName
+            }
+            onSelect={handleCategorySelect}
+          />
+        </div>
       </div>
 
       {/* ============ MODAL +18 ============ */}
@@ -1943,35 +1869,6 @@ export default function Home() {
           </div>
         </div>
       )}
-
-      <div style={{ maxWidth: 1200, margin: "0 auto", padding: `0 ${S.x20}px ${S.x80}px` }}>
-        <Link
-          href="/referidos"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: S.x16,
-            padding: `${S.x16}px ${S.x20}px`,
-            borderRadius: R.lg,
-            background:
-              "linear-gradient(135deg, rgba(250,204,21,0.14), rgba(245,158,11,0.06))",
-            border: "1px solid rgba(250,204,21,0.3)",
-            textDecoration: "none",
-            color: "var(--text-primary)",
-          }}
-        >
-          <div>
-            <div style={{ fontSize: 15, fontWeight: W.semi, color: "var(--accent)" }}>
-              💸 Gana dinero recomendando apps
-            </div>
-            <div style={{ fontSize: 13, color: "var(--text-muted)", marginTop: 2 }}>
-              Comparte tu link y cobra por visitas, clics y descargas.
-            </div>
-          </div>
-          <span style={{ fontSize: 20, color: "var(--accent)" }}>→</span>
-        </Link>
-      </div>
 
       <BottomNav theme={theme} current={viewMode} onNavigate={handleTabChange} />
     </div>

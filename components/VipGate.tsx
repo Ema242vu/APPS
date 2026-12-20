@@ -12,8 +12,10 @@ export default function VipGate() {
 
   useEffect(() => {
     if (typeof window !== "undefined") {
-      const savedTheme = localStorage.getItem("theme") || "dark";
-      document.documentElement.setAttribute("data-theme", savedTheme);
+      const savedTheme = localStorage.getItem("theme");
+      const theme = savedTheme === "light" ? "light" : "dark";
+      if (savedTheme !== theme) localStorage.setItem("theme", theme);
+      document.documentElement.setAttribute("data-theme", theme);
     }
     inputRef.current?.focus();
   }, []);

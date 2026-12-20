@@ -45,21 +45,6 @@ const exclusiveApps: {
     text: "#5eead4",
   },
   {
-    slug: "mi-store-app",
-    name: "Mi Store App Oficial",
-    description: "La app oficial de Mi Store con notificaciones de nuevas apps.",
-    longDescription: "Próximamente: la app oficial de Mi Store. Recibe notificaciones cuando subamos nuevas apps premium, guarda tus favoritas y accede a contenido exclusivo. Sin anuncios dentro de la app.",
-    link: "#",
-    iconUrl: "https://i.postimg.cc/QdBk2k5q/13.jpg",
-    emoji: "🐱",
-    version: "1.0.0",
-    size: "15 MB",
-    updated: "Próximamente",
-    glow: "rgba(250, 204, 21, 0.4)",
-    border: "rgba(250, 204, 21, 0.6)",
-    text: "#facc15",
-  },
-  {
     slug: "proxima-app",
     name: "Próxima App Exclusiva",
     description: "Muy pronto subiremos aquí una app hecha por nosotros.",
@@ -83,8 +68,10 @@ export default function Exclusivas() {
 
   useEffect(() => {
     if (typeof window !== "undefined") {
-      const savedTheme = localStorage.getItem("theme") || "dark";
-      document.documentElement.setAttribute("data-theme", savedTheme);
+      const savedTheme = localStorage.getItem("theme");
+      const theme = savedTheme === "light" ? "light" : "dark";
+      if (savedTheme !== theme) localStorage.setItem("theme", theme);
+      document.documentElement.setAttribute("data-theme", theme);
     }
 
     /* eslint-disable react-hooks/set-state-in-effect */

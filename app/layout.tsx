@@ -32,14 +32,8 @@ export const metadata: Metadata = {
   authors: [{ name: "PERSONS-COMUNITY" }],
   creator: "PERSONS-COMUNITY",
   publisher: "PERSONS-COMUNITY",
-  manifest: "/manifest.json",
   verification: {
     google: "HQZMfoyoknT16-KfNb7dod3ZhXSqbREY6_elZCzsgvA",
-  },
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: "black-translucent",
-    title: "PERSONS-COMUNITY",
   },
   openGraph: {
     type: "website",
@@ -114,19 +108,7 @@ export default function RootLayout({
           }}
         />
 
-        {/* PWA */}
         <link rel="apple-touch-icon" href="https://i.postimg.cc/QdBk2k5q/13.jpg" />
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              if ('serviceWorker' in navigator) {
-                window.addEventListener('load', function() {
-                  navigator.serviceWorker.register('/sw.js').catch(function() {});
-                });
-              }
-            `,
-          }}
-        />
       </head>
       <body>
         <ThemeSync />

@@ -117,7 +117,7 @@ Finalmente, Instagram Premium te da:
 
 ## Conclusión
 
-Todas estas apps las puedes encontrar en nuestra tienda. Recuerda siempre descargar desde fuentes confiables y verificar los archivos con nuestro escáner de APKs.
+Todas estas apps las puedes encontrar en nuestra tienda. Recuerda siempre descargar desde fuentes confiables y verificar los archivos con VirusTotal antes de instalarlos.
     `,
   },
   {
@@ -361,7 +361,7 @@ La app aparecerá en tu cajón de aplicaciones.
 ## Consejos de seguridad
 
 1. **Verifica los permisos**: Antes de instalar, revisa qué permisos pide la app.
-2. **Usa nuestro escáner**: En nuestra web puedes escanear cualquier APK con VirusTotal.
+2. **Usa VirusTotal**: Sube el APK a VirusTotal para comprobar que no tenga amenazas.
 3. **Desinstala la versión original**: Antes de instalar una versión premium, desinstala la original de Play Store.
 4. **Mantén actualizado**: Las versiones modificadas se actualizan manualmente.
 
@@ -439,7 +439,7 @@ En nuestra tienda:
 
 1. Probamos cada app antes de subirla
 2. Verificamos que los desarrolladores sean de confianza
-3. Nuestro escáner te dice si una detección es falso positivo o peligro real
+3. Comprobamos los archivos con VirusTotal antes de publicarlos
 
 ## Conclusión
 

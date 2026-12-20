@@ -13,7 +13,6 @@ export default function sitemap() {
     { url: `${BASE_URL}/blog`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.9 },
     { url: `${BASE_URL}/exclusivas`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.7 },
     { url: `${BASE_URL}/referidos`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.7 },
-    { url: `${BASE_URL}/escaner`, lastModified: now, changeFrequency: "monthly" as const, priority: 0.8 },
     { url: `${BASE_URL}/tutorial`, lastModified: now, changeFrequency: "monthly" as const, priority: 0.7 },
     { url: `${BASE_URL}/faq`, lastModified: now, changeFrequency: "monthly" as const, priority: 0.6 },
     { url: `${BASE_URL}/privacidad`, lastModified: now, changeFrequency: "yearly" as const, priority: 0.3 },
