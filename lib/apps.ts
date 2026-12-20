@@ -1,3 +1,5 @@
+import telegramAppsData from "../data/telegram-apps.json";
+
 export type AltLink = { label: string; url: string };
 
 export type RomInfo = {
@@ -7,7 +9,7 @@ export type RomInfo = {
   instructions?: string;
 };
 
-export const apps: {
+const baseApps: {
   slug: string;
   name: string;
   description: string;
@@ -7401,6 +7403,23 @@ export const apps: {
 },
 ];
 
+type AppShape = (typeof baseApps)[number];
+
+/* Apps gestionadas desde el bot de Telegram. Se guardan en JSON para que el
+   bot pueda actualizarlas sin reescribir este archivo gigante. Si una app
+   tiene el mismo slug que una del catálogo base, sus campos se sobrescriben. */
+const telegramApps = (telegramAppsData.apps ?? []) as AppShape[];
+const telegramRecentOrder = (telegramAppsData.recentOrder ?? []) as string[];
+const telegramAppsBySlug = new Map(telegramApps.map((app) => [app.slug, app]));
+
+export const apps: AppShape[] = [
+  ...baseApps.map((app) => {
+    const override = telegramAppsBySlug.get(app.slug);
+    return override ? { ...app, ...override } : app;
+  }),
+  ...telegramApps.filter((app) => !baseApps.some((base) => base.slug === app.slug)),
+];
+
 export const categorias = ["Todas", "Video", "Música", "Social", "Herramientas", "Educación", "Juegos", "+18"];
 
 /* Categorías retiradas: sus apps no se muestran en la tienda. */
@@ -7560,7 +7579,7 @@ export function appMatchesCategory(app: App, category: string): boolean {
 }
 
 /* Orden manual de 'Últimas actualizaciones': lo más nuevo arriba. */
-export const recentOrder: string[] = [
+const baseRecentOrder: string[] = [
   "xyper-hydra",
   "reelshort-premium",
   "seekee-premium",
@@ -7770,6 +7789,11 @@ export const recentOrder: string[] = [
   "lifesum-premium",
   "lightroom-premium",
   "lockmypix-premium",
+];
+
+export const recentOrder: string[] = [
+  ...telegramRecentOrder,
+  ...baseRecentOrder.filter((slug) => !telegramRecentOrder.includes(slug)),
 ];
 
 /* ============================================================

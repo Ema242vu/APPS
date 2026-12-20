@@ -1,0 +1,949 @@
+#!/usr/bin/env node
+/**
+ * Bot de Telegram para PERSONS-COMUNITY.
+ *
+ * Escucha mensajes del chat autorizado, interpreta el mensaje de una app
+ * (actualización o nueva), actualiza data/telegram-apps.json, valida que
+ * TypeScript compile, hace commit y sube el cambio a GitHub (git push).
+ *
+ * Uso:
+ *   npm run bot
+ *
+ * Variables necesarias en .env.local:
+ *   TELEGRAM_BOT_TOKEN=...
+ *   TELEGRAM_CHAT_ID=...   (tu chat con el bot; usa /id para obtenerlo)
+ */
+
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { createRequire } from "node:module";
+import * as esbuild from "esbuild";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const DATA_FILE = path.join(ROOT, "data", "telegram-apps.json");
+const STATE_FILE = path.join(ROOT, ".telegram-state.json");
+const APP_FILE = path.join(ROOT, "lib", "apps.ts");
+const DEFAULT_ICON = "https://i.postimg.cc/QdBk2k5q/13.jpg";
+
+const BASE_CATEGORIES = ["Video", "Música", "Social", "Herramientas", "Educación", "Juegos", "+18", "ROMS", "Add-ons Minecraft"];
+
+const CATEGORY_STYLES = {
+  Video: { emoji: "🎬", glow: "rgba(244, 114, 182, 0.4)", border: "rgba(244, 114, 182, 0.6)", text: "#f9a8d4" },
+  Música: { emoji: "🎵", glow: "rgba(167, 139, 250, 0.4)", border: "rgba(167, 139, 250, 0.6)", text: "#c4b5fd" },
+  Social: { emoji: "💬", glow: "rgba(96, 165, 250, 0.4)", border: "rgba(96, 165, 250, 0.6)", text: "#93c5fd" },
+  Herramientas: { emoji: "🔧", glow: "rgba(52, 211, 153, 0.4)", border: "rgba(52, 211, 153, 0.6)", text: "#6ee7b7" },
+  Educación: { emoji: "📚", glow: "rgba(250, 204, 21, 0.4)", border: "rgba(250, 204, 21, 0.6)", text: "#fde047" },
+  Juegos: { emoji: "🎮", glow: "rgba(249, 115, 22, 0.4)", border: "rgba(249, 115, 22, 0.6)", text: "#fdba74" },
+  "+18": { emoji: "🔞", glow: "rgba(239, 68, 68, 0.4)", border: "rgba(239, 68, 68, 0.6)", text: "#fca5a5" },
+  ROMS: { emoji: "💾", glow: "rgba(20, 184, 166, 0.4)", border: "rgba(20, 184, 166, 0.6)", text: "#5eead4" },
+  "Add-ons Minecraft": { emoji: "🧱", glow: "rgba(132, 204, 22, 0.4)", border: "rgba(132, 204, 22, 0.6)", text: "#bef264" },
+};
+
+const HELP_TEXT = `🤖 Bot de PERSONS-COMUNITY
+
+Envíame el mensaje de una app (nueva o actualización). Puedes pegar el formato de siempre o usar esta plantilla:
+
+Nombre: Mi App Premium
+Versión: 1.2.3
+Peso: 45 MB
+Categoría: Video
+Link: https://...
+Imagen: https://...
+Descripción: Texto corto opcional
+
+También entiendo mensajes con emojis tipo "*✅Mi App*", "VERSIÓN:", "PESO:", "Link 1:", "Imagen:".
+
+Si el nombre coincide con una app existente, la actualizo. Si no existe, la agrego como nueva y la pongo arriba en "Últimas actualizaciones".
+
+Comandos:
+/estado — estado del bot
+/apps — apps agregadas por el bot
+/borrar slug — quitar una app agregada/actualizada por el bot
+/push — subir a GitHub cambios pendientes
+/id — ver tu chat ID`;
+
+/* ============================================================
+   Utilidades generales
+   ============================================================ */
+
+function loadEnv() {
+  for (const name of [".env.local", ".env"]) {
+    const file = path.join(ROOT, name);
+    if (!fs.existsSync(file)) continue;
+    const lines = fs.readFileSync(file, "utf8").split(/\r?\n/);
+    for (const line of lines) {
+      const match = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/);
+      if (!match) continue;
+      let value = match[2].trim();
+      if (
+        (value.startsWith('"') && value.endsWith('"')) ||
+        (value.startsWith("'") && value.endsWith("'"))
+      ) {
+        value = value.slice(1, -1);
+      }
+      if (!process.env[match[1]]) process.env[match[1]] = value;
+    }
+  }
+}
+
+function readJson(file, fallback) {
+  try {
+    if (!fs.existsSync(file)) return structuredClone(fallback);
+    return JSON.parse(fs.readFileSync(file, "utf8"));
+  } catch {
+    return structuredClone(fallback);
+  }
+}
+
+function writeJson(file, data) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`);
+}
+
+function readStore() {
+  const data = readJson(DATA_FILE, { apps: [], recentOrder: [] });
+  return {
+    apps: Array.isArray(data.apps) ? data.apps : [],
+    recentOrder: Array.isArray(data.recentOrder) ? data.recentOrder : [],
+  };
+}
+
+function readState() {
+  const data = readJson(STATE_FILE, { offset: 0 });
+  return { offset: Number.isFinite(data.offset) ? data.offset : 0 };
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function run(command, args) {
+  try {
+    const stdout = execFileSync(command, args, {
+      cwd: ROOT,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    return { ok: true, stdout: stdout.trim(), stderr: "" };
+  } catch (error) {
+    return {
+      ok: false,
+      stdout: typeof error.stdout === "string" ? error.stdout.trim() : "",
+      stderr:
+        (typeof error.stderr === "string" && error.stderr.trim()) ||
+        error.message ||
+        "Error ejecutando el comando",
+    };
+  }
+}
+
+/* ============================================================
+   Telegram API
+   ============================================================ */
+
+async function telegramApi(config, method, payload, timeoutMs = 20000) {
+  const response = await fetch(`https://api.telegram.org/bot${config.token}/${method}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  const json = await response.json().catch(() => null);
+  if (!json || !json.ok) {
+    throw new Error(json?.description || `Telegram ${method} respondió ${response.status}`);
+  }
+  return json.result;
+}
+
+async function reply(config, chatId, text) {
+  try {
+    await telegramApi(config, "sendMessage", {
+      chat_id: chatId,
+      text: text.slice(0, 4000),
+      disable_web_page_preview: true,
+    });
+  } catch (error) {
+    console.error("No se pudo responder por Telegram:", error.message);
+  }
+}
+
+/* ============================================================
+   Lectura del catálogo actual (para detectar apps existentes)
+   ============================================================ */
+
+export async function loadCurrentApps() {
+  const outfile = path.join(os.tmpdir(), `persons-apps-${process.pid}-${Date.now()}.cjs`);
+  try {
+    await esbuild.build({
+      entryPoints: [APP_FILE],
+      bundle: true,
+      platform: "node",
+      format: "cjs",
+      outfile,
+      logLevel: "silent",
+    });
+    const require = createRequire(import.meta.url);
+    try {
+      delete require.cache[require.resolve(outfile)];
+    } catch {
+      /* nada */
+    }
+    const loaded = require(outfile);
+    return Array.isArray(loaded.apps) ? loaded.apps : [];
+  } finally {
+    try {
+      fs.unlinkSync(outfile);
+    } catch {
+      /* nada */
+    }
+  }
+}
+
+/* ============================================================
+   Parseo del mensaje de Telegram
+   ============================================================ */
+
+function stripMarkdown(value) {
+  return value
+    .replace(/\*\*?/g, "")
+    .replace(/__?/g, "")
+    .replace(/`/g, "")
+    .replace(/~~/g, "")
+    .replace(/^\s*[•●\-–—]+\s*/, "")
+    .trim();
+}
+
+function normalizeText(value) {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
+function slugify(value) {
+  return normalizeText(value)
+    .replace(/\+/g, " plus ")
+    .replace(/&/g, " and ")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+function compactName(value) {
+  return normalizeText(value)
+    .replace(/\b(premium|vip|mod|pro|plus|apk|gratis|free|actualizado|actualizada)\b/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function extractUrls(text) {
+  return [...text.matchAll(/https?:\/\/[^\s<>"'`]+/gi)].map((match) => match[0].replace(/[),.;]+$/g, ""));
+}
+
+function isImageUrl(url) {
+  return (
+    /(postimg\.cc|imgur\.com|ibb\.co|supabase\.co\/storage|images\.unsplash|image\.tmdb|cdn\.)/i.test(url) ||
+    /\.(png|jpe?g|webp|gif)(\?|$)/i.test(url)
+  );
+}
+
+function isIgnoredUrl(url) {
+  return /(t\.me\/|telegram\.org|omg10\.com|uplcm\.com|ardance\.org|monetag\.com|persons-apps\.netlify\.app|apps-peach-two\.vercel\.app)/i.test(
+    url,
+  );
+}
+
+function plainKeyLine(line) {
+  return stripMarkdown(line).replace(/^[^\p{L}\p{N}]+/u, "").trim();
+}
+
+function findLineValue(lines, regex) {
+  for (const line of lines) {
+    const plain = plainKeyLine(line);
+    const match = plain.match(regex);
+    if (match && match[1]) return match[1].trim();
+  }
+  return "";
+}
+
+function findUrlNearLabel(lines, labels) {
+  for (let i = 0; i < lines.length; i++) {
+    const plain = stripMarkdown(lines[i]);
+    if (!labels.some((label) => label.test(plain))) continue;
+
+    const sameLine = extractUrls(lines[i])[0];
+    if (sameLine) return sameLine;
+
+    for (let j = i + 1; j < Math.min(i + 3, lines.length); j++) {
+      const url = extractUrls(lines[j])[0];
+      if (url) return url;
+    }
+  }
+  return "";
+}
+
+function cleanAppName(line) {
+  let value = stripMarkdown(line).replace(/^[^\p{L}\p{N}]+/u, "").trim();
+  value = value.replace(
+    /^(actualizaci[oó]n|actualizacion|update)\b\s*(?:de\s*)?[:\-–—]?\s*/i,
+    "",
+  );
+  value = value.replace(/^(nueva app|nuevo|nueva)\s*[:\-–—]\s*/i, "");
+  value = value.replace(/^app\s*[:\-–—]\s*/i, "");
+  value = value.replace(/\s*[|–—]\s*(v?\d.*|actualizaci[oó]n.*)$/i, "");
+  value = value.replace(/\s+v?\d+(?:\.\d+)+.*$/i, "");
+  value = value.replace(/\s*\([^)]*\)\s*$/g, "");
+  return value.replace(/\s+/g, " ").trim();
+}
+
+function normalizeCategory(raw) {
+  if (!raw) return "";
+  const text = normalizeText(raw).trim();
+  if (!text) return "";
+
+  const exact = BASE_CATEGORIES.find((category) => normalizeText(category) === text);
+  if (exact) return exact;
+
+  if (/(video|stream|pelicula|película|series|serie|tv|cine|foto|edicion|edición|anime)/.test(text)) return "Video";
+  if (/(musica|música|audio|spotify|music|mp3)/.test(text)) return "Música";
+  if (/(juego|game|gaming)/.test(text)) return "Juegos";
+  if (/(educacion|educación|curso|aprender|escuela|idioma)/.test(text)) return "Educación";
+  if (/(\+18|adult|xxx|porno|erotic|erótic|hentai|waifu)/.test(text)) return "+18";
+  if (/(minecraft|add-?on)/.test(text)) return "Add-ons Minecraft";
+  if (/\broms?\b|emulador|emulator/.test(text)) return "ROMS";
+  if (/(social|chat|mensaj|comunidad)/.test(text)) return "Social";
+  if (/(herramienta|tool|utilidad|productividad|fitness|salud|seguridad|diseno|diseño|viaje|finanza|\bia\b)/.test(text)) {
+    return "Herramientas";
+  }
+  return "";
+}
+
+function inferCategory(name, text) {
+  const haystack = normalizeText(`${name} ${text}`);
+  if (/(minecraft|add-?on)/.test(haystack)) return "Add-ons Minecraft";
+  if (/(\+18|adult|xxx|porno|erotic|erótic|hentai|waifu)/.test(haystack)) return "+18";
+  if (/\b(juego|game|gaming|rpg|simulador|simulator|racing|football|futbol|fútbol|shooter|strategy|puzzle)\b/.test(haystack)) {
+    return "Juegos";
+  }
+  if (/\b(spotify|music|musica|música|audio|reproductor|mp3)\b/.test(haystack)) return "Música";
+  if (/\b(netflix|youtube|film|movie|pelicula|película|serie|stream|streaming|tv|drama|anime|video|editor)\b/.test(haystack)) {
+    return "Video";
+  }
+  if (/\b(chat|social|messenger|whatsapp|instagram|tiktok|facebook)\b/.test(haystack)) return "Social";
+  if (/\b(curso|educacion|educación|aprender|idioma|duolingo|escuela)\b/.test(haystack)) return "Educación";
+  if (/\b(fitness|gym|salud|workout|dieta|entrenamiento)\b/.test(haystack)) return "Herramientas";
+  return "Herramientas";
+}
+
+function extractFeatures(lines) {
+  const skip = /(https?:|versi[oó]n|version|peso|tama[nñ]o|size|link|enlace|imagen|image|icono|nombre|name|app\s*:|categor)/i;
+  const features = [];
+  for (const line of lines) {
+    const plain = stripMarkdown(line).replace(/^[^\p{L}\p{N}]+/u, "").trim();
+    if (!plain || plain.length < 3 || plain.length > 70) continue;
+    if (skip.test(plain)) continue;
+    if (!/^[●•✅✔️✦⭐💎🔥📌]|\b(100%|funcional|desbloquead|sin anuncios|premium|mod)\b/i.test(line)) continue;
+    if (!features.includes(plain)) features.push(plain);
+    if (features.length >= 8) break;
+  }
+  return features;
+}
+
+function currentUpdatedLabel() {
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const now = new Date();
+  return `${months[now.getMonth()]} ${now.getFullYear()}`;
+}
+
+function findExistingApp(apps, title) {
+  const titleSlug = slugify(title);
+  const titleNorm = normalizeText(title).trim();
+  const titleCompact = compactName(title);
+
+  if (titleSlug) {
+    const bySlug = apps.find((app) => app.slug === titleSlug);
+    if (bySlug) return { app: bySlug, ambiguous: false, matches: [bySlug] };
+  }
+
+  const byNormalized = apps.filter((app) => normalizeText(app.name).trim() === titleNorm);
+  if (byNormalized.length === 1) return { app: byNormalized[0], ambiguous: false, matches: byNormalized };
+
+  const byCompact = apps.filter((app) => compactName(app.name) === titleCompact && titleCompact.length > 0);
+  if (byCompact.length >= 1) return { app: byCompact[0], ambiguous: byCompact.length > 1, matches: byCompact };
+
+  const partial = apps.filter((app) => {
+    const name = compactName(app.name);
+    return (
+      titleCompact.length >= 3 &&
+      (name.startsWith(`${titleCompact} `) || titleCompact.startsWith(`${name} `))
+    );
+  });
+  if (partial.length >= 1) return { app: partial[0], ambiguous: partial.length > 1, matches: partial };
+
+  return { app: null, ambiguous: false, matches: [] };
+}
+
+function validateAppObject(app) {
+  const requiredStrings = [
+    "slug",
+    "name",
+    "description",
+    "longDescription",
+    "link",
+    "iconUrl",
+    "emoji",
+    "category",
+    "version",
+    "size",
+    "updated",
+    "glow",
+    "border",
+    "text",
+  ];
+  for (const field of requiredStrings) {
+    if (typeof app[field] !== "string" || !app[field].trim()) {
+      throw new Error(`Campo inválido o vacío: ${field}`);
+    }
+  }
+  if (!BASE_CATEGORIES.includes(app.category)) {
+    throw new Error(`Categoría no permitida: ${app.category}`);
+  }
+  if (!Array.isArray(app.altLinks)) throw new Error("altLinks debe ser un array");
+  if (typeof app.isTop !== "boolean" || typeof app.isNew !== "boolean") {
+    throw new Error("isTop/isNew deben ser booleanos");
+  }
+}
+
+/**
+ * Interpreta el texto de una app y devuelve el objeto listo para guardar.
+ * No modifica archivos.
+ */
+export function parseAppMessage(text, currentApps) {
+  const rawLines = text
+    .replace(/\r/g, "")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+  if (rawLines.length === 0) throw new Error("El mensaje está vacío.");
+
+  const lines = rawLines;
+  const firstLine = lines[0];
+
+  let title = "";
+  const explicitName = findLineValue(lines, /^\s*(?:nombre|name|app)\s*[:：\-]\s*(.+)$/i);
+  if (explicitName) {
+    title = cleanAppName(explicitName);
+  } else {
+    const candidates = lines.filter((line) => {
+      const plain = plainKeyLine(line);
+      if (/^https?:\/\//i.test(plain)) return false;
+      return !/^(versi[oó]n|version|peso|tama[nñ]o|size|categor[ií]a|category|link|enlace|imagen|image|icono|descripci[oó]n|description)\s*[:：\-]/i.test(
+        plain,
+      );
+    });
+    for (const candidate of candidates) {
+      const cleaned = cleanAppName(candidate);
+      if (cleaned) {
+        title = cleaned;
+        break;
+      }
+    }
+  }
+  if (!title) throw new Error("No pude leer el nombre de la app en el mensaje.");
+
+  const versionRaw =
+    findLineValue(lines, /(?:versi[oó]n|version)\s*[:：\-]?\s*(v?[\w.\-]+)/i) ||
+    text.match(/\bv\d+(?:\.\d+)+(?:[a-z0-9.-]*)?/i)?.[0] ||
+    "";
+  const version = versionRaw.replace(/^v/i, "").trim();
+
+  const sizeRaw = findLineValue(lines, /(?:peso|tama[nñ]o|size)\s*[:：\-]?\s*([\d.,]+\s*(?:KB|MB|GB))/i);
+  const sizeMatch = sizeRaw.match(/([\d.,]+)\s*(KB|MB|GB)/i);
+  const size = sizeMatch ? `${sizeMatch[1]} ${sizeMatch[2].toUpperCase()}` : "";
+
+  const categoryRaw = findLineValue(lines, /(?:categor[ií]a|category)\s*[:：\-]?\s*([^\n]+)/i);
+  const descriptionRaw = findLineValue(lines, /(?:descripci[oó]n|description)\s*[:：\-]?\s*([^\n]+)/i);
+
+  const allUrls = extractUrls(text);
+  const labeledImage = findUrlNearLabel(lines, [/\b(?:imagen|image|icono|icon|logo|foto)\b/i]);
+  const imageUrl =
+    (labeledImage && isImageUrl(labeledImage) ? labeledImage : "") ||
+    allUrls.find((url) => isImageUrl(url)) ||
+    "";
+
+  const labeledLink = findUrlNearLabel(lines, [/\b(?:link|enlace|descarga|url)\b/i]);
+  let linkCandidates = allUrls.filter(
+    (url) => url !== imageUrl && !isImageUrl(url) && !isIgnoredUrl(url),
+  );
+  if (labeledLink && linkCandidates.includes(labeledLink)) {
+    linkCandidates = [labeledLink, ...linkCandidates.filter((url) => url !== labeledLink)];
+  }
+  linkCandidates = [...new Set(linkCandidates)];
+
+  const existingResult = findExistingApp(currentApps, title);
+  const existing = existingResult.app;
+
+  if (!linkCandidates.length && !existing) {
+    throw new Error("No encontré el link de descarga. Añade una línea tipo: Link: https://...");
+  }
+
+  const link = linkCandidates[0] || existing.link;
+  const extraLinks = linkCandidates
+    .slice(1)
+    .map((url, index) => ({ label: `Opción ${index + 2}`, url }));
+  const altLinks = extraLinks.length > 0 ? extraLinks : (existing?.altLinks ?? []);
+
+  const warnings = [];
+  if (!version && !existing) warnings.push("No encontré versión; usé 1.0.0.");
+  if (!size && !existing) warnings.push("No encontré peso; usé 'Variable'.");
+  if (!imageUrl && !existing) warnings.push("No encontré imagen; usé el logo por defecto.");
+  if (!normalizeCategory(categoryRaw) && !existing) warnings.push("No encontré categoría; la inferí del texto.");
+
+  const category =
+    normalizeCategory(categoryRaw) || existing?.category || inferCategory(title, text);
+  if (!BASE_CATEGORIES.includes(category)) {
+    throw new Error(`La categoría "${category}" no es válida.`);
+  }
+
+  const style = CATEGORY_STYLES[category] ?? CATEGORY_STYLES.Herramientas;
+  const features = extractFeatures(lines);
+  const providedDescription = descriptionRaw;
+  const description =
+    providedDescription ||
+    existing?.description ||
+    `${title} es una app de ${category} para Android con todas sus funciones desbloqueadas.`;
+  const longDescription =
+    existing?.longDescription ||
+    `${title} es una aplicación de ${category} para Android. Esta versión ${version || "actualizada"} incluye las funciones premium desbloqueadas, sin anuncios y lista para instalar.`;
+  const versionFinal = version || existing?.version || "1.0.0";
+  const sizeFinal = size || existing?.size || "Variable";
+  const iconUrl = imageUrl || existing?.iconUrl || DEFAULT_ICON;
+  const slug = existing?.slug || slugify(title);
+  if (!slug) throw new Error("No pude generar un slug válido para la app.");
+
+  const app = {
+    ...(existing ?? {}),
+    slug,
+    name: existing?.name ?? title,
+    description,
+    longDescription,
+    link,
+    altLinks,
+    iconUrl,
+    emoji: existing?.emoji ?? style.emoji,
+    category,
+    isTop: existing?.isTop ?? false,
+    isNew: existing?.isNew ?? true,
+    version: versionFinal,
+    size: sizeFinal,
+    updated: currentUpdatedLabel(),
+    glow: style.glow,
+    border: style.border,
+    text: style.text,
+    developer: existing?.developer ?? "PERSONS-COMUNITY",
+    rating: existing?.rating ?? 4.5,
+    downloads: existing?.downloads ?? 0,
+    hasPremiumSection: features.length > 0 || existing?.hasPremiumSection === true,
+  };
+
+  if (features.length > 0) {
+    app.premiumFeatures = features;
+    app.modFeatures = features;
+  } else if (existing?.premiumFeatures) {
+    app.premiumFeatures = existing.premiumFeatures;
+  }
+  if (features.length === 0 && existing?.modFeatures) {
+    app.modFeatures = existing.modFeatures;
+  }
+
+  validateAppObject(app);
+
+  if (existingResult.ambiguous) {
+    const names = existingResult.matches.slice(0, 3).map((item) => item.name).join(", ");
+    warnings.push(`Había varias coincidencias (${names}); usé "${existing.name}".`);
+  }
+
+  return {
+    app,
+    existing,
+    isNew: !existing,
+    warnings,
+    title,
+  };
+}
+
+/* ============================================================
+   Validación, commit y push
+   ============================================================ */
+
+function validateTypeScript() {
+  const tscBin = path.join(
+    ROOT,
+    "node_modules",
+    ".bin",
+    process.platform === "win32" ? "tsc.cmd" : "tsc",
+  );
+  if (!fs.existsSync(tscBin)) {
+    return { ok: false, stderr: "No encontré node_modules/.bin/tsc. Ejecuta npm install." };
+  }
+  const result = run(tscBin, ["--noEmit"]);
+  if (!result.ok) {
+    const output = [result.stdout, result.stderr].filter(Boolean).join("\n");
+    return { ok: false, stderr: output.slice(0, 1500) };
+  }
+  return { ok: true, stderr: "" };
+}
+
+function pushToRemote(config) {
+  let push = run("git", ["push", "origin", config.branch]);
+  if (push.ok) return { ok: true, message: push.stdout || "git push correcto" };
+
+  const pull = run("git", ["pull", "--rebase", "origin", config.branch]);
+  if (!pull.ok) {
+    run("git", ["rebase", "--abort"]);
+    return {
+      ok: false,
+      message: `git pull --rebase falló: ${(pull.stderr || pull.stdout).slice(0, 500)}`,
+    };
+  }
+
+  push = run("git", ["push", "origin", config.branch]);
+  return {
+    ok: push.ok,
+    message: push.ok ? push.stdout || "git push correcto" : (push.stderr || push.stdout).slice(0, 500),
+  };
+}
+
+function commitAndPush(config, message) {
+  const status = run("git", ["status", "--porcelain", "--", "data/telegram-apps.json"]);
+  let committed = false;
+
+  if (status.stdout) {
+    const add = run("git", ["add", "--", "data/telegram-apps.json"]);
+    if (!add.ok) return { ok: false, committed: false, message: `git add falló: ${add.stderr}` };
+    const commit = run("git", ["commit", "-m", message, "--", "data/telegram-apps.json"]);
+    if (!commit.ok) {
+      return {
+        ok: false,
+        committed: false,
+        message: `git commit falló: ${(commit.stderr || commit.stdout).slice(0, 500)}`,
+      };
+    }
+    committed = true;
+  }
+
+  if (!config.autoPush) {
+    return { ok: true, committed, message: "Push automático desactivado." };
+  }
+
+  const push = pushToRemote(config);
+  return { ok: push.ok, committed, message: push.message };
+}
+
+function saveStoreAndPublish(config, store, commitMessage) {
+  const previous = fs.existsSync(DATA_FILE) ? fs.readFileSync(DATA_FILE, "utf8") : null;
+  writeJson(DATA_FILE, store);
+
+  const validation = validateTypeScript();
+  if (!validation.ok) {
+    if (previous !== null) fs.writeFileSync(DATA_FILE, previous);
+    throw new Error(`El cambio no pasó TypeScript y no se guardó:\n${validation.stderr}`);
+  }
+
+  return commitAndPush(config, commitMessage);
+}
+
+/* ============================================================
+   Manejo de mensajes
+   ============================================================ */
+
+async function handleAppMessage(config, chatId, text) {
+  const currentApps = await loadCurrentApps();
+  const parsed = parseAppMessage(text, currentApps);
+  const { app, existing, isNew, warnings } = parsed;
+
+  const store = readStore();
+  const index = store.apps.findIndex((item) => item.slug === app.slug);
+  if (index >= 0) store.apps[index] = app;
+  else store.apps.push(app);
+  store.recentOrder = [app.slug, ...store.recentOrder.filter((slug) => slug !== app.slug)];
+
+  const action = isNew ? "añade" : "actualiza";
+  const commitResult = saveStoreAndPublish(
+    config,
+    store,
+    `Bot Telegram: ${action} ${app.name}`,
+  );
+
+  const lines = [];
+  lines.push(isNew ? `✅ App agregada: ${app.name}` : `✅ App actualizada: ${app.name}`);
+  if (existing) lines.push(`🔍 Coincidió con: ${existing.name} (${existing.slug})`);
+  lines.push(`📦 ${app.version} · ${app.size}`);
+  lines.push(`📂 ${app.category}`);
+  lines.push(`🔗 ${app.link}`);
+  if (warnings.length) {
+    lines.push("");
+    lines.push("Avisos:");
+    for (const warning of warnings) lines.push(`• ${warning}`);
+  }
+  lines.push("");
+  if (!commitResult.ok) {
+    lines.push(`⚠️ Se guardó y validó, pero falló la subida a GitHub: ${commitResult.message}`);
+    lines.push("Cuando se arregle, usa /push.");
+  } else if (config.autoPush) {
+    lines.push("🚀 Subido a GitHub con git push. La web se actualizará en breve.");
+  } else {
+    lines.push("💾 Guardado y validado (push automático desactivado).");
+  }
+
+  await reply(config, chatId, lines.join("\n"));
+}
+
+async function handleDelete(config, chatId, slugRaw) {
+  const slug = slugify(slugRaw);
+  if (!slug) {
+    await reply(config, chatId, "Uso: /borrar slug-de-la-app");
+    return;
+  }
+  const store = readStore();
+  const index = store.apps.findIndex((app) => app.slug === slug);
+  if (index === -1) {
+    await reply(config, chatId, `No encontré "${slug}" en las apps gestionadas por el bot.`);
+    return;
+  }
+  const [removed] = store.apps.splice(index, 1);
+  store.recentOrder = store.recentOrder.filter((item) => item !== slug);
+  const commitResult = saveStoreAndPublish(
+    config,
+    store,
+    `Bot Telegram: elimina ${removed.name}`,
+  );
+  if (!commitResult.ok) {
+    await reply(
+      config,
+      chatId,
+      `Se quitó "${removed.name}" y se validó, pero falló git push: ${commitResult.message}\nPrueba /push.`,
+    );
+    return;
+  }
+  await reply(
+    config,
+    chatId,
+    `🗑️ Se quitó "${removed.name}" (${slug}) del catálogo del bot y se subió el cambio.`,
+  );
+}
+
+async function handleCommand(config, chatId, userId, text) {
+  const [commandRaw, ...args] = text.split(/\s+/);
+  const command = commandRaw.split("@")[0].toLowerCase();
+  const argument = args.join(" ").trim();
+
+  if (command === "/start" || command === "/help" || command === "/ayuda") {
+    await reply(config, chatId, HELP_TEXT);
+    return;
+  }
+
+  if (command === "/id") {
+    await reply(config, chatId, `Chat ID: ${chatId}\nUser ID: ${userId ?? "desconocido"}`);
+    return;
+  }
+
+  if (command === "/estado") {
+    const store = readStore();
+    const status = run("git", ["status", "--porcelain"]);
+    const lines = [
+      "🤖 Estado del bot",
+      `Rama: ${config.branch}`,
+      `Push automático: ${config.autoPush ? "sí" : "no"}`,
+      `Apps gestionadas por el bot: ${store.apps.length}`,
+      `Últimas en recentOrder: ${store.recentOrder.slice(0, 5).join(", ") || "ninguna"}`,
+      `Cambios locales sin commit: ${status.stdout ? "sí" : "no"}`,
+    ];
+    await reply(config, chatId, lines.join("\n"));
+    return;
+  }
+
+  if (command === "/apps") {
+    const store = readStore();
+    if (store.apps.length === 0) {
+      await reply(config, chatId, "Todavía no hay apps agregadas por el bot.");
+      return;
+    }
+    const bySlug = new Map(store.apps.map((app) => [app.slug, app]));
+    const ordered = [
+      ...store.recentOrder.map((slug) => bySlug.get(slug)).filter(Boolean),
+      ...store.apps.filter((app) => !store.recentOrder.includes(app.slug)),
+    ];
+    const list = ordered
+      .slice(0, 40)
+      .map((app) => `• ${app.name} — v${app.version} (${app.slug})`)
+      .join("\n");
+    await reply(
+      config,
+      chatId,
+      `📱 Apps del bot (${store.apps.length}):\n${list}${store.apps.length > 40 ? "\n…" : ""}`,
+    );
+    return;
+  }
+
+  if (command === "/borrar" || command === "/eliminar" || command === "/remove") {
+    await handleDelete(config, chatId, argument);
+    return;
+  }
+
+  if (command === "/push" || command === "/subir") {
+    const push = pushToRemote(config);
+    await reply(
+      config,
+      chatId,
+      push.ok ? `🚀 ${push.message}` : `❌ No se pudo subir: ${push.message}`,
+    );
+    return;
+  }
+
+  await reply(config, chatId, `Comando no reconocido.\n\n${HELP_TEXT}`);
+}
+
+async function handleUpdate(config, update) {
+  const message = update.message;
+  if (!message || typeof message.text !== "string") return;
+
+  const chatId = message.chat?.id;
+  const userId = message.from?.id;
+  if (!chatId) return;
+
+  /* Si aún no hay TELEGRAM_CHAT_ID, el bot solo sirve para descubrir el ID. */
+  if (!config.chatId) {
+    await reply(
+      config,
+      chatId,
+      `Chat ID detectado: ${chatId}\nUser ID: ${userId ?? "desconocido"}\n\nAgrega TELEGRAM_CHAT_ID=${chatId} a .env.local y reinicia el bot.`,
+    );
+    return;
+  }
+
+  if (String(chatId) !== String(config.chatId)) {
+    return;
+  }
+  if (config.userId && String(userId) !== String(config.userId)) {
+    await reply(config, chatId, "⛔ No estás autorizado para usar este bot.");
+    return;
+  }
+
+  const text = message.text.trim();
+  if (!text) return;
+
+  if (text.startsWith("/")) {
+    await handleCommand(config, chatId, userId, text);
+    return;
+  }
+
+  try {
+    await handleAppMessage(config, chatId, text);
+  } catch (error) {
+    console.error("Error procesando mensaje:", error);
+    await reply(config, chatId, `❌ ${error.message || "Error procesando el mensaje."}`);
+  }
+}
+
+/* ============================================================
+   Bucle principal
+   ============================================================ */
+
+async function main() {
+  loadEnv();
+
+  const token = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
+  if (!token) {
+    console.error(
+      "Falta TELEGRAM_BOT_TOKEN. Crea un bot con @BotFather y agrega el token a .env.local.",
+    );
+    process.exit(1);
+  }
+
+  const config = {
+    token,
+    chatId: (process.env.TELEGRAM_CHAT_ID || "").trim(),
+    userId: (process.env.TELEGRAM_USER_ID || "").trim(),
+    branch: (process.env.GIT_BRANCH || "main").trim() || "main",
+    autoPush: process.env.TELEGRAM_AUTO_PUSH !== "false",
+  };
+
+  const once = process.argv.includes("--once");
+  let state = readState();
+
+  if (!config.chatId) {
+    console.warn(
+      "TELEGRAM_CHAT_ID no está configurado: el bot solo responderá con tu chat ID. Envía cualquier mensaje al bot para obtenerlo.",
+    );
+  }
+  console.log(
+    `🤖 Bot iniciado (${once ? "una pasada" : "long polling"}) · rama ${config.branch} · push=${config.autoPush ? "sí" : "no"}`,
+  );
+
+  try {
+    await telegramApi(config, "setMyCommands", {
+      commands: [
+        { command: "start", description: "Cómo usar el bot" },
+        { command: "estado", description: "Estado del bot" },
+        { command: "apps", description: "Apps agregadas por el bot" },
+        { command: "borrar", description: "Quitar una app del bot" },
+        { command: "push", description: "Subir cambios a GitHub" },
+        { command: "id", description: "Ver mi chat ID" },
+      ],
+    });
+  } catch {
+    /* No es crítico si falla setMyCommands */
+  }
+
+  for (;;) {
+    let updates;
+    try {
+      updates = await telegramApi(
+        config,
+        "getUpdates",
+        {
+          offset: state.offset,
+          timeout: once ? 0 : 30,
+          allowed_updates: ["message"],
+        },
+        once ? 20000 : 45000,
+      );
+    } catch (error) {
+      console.error("Error consultando Telegram:", error.message);
+      if (once) process.exit(1);
+      await sleep(5000);
+      continue;
+    }
+
+    if (!Array.isArray(updates) || updates.length === 0) {
+      if (once) break;
+      continue;
+    }
+
+    for (const update of updates) {
+      state.offset = Math.max(state.offset, Number(update.update_id) + 1);
+      try {
+        await handleUpdate(config, update);
+      } catch (error) {
+        console.error("Error inesperado con una actualización:", error);
+      } finally {
+        writeJson(STATE_FILE, state);
+      }
+    }
+
+    if (once) break;
+  }
+}
+
+const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+if (isMain) {
+  process.on("SIGINT", () => process.exit(0));
+  process.on("SIGTERM", () => process.exit(0));
+  main().catch((error) => {
+    console.error(error);
+    process.exit(1);
+  });
+}

@@ -6,7 +6,9 @@
     "dev": "next dev --webpack",
     "build": "next build --webpack",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "bot": "node scripts/telegram-bot.mjs",
+    "bot:once": "node scripts/telegram-bot.mjs --once"
   },
   "dependencies": {
     "@opennextjs/cloudflare": "^1.20.19",

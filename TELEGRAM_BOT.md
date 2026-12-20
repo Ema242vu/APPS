@@ -1,0 +1,132 @@
+# Bot de Telegram para actualizar apps
+
+El bot lee los mensajes que le envías por Telegram, actualiza el catálogo y hace `git commit` + `git push` a GitHub automáticamente.
+
+## 1. Crear el bot en Telegram
+
+1. Abre Telegram y busca **@BotFather**.
+2. Envía `/newbot`.
+3. Elige un nombre y un usuario para el bot.
+4. Copia el **token** que te da BotFather.
+
+## 2. Configurar el token en Termux
+
+Crea el archivo `.env.local` en la raíz del proyecto (no se sube a GitHub):
+
+```bash
+nano .env.local
+```
+
+Añade:
+
+```env
+TELEGRAM_BOT_TOKEN=123456789:ABCdef...
+TELEGRAM_CHAT_ID=
+GIT_BRANCH=main
+TELEGRAM_AUTO_PUSH=true
+```
+
+De momento deja `TELEGRAM_CHAT_ID` vacío.
+
+## 3. Arrancar el bot por primera vez
+
+```bash
+npm run bot
+```
+
+Abre Telegram, busca tu bot y envíale `/id` (o cualquier mensaje). El bot responderá con tu **Chat ID**. Cópialo y pégalo en `.env.local`:
+
+```env
+TELEGRAM_CHAT_ID=123456789
+```
+
+Detén el bot con `Ctrl+C` y vuelve a arrancarlo:
+
+```bash
+npm run bot
+```
+
+A partir de aquí solo atenderá los mensajes de ese chat. Opcionalmente puedes añadir `TELEGRAM_USER_ID=...` (el bot también lo muestra con `/id`) para limitarlo a tu usuario.
+
+## 4. Enviar una app
+
+Puedes pegar el mismo formato que ya usas en tus publicaciones. Ejemplo de **app nueva**:
+
+```text
+Nombre: Mi App Premium
+Versión: 1.2.3
+Peso: 45 MB
+Categoría: Video
+Link: https://zflexlink.com/MiApp
+Imagen: https://i.postimg.cc/.../icono.jpg
+Descripción: Texto opcional para la ficha.
+```
+
+También reconoce mensajes con emojis y marcas, por ejemplo:
+
+```text
+*✅XyperHydra*
+✨ | 100% Funcional
+
+💎 MOD INFO:
+●📁PESO: 22MB
+●✅VERSIÓN: 4.99.20
+
+💛Link 1:
+https://zflexlink.com/XyperHydra
+
+Imagen:
+https://i.postimg.cc/.../xyper.jpg
+```
+
+- Si el nombre coincide con una app existente, **la actualiza** (link, versión, peso, imagen, etc.).
+- Si no existe, **la añade como nueva** y la coloca arriba en “Últimas actualizaciones”.
+- El bot valida el cambio con TypeScript antes de hacer el commit. Si algo falla, no publica nada y te avisa por Telegram.
+- Después hace `git push` a `origin/main` (o a la rama que pongas en `GIT_BRANCH`).
+
+### Categorías válidas
+
+`Video`, `Música`, `Social`, `Herramientas`, `Educación`, `Juegos`, `+18`, `ROMS`, `Add-ons Minecraft`.
+
+Si no pones categoría, el bot intenta inferirla por el nombre y el texto; si no, usa `Herramientas`.
+
+### Varios links
+
+Si el mensaje trae varios links de descarga, el primero será el principal y los demás se guardan como “Opción 2”, “Opción 3”, etc.
+
+## 5. Comandos del bot
+
+- `/start` o `/help` — ayuda y plantilla.
+- `/id` — muestra tu Chat ID y User ID.
+- `/estado` — rama, apps del bot y si hay cambios sin commit.
+- `/apps` — lista las apps agregadas o actualizadas por el bot.
+- `/borrar slug` — quita una app gestionada por el bot (por ejemplo `/borrar mi-app`).
+- `/push` — reintenta subir a GitHub cambios pendientes si falló un push.
+
+## 6. Dejarlo corriendo en segundo plano (Termux)
+
+```bash
+termux-wake-lock
+nohup npm run bot > bot.log 2>&1 &
+```
+
+Para ver lo que pasa:
+
+```bash
+tail -f bot.log
+```
+
+Para detenerlo:
+
+```bash
+pkill -f telegram-bot.mjs
+```
+
+> El bot corre en tu Termux: si apagas el teléfono o matas Termux, se detiene. Al volver a arrancarlo continúa desde el último mensaje procesado (guarda el offset en `.telegram-state.json`, que está en `.gitignore`).
+
+## Seguridad
+
+- El token va solo en `.env.local`, que está ignorado por Git. **Nunca lo subas al repositorio.**
+- El bot ignora mensajes de chats distintos a `TELEGRAM_CHAT_ID`.
+- El bot solo escribe en `data/telegram-apps.json`; no toca el resto del catálogo base.
+- Si quieres que no haga push automático (solo commit local), pon `TELEGRAM_AUTO_PUSH=false`.

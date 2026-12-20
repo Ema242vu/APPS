@@ -45,3 +45,6 @@ next-env.d.ts
 # firmas de APKs y llaves (NUNCA subir al repo)
 apk_sign/
 *.apk
+
+# estado local del bot de Telegram
+.telegram-state.json

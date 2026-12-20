@@ -1,5 +1,13 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Bot de Telegram
+
+Puedes enviar actualizaciones o apps nuevas por Telegram y el bot actualiza el catálogo, valida TypeScript y hace `git push` a GitHub. Instrucciones completas en [`TELEGRAM_BOT.md`](TELEGRAM_BOT.md).
+
+```bash
+npm run bot
+```
+
 ## Getting Started
 
 First, run the development server:
