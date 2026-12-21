@@ -80,9 +80,48 @@
         "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
         "Premium | Funciones pagas desbloqueadas 🔥"
       ]
+    },
+    {
+      "slug": "netflix",
+      "name": "Netflix Premium",
+      "description": "Todo el catálogo en máxima calidad 4K.",
+      "longDescription": "Netflix Premium desbloqueado con todas las funciones: calidad 4K Ultra HD, descargas ilimitadas, sin anuncios y acceso a todo el catálogo.",
+      "link": "https://zflexlink.com/Netflix",
+      "altLinks": [
+        {
+          "label": "Link 2",
+          "url": "https://alpharede.com/W16a34P2AOy"
+        }
+      ],
+      "iconUrl": "https://i.postimg.cc/RhkVNBsg/393747d57d29232eaa98b9ecba7c4dca.jpg",
+      "emoji": "🍿",
+      "category": "Video",
+      "isTop": true,
+      "isNew": false,
+      "version": "3.2.0",
+      "size": "33 MB",
+      "updated": "Dec 2026",
+      "glow": "rgba(244, 114, 182, 0.4)",
+      "border": "rgba(244, 114, 182, 0.6)",
+      "text": "#f9a8d4",
+      "downloads": 0,
+      "hasPremiumSection": true,
+      "developer": "PERSONS-COMUNITY",
+      "rating": 4.5,
+      "premiumFeatures": [
+        "Premium Desbloqueado | 100% Funcional",
+        "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
+        "Premium | Funciones pagas desbloqueadas 🔥"
+      ],
+      "modFeatures": [
+        "Premium Desbloqueado | 100% Funcional",
+        "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
+        "Premium | Funciones pagas desbloqueadas 🔥"
+      ]
     }
   ],
   "recentOrder": [
+    "netflix",
     "fl-studio-mobile",
     "moviebox-tv-premium"
   ]
