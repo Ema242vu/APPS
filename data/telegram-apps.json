@@ -38,9 +38,52 @@
         "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
         "Premium | Funciones pagas desbloqueadas 🔥"
       ]
+    },
+    {
+      "slug": "fl-studio-mobile",
+      "name": "FL Studio mobile",
+      "description": "FL Studio mobile es una app de Herramientas para Android con todas sus funciones desbloqueadas.",
+      "longDescription": "FL Studio mobile es una aplicación de Herramientas para Android. Esta versión 5.0.6 incluye las funciones premium desbloqueadas, sin anuncios y lista para instalar.",
+      "link": "https://zflexlink.com/FLstudio",
+      "altLinks": [
+        {
+          "label": "Link 2",
+          "url": "https://alpharede.com/A1js4mCNVby"
+        },
+        {
+          "label": "Opción 3",
+          "url": "https://play.google.com/store/apps/details?id=com.imageline.FLM"
+        }
+      ],
+      "iconUrl": "https://i.postimg.cc/CLrVRWXJ/unnamed-(5).png",
+      "emoji": "🔧",
+      "category": "Herramientas",
+      "isTop": false,
+      "isNew": true,
+      "version": "5.0.6",
+      "size": "360 MB",
+      "updated": "Dec 2026",
+      "glow": "rgba(52, 211, 153, 0.4)",
+      "border": "rgba(52, 211, 153, 0.6)",
+      "text": "#6ee7b7",
+      "developer": "PERSONS-COMUNITY",
+      "rating": 4.5,
+      "downloads": 0,
+      "hasPremiumSection": true,
+      "premiumFeatures": [
+        "Premium Desbloqueado | 100% Funcional",
+        "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
+        "Premium | Funciones pagas desbloqueadas 🔥"
+      ],
+      "modFeatures": [
+        "Premium Desbloqueado | 100% Funcional",
+        "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
+        "Premium | Funciones pagas desbloqueadas 🔥"
+      ]
     }
   ],
   "recentOrder": [
+    "fl-studio-mobile",
     "moviebox-tv-premium"
   ]
 }
