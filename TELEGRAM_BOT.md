@@ -96,6 +96,12 @@ Si no pones categoría, el bot intenta inferirla por el nombre y el texto; si no
 
 Si el mensaje trae varios links de descarga, el primero será el principal y los demás se guardan como “Opción 2”, “Opción 3”, etc.
 
+### Links escondidos en palabras
+
+También funciona si una palabra tiene un hyperlink de Telegram (por ejemplo la palabra “Link 1” o “Descargar” con el enlace escondido detrás). El bot lee las entidades `text_link` del mensaje y las añade al texto para poder extraer la URL. Además acepta el texto como **caption** si reenvías una imagen con el mensaje de la app.
+
+Palabras que ayudan a priorizar el link principal: `Link`, `Enlace`, `Descarga`, `URL`, `Opción 2`, `Servidor`, etc. Para la imagen: `Imagen`, `Icono`, `Logo`, `Foto`.
+
 ## 5. Comandos del bot
 
 - `/start` o `/help` — ayuda y plantilla.

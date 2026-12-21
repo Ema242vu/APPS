@@ -256,6 +256,36 @@ function extractUrls(text) {
   return [...text.matchAll(/https?:\/\/[^\s<>"'`]+/gi)].map((match) => match[0].replace(/[),.;]+$/g, ""));
 }
 
+/**
+ * Telegram puede esconder una URL detrás de una palabra (entidad text_link):
+ * por ejemplo la palabra "Link 1" con hyperlink. En message.text solo aparece
+ * "Link 1", no la URL. Aquí añadimos las URLs ocultas al final del texto para
+ * que el parser las pueda leer.
+ */
+export function expandMessageLinks(message) {
+  const raw =
+    typeof message?.text === "string"
+      ? message.text
+      : typeof message?.caption === "string"
+        ? message.caption
+        : "";
+  const entities = Array.isArray(message?.entities)
+    ? message.entities
+    : Array.isArray(message?.caption_entities)
+      ? message.caption_entities
+      : [];
+  if (!raw || entities.length === 0) return raw;
+
+  const extras = [];
+  for (const entity of entities) {
+    if (entity?.type !== "text_link" || typeof entity.url !== "string" || !entity.url) continue;
+    const label = raw.slice(entity.offset, entity.offset + entity.length).replace(/\s+/g, " ").trim();
+    extras.push(label ? `${label}: ${entity.url}` : entity.url);
+  }
+  if (extras.length === 0) return raw;
+  return `${raw}\n\n${[...new Set(extras)].join("\n")}`;
+}
+
 function isImageUrl(url) {
   return (
     /(postimg\.cc|imgur\.com|ibb\.co|supabase\.co\/storage|images\.unsplash|image\.tmdb|cdn\.)/i.test(url) ||
@@ -481,13 +511,17 @@ export function parseAppMessage(text, currentApps) {
   const descriptionRaw = findLineValue(lines, /(?:descripci[oó]n|description)\s*[:：\-]?\s*([^\n]+)/i);
 
   const allUrls = extractUrls(text);
-  const labeledImage = findUrlNearLabel(lines, [/\b(?:imagen|image|icono|icon|logo|foto)\b/i]);
+  const labeledImage = findUrlNearLabel(lines, [
+    /\b(?:imagen|image|icono|icon|logo|foto|banner)\b/i,
+  ]);
   const imageUrl =
     (labeledImage && isImageUrl(labeledImage) ? labeledImage : "") ||
     allUrls.find((url) => isImageUrl(url)) ||
     "";
 
-  const labeledLink = findUrlNearLabel(lines, [/\b(?:link|enlace|descarga|url)\b/i]);
+  const labeledLink = findUrlNearLabel(lines, [
+    /\b(?:link|links|enlace|enlaces|descarg\w*|url|opci[oó]n\s*\d+|servidor\w*)\b/i,
+  ]);
   let linkCandidates = allUrls.filter(
     (url) => url !== imageUrl && !isImageUrl(url) && !isIgnoredUrl(url),
   );
@@ -822,7 +856,15 @@ async function handleCommand(config, chatId, userId, text) {
 
 async function handleUpdate(config, update) {
   const message = update.message;
-  if (!message || typeof message.text !== "string") return;
+  if (!message) return;
+
+  const rawText =
+    typeof message.text === "string"
+      ? message.text
+      : typeof message.caption === "string"
+        ? message.caption
+        : null;
+  if (rawText === null) return;
 
   const chatId = message.chat?.id;
   const userId = message.from?.id;
@@ -846,7 +888,7 @@ async function handleUpdate(config, update) {
     return;
   }
 
-  const text = message.text.trim();
+  const text = expandMessageLinks(message).trim();
   if (!text) return;
 
   if (text.startsWith("/")) {
