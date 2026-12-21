@@ -1,4 +1,43 @@
 {
-  "apps": [],
-  "recentOrder": []
+  "apps": [
+    {
+      "slug": "moviebox-tv-premium",
+      "name": "MovieBox TV Premium",
+      "description": "Películas, series y dramas cortos en una sola app.",
+      "longDescription": "MovieBox: Movies & TV & Short Drama es una app de streaming con películas, series, animes, colecciones de dramas cortos y contenido en 4K. Funciona tanto en teléfonos Android como en Smart TVs y Smart Stick, por lo que puedes ver todo desde la sala sin cables. Esta versión MOD ya viene activada y desbloqueada, sin necesidad de introducir ningún código, con acceso a la suscripción Premium y sin anuncios.",
+      "link": "https://alpharede.com/Z9DxBeoln1u",
+      "altLinks": [],
+      "iconUrl": "https://i.postimg.cc/wxZZf2Tm/unnamed-(4).png",
+      "emoji": "🎬",
+      "category": "Video",
+      "isTop": false,
+      "isNew": true,
+      "version": "4.0.04.1",
+      "size": "65 MB",
+      "updated": "Dec 2026",
+      "glow": "rgba(244, 114, 182, 0.4)",
+      "border": "rgba(244, 114, 182, 0.6)",
+      "text": "#f9a8d4",
+      "downloads": 0,
+      "hasPremiumSection": true,
+      "premiumFeatures": [
+        "Premium Desbloqueado | 100% Funcional",
+        "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
+        "Premium | Funciones pagas desbloqueadas 🔥",
+        "Como descargar con 2"
+      ],
+      "developer": "PERSONS-COMUNITY",
+      "rating": 4.5,
+      "downloadGuideUrl": "https://zflexlink.com/Moviebox1",
+      "modFeatures": [
+        "Premium Desbloqueado | 100% Funcional",
+        "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
+        "Premium | Funciones pagas desbloqueadas 🔥",
+        "Como descargar con 2"
+      ]
+    }
+  ],
+  "recentOrder": [
+    "moviebox-tv-premium"
+  ]
 }
