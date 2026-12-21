@@ -48,3 +48,4 @@ apk_sign/
 
 # estado local del bot de Telegram
 .telegram-state.json
+bot.log

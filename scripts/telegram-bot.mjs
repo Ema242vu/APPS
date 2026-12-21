@@ -294,9 +294,26 @@ function isImageUrl(url) {
 }
 
 function isIgnoredUrl(url) {
-  return /(t\.me\/|telegram\.org|omg10\.com|uplcm\.com|ardance\.org|monetag\.com|persons-apps\.netlify\.app|apps-peach-two\.vercel\.app)/i.test(
+  return /(t\.me\/|telegram\.org|whatsapp\.com\/channel|chat\.whatsapp\.com|wa\.me\/|omg10\.com|uplcm\.com|ardance\.org|monetag\.com|persons-apps\.netlify\.app|apps-peach-two\.vercel\.app)/i.test(
     url,
   );
+}
+
+/** URLs de líneas tipo "Cómo descargar con link 1: ..." (guías/tutoriales). */
+function extractGuideUrls(lines) {
+  const urls = [];
+  for (let i = 0; i < lines.length; i++) {
+    const plain = plainKeyLine(lines[i]);
+    if (!/(?:c[oó]mo\s+descargar|tutorial|gu[ií]a)/i.test(plain)) continue;
+    for (let j = i; j < Math.min(lines.length, i + 3); j++) {
+      const found = extractUrls(lines[j]);
+      if (found.length > 0) {
+        urls.push(...found);
+        break;
+      }
+    }
+  }
+  return [...new Set(urls)];
 }
 
 function plainKeyLine(line) {
@@ -344,6 +361,7 @@ function extractNumberedLinks(lines) {
 
   for (let i = 0; i < lines.length; i++) {
     const plain = plainKeyLine(lines[i]);
+    if (/(?:c[oó]mo\s+descargar|tutorial|gu[ií]a)/i.test(plain)) continue;
     const match = plain.match(labelPattern) || plain.match(optionPattern);
     if (!match) continue;
 
@@ -566,11 +584,13 @@ export function parseAppMessage(text, currentApps) {
     allUrls.find((url) => isImageUrl(url)) ||
     "";
 
+  const guideUrls = extractGuideUrls(lines);
+  const guideUrlSet = new Set(guideUrls);
   const labeledLink = findUrlNearLabel(lines, [
     /\b(?:link|links|enlace|enlaces|descarg\w*|url|opci[oó]n\s*\d+|servidor\w*)\b/i,
   ]);
   const rawLinkCandidates = allUrls.filter(
-    (url) => url !== imageUrl && isDownloadCandidate(url),
+    (url) => url !== imageUrl && isDownloadCandidate(url) && !guideUrlSet.has(url),
   );
 
   /* Prioridad: Link 1, Link 2, Link 3... aunque en el mensaje aparezca
@@ -578,7 +598,7 @@ export function parseAppMessage(text, currentApps) {
   const numberedLinks = extractNumberedLinks(lines);
   const prioritizedLinks = [];
   const pushCandidate = (url, label = "") => {
-    if (!isDownloadCandidate(url) || url === imageUrl) return;
+    if (!isDownloadCandidate(url) || url === imageUrl || guideUrlSet.has(url)) return;
     if (prioritizedLinks.some((item) => item.url === url)) return;
     prioritizedLinks.push({ url, label });
   };
@@ -657,6 +677,10 @@ export function parseAppMessage(text, currentApps) {
     downloads: existing?.downloads ?? 0,
     hasPremiumSection: features.length > 0 || existing?.hasPremiumSection === true,
   };
+
+  if (guideUrls.length > 0) {
+    app.downloadGuideUrl = guideUrls[0];
+  }
 
   if (features.length > 0) {
     app.premiumFeatures = features;
@@ -781,11 +805,17 @@ async function handleAppMessage(config, chatId, text) {
   store.recentOrder = [app.slug, ...store.recentOrder.filter((slug) => slug !== app.slug)];
 
   const action = isNew ? "añade" : "actualiza";
+  console.log(
+    `Interpretada ${isNew ? "app nueva" : `actualización de ${existing.name}`}: ${app.name} → ${app.link}`,
+  );
   const commitResult = saveStoreAndPublish(
     config,
     store,
     `Bot Telegram: ${action} ${app.name}`,
   );
+  if (!commitResult.ok) {
+    console.error(`Falló git push/commit para ${app.name}: ${commitResult.message}`);
+  }
 
   const lines = [];
   lines.push(isNew ? `✅ App agregada: ${app.name}` : `✅ App actualizada: ${app.name}`);
@@ -943,12 +973,18 @@ async function handleUpdate(config, update) {
   }
 
   if (String(chatId) !== String(config.chatId)) {
+    console.log(`Mensaje ignorado de chat no autorizado: ${chatId}`);
     return;
   }
   if (config.userId && String(userId) !== String(config.userId)) {
+    console.log(`Usuario no autorizado en el chat ${chatId}: ${userId}`);
     await reply(config, chatId, "⛔ No estás autorizado para usar este bot.");
     return;
   }
+
+  console.log(
+    `📩 Mensaje recibido del chat ${chatId} (${typeof message.text === "string" ? "texto" : "caption"})`,
+  );
 
   const text = expandMessageLinks(message).trim();
   if (!text) return;
