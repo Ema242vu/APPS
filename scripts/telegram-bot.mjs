@@ -170,6 +170,20 @@ async function reply(config, chatId, text) {
   }
 }
 
+/**
+ * getUpdates no funciona si el bot tiene un webhook activado. Lo quitamos
+ * antes de empezar a hacer long polling.
+ */
+async function deleteWebhook(config) {
+  try {
+    await telegramApi(config, "deleteWebhook", { drop_pending_updates: false });
+    return true;
+  } catch (error) {
+    console.warn("No se pudo eliminar el webhook de Telegram:", error.message);
+    return false;
+  }
+}
+
 /* ============================================================
    Lectura del catálogo actual (para detectar apps existentes)
    ============================================================ */
@@ -883,6 +897,8 @@ async function main() {
     `🤖 Bot iniciado (${once ? "una pasada" : "long polling"}) · rama ${config.branch} · push=${config.autoPush ? "sí" : "no"}`,
   );
 
+  await deleteWebhook(config);
+
   try {
     await telegramApi(config, "setMyCommands", {
       commands: [
@@ -912,6 +928,12 @@ async function main() {
         once ? 20000 : 45000,
       );
     } catch (error) {
+      /* Si alguien volvió a activar un webhook mientras el bot corría,
+         lo quitamos y reintentamos en vez de quedarnos en bucle. */
+      if (/webhook/i.test(error.message) && (await deleteWebhook(config))) {
+        await sleep(1000);
+        continue;
+      }
       console.error("Error consultando Telegram:", error.message);
       if (once) process.exit(1);
       await sleep(5000);

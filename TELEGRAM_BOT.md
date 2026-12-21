@@ -28,6 +28,8 @@ TELEGRAM_AUTO_PUSH=true
 
 De momento deja `TELEGRAM_CHAT_ID` vacío.
 
+> Si el bot tenía un webhook activado (por ejemplo, de otra configuración), al arrancar se elimina automáticamente para poder usar `getUpdates` sin el error `Conflict: can't use getUpdates method while webhook is active`.
+
 ## 3. Arrancar el bot por primera vez
 
 ```bash
