@@ -7402,13 +7402,13 @@ const baseApps: {
   ]
 },
 {
-  "slug": light-"wars-ar",
+  "slug": "light-wars-ar",
   "name": "Light Wars AR",
   "description": "Convierte cualquier espacio en una arena de laser tag con realidad aumentada usando tu teléfono.",
   "longDescription": "Light Wars AR es un juego de disparos en realidad aumentada que transforma tu teléfono o tablet en un bláster virtual. Sin necesidad de cascos ni equipos adicionales, puedes convertir tu sala, patio o parque en un campo de batalla de laser tag. Elige tu equipamiento y power-ups antes de cada partida, crea tu propia estrategia y compite en modos Solo, Todos contra Todos (hasta 4 jugadores) o en Equipos (hasta 6 jugadores). Incluye multijugador en línea con salas privadas, sistema de rangos, cajas de botín, dispositivos tácticos como el Cooldown Device y el Flash Bang, y gráficos 3D con respuesta de cámara mejorada.",
   "link": "https://zflexlink.com/Light_wars_ar",
   "altLinks": [
-    "https://alpharede.com/pNQGPtVuWjG"
+    { "label": "Opción 2", "url": "https://alpharede.com/pNQGPtVuWjG" }
   ],
   "iconUrl": "https://i.supaimg.com/1bcde049-7a5c-402a-bf6f-5b5cbca3092d/e2e1e44d-03b7-4a78-b346-aba98941c392.webp",
   "emoji": "🎯",
@@ -7431,7 +7431,7 @@ const baseApps: {
   "longDescription": "SmoothCam es una aplicación de cámara y grabación de video diseñada para ofrecer tomas suaves y profesionales desde tu dispositivo Android. Incluye estabilización de imagen avanzada, control manual de exposición, enfoque, ISO y balance de blancos, además de múltiples resoluciones y tasas de fotogramas. Permite grabar con filtros, ajustar la velocidad de captura y personalizar la interfaz para tener acceso rápido a los controles esenciales. Es ideal para creadores de contenido, vloggers y cualquier usuario que quiera mejorar la calidad de sus videos sin necesidad de equipos adicionales.",
   "link": "https://zflexlink.com/smooth_cam",
   "altLinks": [
-    "https://alpharede.com/A0vCJqe6NSQ"
+    { "label": "Opción 2", "url": "https://alpharede.com/A0vCJqe6NSQ" }
   ],
   "iconUrl": "https://i.supaimg.com/1bcde049-7a5c-402a-bf6f-5b5cbca3092d/67557116-deab-4f48-b3c7-32171e5c69cb.jpg",
   "emoji": "🎥",
@@ -7626,7 +7626,7 @@ export function appMatchesCategory(app: App, category: string): boolean {
 
 /* Orden manual de 'Últimas actualizaciones': lo más nuevo arriba. */
 const baseRecentOrder: string[] = [
-  "light-"wars-ar",
+  "light-wars-ar",
   "smoothcam",
   "xyper-hydra",
   "reelshort-premium",
