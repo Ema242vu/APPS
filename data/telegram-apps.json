@@ -118,9 +118,52 @@
         "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
         "Premium | Funciones pagas desbloqueadas 🔥"
       ]
+    },
+    {
+      "slug": "perfect-piano",
+      "name": "Perfect Piano",
+      "description": "Simulador de piano inteligente con teclado realista, modo multijugador y funciones de aprendizaje.",
+      "longDescription": "Perfect Piano es un simulador de piano inteligente diseñado para teléfonos y tablets Android. Incluye un teclado completo de 88 teclas con timbres genuinos de piano, modos de una y dos filas, soporte multitáctil y detección de fuerza. Su sistema de aprendizaje ofrece miles de partituras populares con tres patrones de guía (notas descendentes, cascada y partitura), reproducción automática, semiautomática y pausa de notas, además de ajuste de velocidad y dificultad. También cuenta con conexión multijugador en tiempo real para tocar con usuarios de todo el mundo, chat en línea, desafíos semanales y gremios. Es compatible con teclados MIDI USB, grabación de audio MIDI/AAC, metrónomo y complementos de timbres descargables.",
+      "link": "https://zflexlink.com/PerfectPiano7-9-3",
+      "altLinks": [
+        {
+          "label": "Link 2",
+          "url": "https://alpharede.com/fodYLmTI00N"
+        },
+        {
+          "label": "Opción 3",
+          "url": "https://play.google.com/store/apps/details?id=com.gamestar.perfectpiano"
+        }
+      ],
+      "iconUrl": "https://i.supaimg.com/1bcde049-7a5c-402a-bf6f-5b5cbca3092d/5872bd6c-3e9a-4d6b-87e6-57e60fd644d1.jpg",
+      "emoji": "🎹",
+      "category": "Música",
+      "isTop": true,
+      "isNew": false,
+      "version": "7.9.3",
+      "size": "57 MB",
+      "updated": "Dec 2026",
+      "glow": "rgba(167, 139, 250, 0.4)",
+      "border": "rgba(167, 139, 250, 0.6)",
+      "text": "#c4b5fd",
+      "developer": "Revontulet Soft",
+      "rating": 4.3,
+      "downloads": 0,
+      "hasPremiumSection": true,
+      "premiumFeatures": [
+        "Premium Desbloqueado | 100% Funcional",
+        "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
+        "Premium | Funciones pagas desbloqueadas 🔥"
+      ],
+      "modFeatures": [
+        "Premium Desbloqueado | 100% Funcional",
+        "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
+        "Premium | Funciones pagas desbloqueadas 🔥"
+      ]
     }
   ],
   "recentOrder": [
+    "perfect-piano",
     "netflix",
     "fl-studio-mobile",
     "moviebox-tv-premium"
