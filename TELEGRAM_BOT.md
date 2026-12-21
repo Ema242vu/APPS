@@ -110,6 +110,8 @@ Si no pones categoría, el bot intenta inferirla por el nombre y el texto; si no
 
 Si el mensaje trae varios links de descarga, el primero será el principal y los demás se guardan como “Opción 2”, “Opción 3”, etc.
 
+Los links de líneas tipo `Cómo descargar con link 1:` se guardan como guía de descarga y **no** se mezclan con las opciones de descarga. Tampoco se guardan los links de canales de WhatsApp/Telegram usados como tutorial.
+
 ### Links escondidos en palabras
 
 También funciona si una palabra tiene un hyperlink de Telegram (por ejemplo la palabra “Link 1” o “Descargar” con el enlace escondido detrás). El bot lee las entidades `text_link` del mensaje y las añade al texto para poder extraer la URL. Además acepta el texto como **caption** si reenvías una imagen con el mensaje de la app.
@@ -160,6 +162,8 @@ pkill -f telegram-bot.mjs
 ```
 
 > El bot corre en tu Termux: si apagas el teléfono o matas Termux, se detiene. Al volver a arrancarlo continúa desde el último mensaje procesado (guarda el offset en `.telegram-state.json`, que está en `.gitignore`).
+
+> **Una sola instancia:** el bot crea `.telegram-bot.pid` al arrancar. Si intentas iniciar otra instancia, se cierra con un aviso para evitar el error `Conflict: terminated by other getUpdates request`. Para reiniciarlo, detén la instancia anterior con `pkill -f telegram-bot.mjs` y vuelve a arrancar.
 
 ## Seguridad
 

@@ -25,6 +25,7 @@ import * as esbuild from "esbuild";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DATA_FILE = path.join(ROOT, "data", "telegram-apps.json");
 const STATE_FILE = path.join(ROOT, ".telegram-state.json");
+const LOCK_FILE = path.join(ROOT, ".telegram-bot.pid");
 const APP_FILE = path.join(ROOT, "lib", "apps.ts");
 const DEFAULT_ICON = "https://i.postimg.cc/QdBk2k5q/13.jpg";
 
@@ -299,19 +300,28 @@ function isIgnoredUrl(url) {
   );
 }
 
+/** Devuelve la URL de la línea siguiente solo si es una URL sola (sin etiqueta). */
+function nextLineBareUrl(lines, index) {
+  const next = lines[index + 1];
+  if (!next) return "";
+  const plain = plainKeyLine(next);
+  if (!/^https?:\/\//i.test(plain)) return "";
+  return extractUrls(next)[0] || "";
+}
+
 /** URLs de líneas tipo "Cómo descargar con link 1: ..." (guías/tutoriales). */
 function extractGuideUrls(lines) {
   const urls = [];
   for (let i = 0; i < lines.length; i++) {
     const plain = plainKeyLine(lines[i]);
     if (!/(?:c[oó]mo\s+descargar|tutorial|gu[ií]a)/i.test(plain)) continue;
-    for (let j = i; j < Math.min(lines.length, i + 3); j++) {
-      const found = extractUrls(lines[j]);
-      if (found.length > 0) {
-        urls.push(...found);
-        break;
-      }
+    const sameLine = extractUrls(lines[i]);
+    if (sameLine.length > 0) {
+      urls.push(...sameLine);
+      continue;
     }
+    const nextUrl = nextLineBareUrl(lines, i);
+    if (nextUrl) urls.push(nextUrl);
   }
   return [...new Set(urls)];
 }
@@ -337,10 +347,8 @@ function findUrlNearLabel(lines, labels) {
     const sameLine = extractUrls(lines[i])[0];
     if (sameLine) return sameLine;
 
-    for (let j = i + 1; j < Math.min(i + 3, lines.length); j++) {
-      const url = extractUrls(lines[j])[0];
-      if (url) return url;
-    }
+    const nextUrl = nextLineBareUrl(lines, i);
+    if (nextUrl) return nextUrl;
   }
   return "";
 }
@@ -370,21 +378,8 @@ function extractNumberedLinks(lines) {
 
     let url = extractUrls(lines[i]).find(isDownloadCandidate) || "";
     if (!url) {
-      for (let j = i + 1; j < Math.min(lines.length, i + 4); j++) {
-        const nextPlain = plainKeyLine(lines[j]);
-        if (
-          labelPattern.test(nextPlain) ||
-          optionPattern.test(nextPlain) ||
-          /\b(?:imagen|image|icono|icon|logo|foto|banner)\b/i.test(nextPlain)
-        ) {
-          break;
-        }
-        const found = extractUrls(lines[j]).find(isDownloadCandidate);
-        if (found) {
-          url = found;
-          break;
-        }
-      }
+      const nextUrl = nextLineBareUrl(lines, i);
+      if (isDownloadCandidate(nextUrl)) url = nextUrl;
     }
 
     if (url) links.set(number, url);
@@ -447,13 +442,14 @@ function inferCategory(name, text) {
 }
 
 function extractFeatures(lines) {
-  const skip = /(https?:|versi[oó]n|version|peso|tama[nñ]o|size|link|enlace|imagen|image|icono|nombre|name|app\s*:|categor)/i;
+  const skip =
+    /(https?:|versi[oó]n|version|peso|tama[nñ]o|size|link|enlace|imagen|image|icono|nombre|name|app\s*:|categor|c[oó]mo\s+descargar|tutorial|gu[ií]a|\b(?:link|enlace|opci[oó]n)\s*\d+\b)/i;
   const features = [];
   for (const line of lines) {
     const plain = stripMarkdown(line).replace(/^[^\p{L}\p{N}]+/u, "").trim();
     if (!plain || plain.length < 3 || plain.length > 70) continue;
     if (skip.test(plain)) continue;
-    if (!/^[●•✅✔️✦⭐💎🔥📌]|\b(100%|funcional|desbloquead|sin anuncios|premium|mod)\b/i.test(line)) continue;
+    if (!/^[●•✅✔️✦⭐💎🔥📌]|\b(100%|funcional|desbloquead|sin anuncios|premium|mod)\b/iu.test(line)) continue;
     if (!features.includes(plain)) features.push(plain);
     if (features.length >= 8) break;
   }
@@ -1019,7 +1015,38 @@ async function handleUpdate(config, update) {
    Bucle principal
    ============================================================ */
 
+function acquireLock() {
+  try {
+    const raw = fs.readFileSync(LOCK_FILE, "utf8").trim();
+    const pid = Number(raw);
+    if (Number.isInteger(pid) && pid > 0 && pid !== process.pid) {
+      try {
+        process.kill(pid, 0);
+        console.error(
+          `Ya hay otra instancia del bot corriendo (PID ${pid}). Deténla antes de iniciar otra.`,
+        );
+        process.exit(1);
+      } catch {
+        /* PID viejo: el archivo quedó de una ejecución anterior. */
+      }
+    }
+  } catch {
+    /* Todavía no existe el archivo de bloqueo. */
+  }
+  fs.writeFileSync(LOCK_FILE, String(process.pid));
+}
+
+function releaseLock() {
+  try {
+    const raw = fs.readFileSync(LOCK_FILE, "utf8").trim();
+    if (Number(raw) === process.pid) fs.unlinkSync(LOCK_FILE);
+  } catch {
+    /* nada */
+  }
+}
+
 async function main() {
+  acquireLock();
   loadEnv();
 
   const token = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
@@ -1115,6 +1142,7 @@ async function main() {
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (isMain) {
+  process.on("exit", releaseLock);
   process.on("SIGINT", () => process.exit(0));
   process.on("SIGTERM", () => process.exit(0));
   main().catch((error) => {
