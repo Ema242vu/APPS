@@ -947,7 +947,12 @@ async function handleCommand(config, chatId, userId, text) {
 }
 
 async function handleUpdate(config, update) {
-  const message = update.message;
+  const isChannelPost = Boolean(update.channel_post || update.edited_channel_post);
+  const message =
+    update.message ||
+    update.channel_post ||
+    update.edited_message ||
+    update.edited_channel_post;
   if (!message) return;
 
   const rawText =
@@ -976,14 +981,22 @@ async function handleUpdate(config, update) {
     console.log(`Mensaje ignorado de chat no autorizado: ${chatId}`);
     return;
   }
-  if (config.userId && String(userId) !== String(config.userId)) {
+  /* En publicaciones de canal no hay "from" de usuario; manda el chat configurado. */
+  if (config.userId && !isChannelPost && String(userId) !== String(config.userId)) {
     console.log(`Usuario no autorizado en el chat ${chatId}: ${userId}`);
     await reply(config, chatId, "⛔ No estás autorizado para usar este bot.");
     return;
   }
 
+  const kind = update.channel_post
+    ? "channel_post"
+    : update.edited_channel_post
+      ? "edited_channel_post"
+      : update.edited_message
+        ? "edited_message"
+        : "message";
   console.log(
-    `📩 Mensaje recibido del chat ${chatId} (${typeof message.text === "string" ? "texto" : "caption"})`,
+    `📩 ${kind} recibido del chat ${chatId} (${typeof message.text === "string" ? "texto" : "caption"})`,
   );
 
   const text = expandMessageLinks(message).trim();
@@ -1063,7 +1076,7 @@ async function main() {
         {
           offset: state.offset,
           timeout: once ? 0 : 30,
-          allowed_updates: ["message"],
+          allowed_updates: ["message", "channel_post", "edited_channel_post"],
         },
         once ? 20000 : 45000,
       );

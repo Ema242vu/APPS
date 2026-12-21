@@ -1,6 +1,6 @@
 # Bot de Telegram para actualizar apps
 
-El bot lee los mensajes que le envías por Telegram, actualiza el catálogo y hace `git commit` + `git push` a GitHub automáticamente.
+El bot lee los mensajes o publicaciones de canal que le envías por Telegram, actualiza el catálogo y hace `git commit` + `git push` a GitHub automáticamente.
 
 ## 1. Crear el bot en Telegram
 
@@ -49,6 +49,20 @@ npm run bot
 ```
 
 A partir de aquí solo atenderá los mensajes de ese chat. Opcionalmente puedes añadir `TELEGRAM_USER_ID=...` (el bot también lo muestra con `/id`) para limitarlo a tu usuario.
+
+### Si publicas las apps en un canal
+
+1. Agrega el bot como **administrador del canal** (con permiso para publicar mensajes).
+2. Copia el ID del canal (empieza por `-100...`). Puedes obtenerlo reenviando una publicación del canal a un bot de ID o usando el propio bot en el canal.
+3. Pon ese ID en `.env.local`:
+
+```env
+TELEGRAM_CHAT_ID=-1001234567890
+```
+
+El bot escucha las publicaciones nuevas (`channel_post`) y las ediciones (`edited_channel_post`) del canal. Si publicas la app en el canal, el bot la procesará y responderá en el mismo canal.
+
+> Importante: si el bot está configurado con el ID de un canal, **no** procesará mensajes privados; debes publicar la app como publicación del canal.
 
 ## 4. Enviar una app
 
@@ -151,5 +165,6 @@ pkill -f telegram-bot.mjs
 
 - El token va solo en `.env.local`, que está ignorado por Git. **Nunca lo subas al repositorio.**
 - El bot ignora mensajes de chats distintos a `TELEGRAM_CHAT_ID`.
+- En canales solo acepta publicaciones del canal configurado; el bot debe ser administrador del canal para recibir los `channel_post`.
 - El bot solo escribe en `data/telegram-apps.json`; no toca el resto del catálogo base.
 - Si quieres que no haga push automático (solo commit local), pon `TELEGRAM_AUTO_PUSH=false`.
