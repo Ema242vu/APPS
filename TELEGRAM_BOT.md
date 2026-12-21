@@ -100,7 +100,22 @@ Si el mensaje trae varios links de descarga, el primero será el principal y los
 
 También funciona si una palabra tiene un hyperlink de Telegram (por ejemplo la palabra “Link 1” o “Descargar” con el enlace escondido detrás). El bot lee las entidades `text_link` del mensaje y las añade al texto para poder extraer la URL. Además acepta el texto como **caption** si reenvías una imagen con el mensaje de la app.
 
-Palabras que ayudan a priorizar el link principal: `Link`, `Enlace`, `Descarga`, `URL`, `Opción 2`, `Servidor`, etc. Para la imagen: `Imagen`, `Icono`, `Logo`, `Foto`.
+Palabras que ayudan a priorizar el link principal: `Link`, `Enlace`, `Descarga`, `URL`, `Servidor`, etc. Para la imagen: `Imagen`, `Icono`, `Logo`, `Foto`.
+
+También reconoce etiquetas numeradas con formato, negrita o cursiva:
+
+```text
+_Link 1:_
+https://zflexlink.com/...
+
+_Link 2:_
+https://mediafire.com/...
+
+_Imagen:_
+https://i.postimg.cc/...
+```
+
+`Link 1` siempre se usa como descarga principal y `Link 2` como alternativa, aunque en el mensaje aparezca primero el `Link 2`.
 
 ## 5. Comandos del bot
 

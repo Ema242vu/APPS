@@ -328,6 +328,53 @@ function findUrlNearLabel(lines, labels) {
   return "";
 }
 
+function isDownloadCandidate(url) {
+  return Boolean(url) && !isImageUrl(url) && !isIgnoredUrl(url);
+}
+
+/**
+ * Busca etiquetas numeradas: "Link 1", "Link 2", "Enlace 1", "Opción 2",
+ * incluso si vienen en cursiva/negrita (_Link 1_, *Link 2*) o con emojis.
+ * Devuelve un Map número → URL.
+ */
+function extractNumberedLinks(lines) {
+  const links = new Map();
+  const labelPattern = /\b(?:link|enlace|servidor|espejo)\s*([1-9])\b/i;
+  const optionPattern = /\bopci[oó]n\s*([1-9])\b/i;
+
+  for (let i = 0; i < lines.length; i++) {
+    const plain = plainKeyLine(lines[i]);
+    const match = plain.match(labelPattern) || plain.match(optionPattern);
+    if (!match) continue;
+
+    const number = Number(match[1]);
+    if (links.has(number)) continue;
+
+    let url = extractUrls(lines[i]).find(isDownloadCandidate) || "";
+    if (!url) {
+      for (let j = i + 1; j < Math.min(lines.length, i + 4); j++) {
+        const nextPlain = plainKeyLine(lines[j]);
+        if (
+          labelPattern.test(nextPlain) ||
+          optionPattern.test(nextPlain) ||
+          /\b(?:imagen|image|icono|icon|logo|foto|banner)\b/i.test(nextPlain)
+        ) {
+          break;
+        }
+        const found = extractUrls(lines[j]).find(isDownloadCandidate);
+        if (found) {
+          url = found;
+          break;
+        }
+      }
+    }
+
+    if (url) links.set(number, url);
+  }
+
+  return links;
+}
+
 function cleanAppName(line) {
   let value = stripMarkdown(line).replace(/^[^\p{L}\p{N}]+/u, "").trim();
   value = value.replace(
@@ -522,25 +569,40 @@ export function parseAppMessage(text, currentApps) {
   const labeledLink = findUrlNearLabel(lines, [
     /\b(?:link|links|enlace|enlaces|descarg\w*|url|opci[oó]n\s*\d+|servidor\w*)\b/i,
   ]);
-  let linkCandidates = allUrls.filter(
-    (url) => url !== imageUrl && !isImageUrl(url) && !isIgnoredUrl(url),
+  const rawLinkCandidates = allUrls.filter(
+    (url) => url !== imageUrl && isDownloadCandidate(url),
   );
-  if (labeledLink && linkCandidates.includes(labeledLink)) {
-    linkCandidates = [labeledLink, ...linkCandidates.filter((url) => url !== labeledLink)];
+
+  /* Prioridad: Link 1, Link 2, Link 3... aunque en el mensaje aparezca
+     primero el Link 2. Después cualquier link con etiqueta y el resto. */
+  const numberedLinks = extractNumberedLinks(lines);
+  const prioritizedLinks = [];
+  const pushCandidate = (url, label = "") => {
+    if (!isDownloadCandidate(url) || url === imageUrl) return;
+    if (prioritizedLinks.some((item) => item.url === url)) return;
+    prioritizedLinks.push({ url, label });
+  };
+
+  for (const number of [...numberedLinks.keys()].sort((a, b) => a - b)) {
+    pushCandidate(numberedLinks.get(number), `Link ${number}`);
   }
-  linkCandidates = [...new Set(linkCandidates)];
+  pushCandidate(labeledLink, "Link");
+  for (const url of rawLinkCandidates) pushCandidate(url);
 
   const existingResult = findExistingApp(currentApps, title);
   const existing = existingResult.app;
 
-  if (!linkCandidates.length && !existing) {
+  if (!prioritizedLinks.length && !existing) {
     throw new Error("No encontré el link de descarga. Añade una línea tipo: Link: https://...");
   }
 
-  const link = linkCandidates[0] || existing.link;
-  const extraLinks = linkCandidates
+  const link = prioritizedLinks[0]?.url || existing.link;
+  const extraLinks = prioritizedLinks
     .slice(1)
-    .map((url, index) => ({ label: `Opción ${index + 2}`, url }));
+    .map((item, index) => ({
+      label: /^Link \d+$/.test(item.label) ? item.label : `Opción ${index + 2}`,
+      url: item.url,
+    }));
   const altLinks = extraLinks.length > 0 ? extraLinks : (existing?.altLinks ?? []);
 
   const warnings = [];
