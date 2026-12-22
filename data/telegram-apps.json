@@ -242,9 +242,48 @@
         "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
         "Premium | Funciones pagas desbloqueadas 🔥"
       ]
+    },
+    {
+      "slug": "symmetry",
+      "name": "Symmetry IA Gym Workout Log",
+      "description": "Registra tus entrenamientos con inteligencia artificial.",
+      "longDescription": "Symmetry IA Gym Workout Log es una app premium para registrar tus entrenamientos en el gimnasio. Incluye seguimiento de progreso, análisis con IA, planes personalizados, gráficos de rendimiento y base de datos de más de 500 ejercicios.",
+      "link": "https://alpharede.com/TYQM8WgqnSF",
+      "altLinks": [
+        {
+          "label": "Opción 2",
+          "url": "https://play.google.com/store/apps/details?id=club.symmetry.application"
+        }
+      ],
+      "iconUrl": "https://i.supaimg.com/edbe52e7-a9fc-4e09-b7ee-0dc65fe103d3/49652f07-1e7c-4734-ab80-e7066e31e67d.png",
+      "emoji": "💪",
+      "category": "Herramientas",
+      "isTop": false,
+      "isNew": true,
+      "version": "8.1.0",
+      "size": "49 MB",
+      "updated": "Dec 2026",
+      "glow": "rgba(52, 211, 153, 0.4)",
+      "border": "rgba(52, 211, 153, 0.6)",
+      "text": "#6ee7b7",
+      "downloads": 0,
+      "hasPremiumSection": true,
+      "developer": "PERSONS-COMUNITY",
+      "rating": 4.5,
+      "premiumFeatures": [
+        "Premium Desbloqueado | 100% Funcional",
+        "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
+        "Premium | Funciones pagas desbloqueadas 🔥"
+      ],
+      "modFeatures": [
+        "Premium Desbloqueado | 100% Funcional",
+        "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
+        "Premium | Funciones pagas desbloqueadas 🔥"
+      ]
     }
   ],
   "recentOrder": [
+    "symmetry",
     "seekee-premium",
     "payback-3",
     "perfect-piano",
