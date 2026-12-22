@@ -280,9 +280,51 @@
         "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
         "Premium | Funciones pagas desbloqueadas 🔥"
       ]
+    },
+    {
+      "slug": "dramawave",
+      "name": "DramaWave",
+      "description": "DramaWave es una app de Social para Android con todas sus funciones desbloqueadas.",
+      "longDescription": "DramaWave es una aplicación de Social para Android. Esta versión 2.0.21 incluye las funciones premium desbloqueadas, sin anuncios y lista para instalar.",
+      "link": "https://alpharede.com/tUpp4ebuX8T",
+      "altLinks": [
+        {
+          "label": "Opción 2",
+          "url": "https://play.google.com/store/apps/details?id=com.dramawave.app"
+        }
+      ],
+      "iconUrl": "https://i.postimg.cc/nckkmgd2/928eac65fb93b9d2f79f1e0eec827d6f6f881e9547301795f1bcbf4830d1696e-600.jpg",
+      "emoji": "💬",
+      "category": "Social",
+      "isTop": false,
+      "isNew": true,
+      "version": "2.0.21",
+      "size": "120 MB",
+      "updated": "Dec 2026",
+      "glow": "rgba(96, 165, 250, 0.4)",
+      "border": "rgba(96, 165, 250, 0.6)",
+      "text": "#93c5fd",
+      "developer": "PERSONS-COMUNITY",
+      "rating": 4.5,
+      "downloads": 0,
+      "hasPremiumSection": true,
+      "downloadGuideUrl": "https://whatsapp.com/channel/0029Vb92g1J0Qeajb7MoCw1T/104",
+      "premiumFeatures": [
+        "DramaWave",
+        "Premium Desbloqueado | 100% Funcional",
+        "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
+        "Premium | Funciones pagas desbloqueadas 🔥"
+      ],
+      "modFeatures": [
+        "DramaWave",
+        "Premium Desbloqueado | 100% Funcional",
+        "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
+        "Premium | Funciones pagas desbloqueadas 🔥"
+      ]
     }
   ],
   "recentOrder": [
+    "dramawave",
     "symmetry",
     "seekee-premium",
     "payback-3",
