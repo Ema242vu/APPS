@@ -58,6 +58,7 @@ Descripción: Texto corto opcional
 También entiendo mensajes con emojis tipo "*✅Mi App*", "VERSIÓN:", "PESO:", "Link 1:", "Imagen:".
 
 Si el nombre coincide con una app existente, la actualizo. Si no existe, la agrego como nueva y la pongo arriba en "Últimas actualizaciones".
+Si no pones Categoría, la detecto automáticamente según el nombre y el texto.
 
 Comandos:
 /estado — estado del bot
@@ -424,21 +425,115 @@ function normalizeCategory(raw) {
   return "";
 }
 
+/**
+ * Quita URLs, enlaces de descarga y líneas de guía para que no confundan
+ * la detección de categoría (por ejemplo el link de un canal de WhatsApp).
+ */
+function cleanCategoryText(text) {
+  return text
+    .replace(/\r/g, "")
+    .split("\n")
+    .filter((line) => {
+      const plain = stripMarkdown(line).trim();
+      if (!plain) return false;
+      if (/https?:\/\//i.test(plain)) return false;
+      if (/(?:c[oó]mo\s+descargar|tutorial|gu[ií]a)/i.test(plain)) return false;
+      if (/^(?:link|enlace|opci[oó]n|servidor|espejo|url|imagen|image|icono|icon|logo|foto|banner)\s*(?:[:：#\-]|\d|$)/i.test(plain)) {
+        return false;
+      }
+      if (/^(?:by|por)\b/i.test(plain) && plain.length < 30) return false;
+      return true;
+    })
+    .join(" ")
+    .replace(/https?:\/\/\S+/gi, "");
+}
+
+const CATEGORY_RULES = [
+  {
+    category: "ROMS",
+    patterns: [
+      /\b(?:roms?|emulador(?:es)?|emulator(?:s)?|ppsspp|retroarch|dolphin emulator|m64plus|n64|psp|ps2|gamecube|gameboy|gba|nds|nintendo|consolas?|console launcher)\b/,
+    ],
+  },
+  {
+    category: "Juegos",
+    patterns: [
+      /\b(?:juegos?|games?|gaming|gamer|videojuegos?|jugar|jugador(?:es)?|rpg|shooter|disparos?|racing|carreras?|football|futbol|soccer|strategy|estrategia|puzzle|rompecabezas|sandbox|mundo abierto|open world|simulador(?:es)?|simulator|battle royale|payback|minecraft|mcpe|roblox|brawl|clash|free fire|pubg|call of duty|among us|plants vs zombies|geometry dash|subway surfers|sonic|mario|pokemon|zelda|fnaf|five nights|toca|lego|laser tag|light wars)\b/,
+    ],
+  },
+  {
+    category: "Música",
+    patterns: [
+      /\b(?:musica|music|musical|audio|mp3|spotify|soundcloud|deezer|fl studio|flstudio|daw|piano|guitar(?:ra)?|drums?|bateria|beat|beats|synth(?:esizer)?|sintetizador|instrumentos?|karaoke|podcast|radio|reproductor de musica|music player|virtual dj|dj mixer|mezclador|ecualizador|equalizer|afinador|metronomo|song|songs|cancion(?:es)?|album(?:es)?|sound|sonido|voice changer|cambiar voz|archive ?tune|muso|lark player)\b/,
+    ],
+  },
+  {
+    category: "Video",
+    patterns: [
+      /\b(?:video|videos|pelicula(?:s)?|movies?|film|films|pelis|cine|series?|dramas?|dramawave|dramabox|reelshort|goodshort|novastrim|anime|streaming|stream|netflix|youtube|disney|hbo|prime video|tv|television|documental(?:es)?|documentary|capcut|filmora|kinemaster|inshot|alight motion|wink|moviebox|reproductor de video|video player|iptv|short drama)\b/,
+      /\b(?:editor de video|video editor|editar video|edicion de video)\b/,
+    ],
+  },
+  {
+    category: "Educación",
+    patterns: [
+      /\b(?:educacion|educativo|educativa|cursos?|aprender|aprendizaje|idiomas?|duolingo|busuu|mimo|beelinguapp|knowunity|imprint|escuela|colegio|universidad|estudiar|estudio|tareas?|matematicas|ciencias?|historia|lectura|libros?|ebook|diccionario|vocabulario|gramatica|flashcards?|examen|quiz|language|learn)\b/,
+    ],
+  },
+  {
+    category: "Social",
+    patterns: [
+      /\b(?:whatsapp|instagram|tiktok|facebook|twitter|telegram|discord|snapchat|redes sociales|social|chat|mensajeria|mensajero|messenger|comunidad|dating|citas|amistad|sim simi|emochi|threads|bluesky|reddit|pinterest|linkedin|yubo|omegle|likee|kwai|bigolive|poppo|hago)\b/,
+    ],
+  },
+  {
+    category: "Herramientas",
+    patterns: [
+      /\b(?:herramientas?|tools?|utilidad(?:es)?|productividad|fitness|gym|workout|entrenamiento|salud|dieta|seguridad|security|vpn|proxy|diseno|design|viaje|travel|finanzas?|calculadora|calculator|notas|notes|recordatorios?|alarma|reloj|clock|calendario|buscador|asistente|inteligencia artificial|\bia\b|\bai\b|gestor|administrador|limpiador|cleaner|descargador|downloader|traductor|translator|browser|navegador|teclado|keyboard|pdf|escaner|scanner|camara|camera|grabador|recorder|fotos?|photos?|editor|editar|monitor|medidor|linterna|flashlight|sonometro|brujula|compass|clima|weather|smoothcam)\b/,
+    ],
+  },
+];
+
+/**
+ * Detecta la categoría a partir del nombre y del texto de la publicación.
+ * Devuelve "" si no encuentra ninguna pista clara.
+ */
 function inferCategory(name, text) {
-  const haystack = normalizeText(`${name} ${text}`);
-  if (/(minecraft|add-?on)/.test(haystack)) return "Add-ons Minecraft";
-  if (/(\+18|adult|xxx|porno|erotic|erótic|hentai|waifu)/.test(haystack)) return "+18";
-  if (/\b(juego|game|gaming|rpg|simulador|simulator|racing|football|futbol|fútbol|shooter|strategy|puzzle)\b/.test(haystack)) {
-    return "Juegos";
+  const title = normalizeText(name);
+  const body = normalizeText(cleanCategoryText(text));
+  const haystack = `${title} ${body}`;
+
+  const hasMinecraft = /\b(?:minecraft|mcpe|bedrock|pocket edition)\b/.test(haystack);
+  const hasAddonWords =
+    /\b(?:add-?ons?|addons?|texture packs?|shaders?|resource packs?|behavior packs?|mcpack|mcaddon)\b/.test(
+      haystack,
+    );
+  if (hasMinecraft && (hasAddonWords || /\bmods?\b/.test(title))) {
+    return "Add-ons Minecraft";
   }
-  if (/\b(spotify|music|musica|música|audio|reproductor|mp3)\b/.test(haystack)) return "Música";
-  if (/\b(netflix|youtube|film|movie|pelicula|película|serie|stream|streaming|tv|drama|anime|video|editor)\b/.test(haystack)) {
-    return "Video";
+
+  if (
+    /(?:\+18|18\+|\b(?:xxx|porn(?:o|ografia)?|adult(?:o|os|a|as)?|hentai|erotic(?:o|a|os|as)?|nsfw|sexo|sexual(?:es)?|waifu)\b)/.test(
+      haystack,
+    )
+  ) {
+    return "+18";
   }
-  if (/\b(chat|social|messenger|whatsapp|instagram|tiktok|facebook)\b/.test(haystack)) return "Social";
-  if (/\b(curso|educacion|educación|aprender|idioma|duolingo|escuela)\b/.test(haystack)) return "Educación";
-  if (/\b(fitness|gym|salud|workout|dieta|entrenamiento)\b/.test(haystack)) return "Herramientas";
-  return "Herramientas";
+
+  let bestCategory = "";
+  let bestScore = 0;
+  for (const rule of CATEGORY_RULES) {
+    let score = 0;
+    for (const pattern of rule.patterns) {
+      if (pattern.test(title)) score += 5;
+      if (pattern.test(body)) score += 1;
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      bestCategory = rule.category;
+    }
+  }
+  return bestCategory;
 }
 
 function extractFeatures(lines) {
@@ -625,10 +720,11 @@ export function parseAppMessage(text, currentApps) {
   if (!version && !existing) warnings.push("No encontré versión; usé 1.0.0.");
   if (!size && !existing) warnings.push("No encontré peso; usé 'Variable'.");
   if (!imageUrl && !existing) warnings.push("No encontré imagen; usé el logo por defecto.");
-  if (!normalizeCategory(categoryRaw) && !existing) warnings.push("No encontré categoría; la inferí del texto.");
 
+  const explicitCategory = normalizeCategory(categoryRaw);
+  const inferredCategory = inferCategory(title, text);
   const category =
-    normalizeCategory(categoryRaw) || existing?.category || inferCategory(title, text);
+    explicitCategory || existing?.category || inferredCategory || "Herramientas";
   if (!BASE_CATEGORIES.includes(category)) {
     throw new Error(`La categoría "${category}" no es válida.`);
   }
@@ -829,7 +925,7 @@ async function handleAppMessage(config, chatId, text) {
     lines.push(`⚠️ Se guardó y validó, pero falló la subida a GitHub: ${commitResult.message}`);
     lines.push("Cuando se arregle, usa /push.");
   } else if (config.autoPush) {
-    lines.push("🚀 Subido a GitHub con git push. La web se actualizará en breve.");
+    lines.push("❤️ Like para más apps");
   } else {
     lines.push("💾 Guardado y validado (push automático desactivado).");
   }

@@ -97,14 +97,16 @@ https://i.postimg.cc/.../xyper.jpg
 
 - Si el nombre coincide con una app existente, **la actualiza** (link, versión, peso, imagen, etc.).
 - Si no existe, **la añade como nueva** y la coloca arriba en “Últimas actualizaciones”.
+- Si no incluyes `Categoría:`, el bot la **detecta automáticamente** según el nombre y el texto (ignorando links y guías de descarga).
 - El bot valida el cambio con TypeScript antes de hacer el commit. Si algo falla, no publica nada y te avisa por Telegram.
 - Después hace `git push` a `origin/main` (o a la rama que pongas en `GIT_BRANCH`).
+- Cuando la app ya se subió correctamente, el aviso final del bot es **“❤️ Like para más apps”**.
 
 ### Categorías válidas
 
 `Video`, `Música`, `Social`, `Herramientas`, `Educación`, `Juegos`, `+18`, `ROMS`, `Add-ons Minecraft`.
 
-Si no pones categoría, el bot intenta inferirla por el nombre y el texto; si no, usa `Herramientas`.
+Si no pones categoría, el bot intenta inferirla por el nombre y el texto; si no encuentra pistas, usa `Herramientas`. Las detecciones incluyen Música (FL Studio, piano, DAW, audio…), Video (películas, series, dramas, streaming…), Juegos, ROMS, Educación, Social, +18 y Add-ons Minecraft.
 
 ### Varios links
 
