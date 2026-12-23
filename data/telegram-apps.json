@@ -321,9 +321,51 @@
         "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
         "Premium | Funciones pagas desbloqueadas 🔥"
       ]
+    },
+    {
+      "slug": "simply-guitar",
+      "name": "Simply Guitar",
+      "description": "Simply Guitar es una app de Música para Android con todas sus funciones desbloqueadas.",
+      "longDescription": "Simply Guitar es una aplicación de Música para Android. Esta versión 9.7.46 incluye las funciones premium desbloqueadas, sin anuncios y lista para instalar.",
+      "link": "https://alpharede.com/SLiikFqfHoN",
+      "altLinks": [
+        {
+          "label": "Opción 2",
+          "url": "https://play.google.com/store/apps/details?id=com.joytunes.simplyguitar"
+        }
+      ],
+      "iconUrl": "https://i.postimg.cc/FHChCS5T/images.jpg",
+      "emoji": "🎵",
+      "category": "Música",
+      "isTop": false,
+      "isNew": true,
+      "version": "9.7.46",
+      "size": "106 MB",
+      "updated": "Dec 2026",
+      "glow": "rgba(167, 139, 250, 0.4)",
+      "border": "rgba(167, 139, 250, 0.6)",
+      "text": "#c4b5fd",
+      "developer": "PERSONS-COMUNITY",
+      "rating": 4.5,
+      "downloads": 0,
+      "hasPremiumSection": true,
+      "downloadGuideUrl": "https://whatsapp.com/channel/0029Vb92g1J0Qeajb7MoCw1T/104",
+      "premiumFeatures": [
+        "Simply Guitar",
+        "Premium Desbloqueado | 100% Funcional",
+        "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
+        "Premium | Funciones pagas desbloqueadas 🔥"
+      ],
+      "modFeatures": [
+        "Simply Guitar",
+        "Premium Desbloqueado | 100% Funcional",
+        "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
+        "Premium | Funciones pagas desbloqueadas 🔥"
+      ]
     }
   ],
   "recentOrder": [
+    "simply-guitar",
     "dramawave",
     "symmetry",
     "seekee-premium",
