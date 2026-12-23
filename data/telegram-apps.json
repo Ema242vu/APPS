@@ -437,9 +437,51 @@
         "100% Funcional",
         "𝗜𝗡𝗙𝗢:"
       ]
+    },
+    {
+      "slug": "flamiai",
+      "name": "FlamiAI",
+      "description": "FlamiAI es una app de Herramientas para Android con todas sus funciones desbloqueadas.",
+      "longDescription": "FlamiAI es una aplicación de Herramientas para Android. Esta versión 1.6.1 incluye las funciones premium desbloqueadas, sin anuncios y lista para instalar.",
+      "link": "https://alpharede.com/BdZV4VBfKim",
+      "altLinks": [
+        {
+          "label": "Opción 2",
+          "url": "https://play.google.com/store/apps/details?id=com.enco.vibeai"
+        }
+      ],
+      "iconUrl": "https://i.postimg.cc/mkbqXSYM/unnamed-(1).webp",
+      "emoji": "🔧",
+      "category": "Herramientas",
+      "isTop": false,
+      "isNew": true,
+      "version": "1.6.1",
+      "size": "40 MB",
+      "updated": "Dec 2026",
+      "glow": "rgba(52, 211, 153, 0.4)",
+      "border": "rgba(52, 211, 153, 0.6)",
+      "text": "#6ee7b7",
+      "developer": "PERSONS-COMUNITY",
+      "rating": 4.5,
+      "downloads": 0,
+      "hasPremiumSection": true,
+      "downloadGuideUrl": "https://whatsapp.com/channel/0029Vb92g1J0Qeajb7MoCw1T/104",
+      "premiumFeatures": [
+        "FlamiAI",
+        "Premium Desbloqueado | 100% Funcional",
+        "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
+        "Premium | Funciones pagas desbloqueadas 🔥"
+      ],
+      "modFeatures": [
+        "FlamiAI",
+        "Premium Desbloqueado | 100% Funcional",
+        "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
+        "Premium | Funciones pagas desbloqueadas 🔥"
+      ]
     }
   ],
   "recentOrder": [
+    "flamiai",
     "drunken-goddess-reflux",
     "car-parking-multiplayer",
     "simply-guitar",
