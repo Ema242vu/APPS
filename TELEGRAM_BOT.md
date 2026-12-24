@@ -95,7 +95,7 @@ Imagen:
 https://i.postimg.cc/.../xyper.jpg
 ```
 
-- Si el nombre coincide con una app existente, **la actualiza** (link, versión, peso, imagen, etc.).
+- Si el nombre coincide con una app existente, **la actualiza** (link, versión, peso, imagen, etc.). Tolera diferencias de mayúsculas, espacios y estilos como `Ibis Paint X` ↔ `ibisPaint X Premium`.
 - Si no existe, **la añade como nueva** y la coloca arriba en “Últimas actualizaciones”.
 - Si no incluyes `Categoría:`, el bot la **detecta automáticamente** según el nombre y el texto (ignorando links y guías de descarga).
 - El bot valida el cambio con TypeScript antes de hacer el commit. Si algo falla, no publica nada y te avisa por Telegram.

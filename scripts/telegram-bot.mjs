@@ -254,6 +254,11 @@ function compactName(value) {
     .trim();
 }
 
+/** Igual que compactName pero sin espacios: "ibis Paint X" = "ibisPaint X". */
+function squashName(value) {
+  return compactName(value).replace(/\s+/g, "");
+}
+
 function extractUrls(text) {
   return [...text.matchAll(/https?:\/\/[^\s<>"'`]+/gi)].map((match) => match[0].replace(/[),.;]+$/g, ""));
 }
@@ -561,6 +566,7 @@ function findExistingApp(apps, title) {
   const titleSlug = slugify(title);
   const titleNorm = normalizeText(title).trim();
   const titleCompact = compactName(title);
+  const titleSquashed = squashName(title);
 
   if (titleSlug) {
     const bySlug = apps.find((app) => app.slug === titleSlug);
@@ -572,6 +578,14 @@ function findExistingApp(apps, title) {
 
   const byCompact = apps.filter((app) => compactName(app.name) === titleCompact && titleCompact.length > 0);
   if (byCompact.length >= 1) return { app: byCompact[0], ambiguous: byCompact.length > 1, matches: byCompact };
+
+  /* Tolera diferencias de espacios/estilo: "ibis Paint X" ↔ "ibisPaint X Premium". */
+  const bySquashed = apps.filter(
+    (app) => titleSquashed.length >= 3 && squashName(app.name) === titleSquashed,
+  );
+  if (bySquashed.length >= 1) {
+    return { app: bySquashed[0], ambiguous: bySquashed.length > 1, matches: bySquashed };
+  }
 
   const partial = apps.filter((app) => {
     const name = compactName(app.name);
