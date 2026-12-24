@@ -118,6 +118,8 @@ Los links de líneas tipo `Cómo descargar con link 1:` se guardan como guía de
 
 También funciona si una palabra tiene un hyperlink de Telegram (por ejemplo la palabra “Link 1” o “Descargar” con el enlace escondido detrás). El bot lee las entidades `text_link` del mensaje y las añade al texto para poder extraer la URL. Además acepta el texto como **caption** si reenvías una imagen con el mensaje de la app.
 
+Si los links están en una **botonera** (botones inline con URL), el bot también los lee cuando el botón se llama `Link 1`, `Link 2`, `Descargar`, `Enlace`, `Opción`, etc.
+
 Palabras que ayudan a priorizar el link principal: `Link`, `Enlace`, `Descarga`, `URL`, `Servidor`, etc. Para la imagen: `Imagen`, `Icono`, `Logo`, `Foto`.
 
 También reconoce etiquetas numeradas con formato, negrita o cursiva:
@@ -172,5 +174,6 @@ pkill -f telegram-bot.mjs
 - El token va solo en `.env.local`, que está ignorado por Git. **Nunca lo subas al repositorio.**
 - El bot ignora mensajes de chats distintos a `TELEGRAM_CHAT_ID`.
 - En canales solo acepta publicaciones del canal configurado; el bot debe ser administrador del canal para recibir los `channel_post`.
+- Si una publicación del canal no trae un link de descarga reconocible o no cumple el formato, el bot **se queda callado**: no publica errores ni avisos para evitar spam. Tampoco procesa sus propios mensajes, así que no puede entrar en bucle respondiéndose a sí mismo.
 - El bot solo escribe en `data/telegram-apps.json`; no toca el resto del catálogo base.
 - Si quieres que no haga push automático (solo commit local), pon `TELEGRAM_AUTO_PUSH=false`.

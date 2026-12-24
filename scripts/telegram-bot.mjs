@@ -160,13 +160,21 @@ async function telegramApi(config, method, payload, timeoutMs = 20000) {
   return json.result;
 }
 
+const sentMessageKeys = new Set();
+
 async function reply(config, chatId, text) {
   try {
-    await telegramApi(config, "sendMessage", {
+    const sent = await telegramApi(config, "sendMessage", {
       chat_id: chatId,
       text: text.slice(0, 4000),
       disable_web_page_preview: true,
     });
+    if (sent && typeof sent.message_id === "number") {
+      sentMessageKeys.add(`${chatId}:${sent.message_id}`);
+      if (sentMessageKeys.size > 500) {
+        sentMessageKeys.delete(sentMessageKeys.values().next().value);
+      }
+    }
   } catch (error) {
     console.error("No se pudo responder por Telegram:", error.message);
   }
@@ -276,19 +284,41 @@ export function expandMessageLinks(message) {
       : typeof message?.caption === "string"
         ? message.caption
         : "";
+  if (!raw) return raw;
+
   const entities = Array.isArray(message?.entities)
     ? message.entities
     : Array.isArray(message?.caption_entities)
       ? message.caption_entities
       : [];
-  if (!raw || entities.length === 0) return raw;
-
   const extras = [];
   for (const entity of entities) {
     if (entity?.type !== "text_link" || typeof entity.url !== "string" || !entity.url) continue;
     const label = raw.slice(entity.offset, entity.offset + entity.length).replace(/\s+/g, " ").trim();
     extras.push(label ? `${label}: ${entity.url}` : entity.url);
   }
+
+  /* Botonera: enlaces de botones inline (Link 1, Link 2, Descargar...). */
+  const rows = message?.reply_markup?.inline_keyboard;
+  if (Array.isArray(rows)) {
+    for (const row of rows) {
+      if (!Array.isArray(row)) continue;
+      for (const button of row) {
+        const url = typeof button?.url === "string" ? button.url.trim() : "";
+        if (!url) continue;
+        const label =
+          typeof button?.text === "string" ? button.text.replace(/\s+/g, " ").trim() : "";
+        const isDownloadButton =
+          !label ||
+          /\b(?:link|enlace|opci[oó]n|descarg\w*|download|servidor|espejo|mirror|url|bajar|obtener|instalar|apk)\b/i.test(
+            label,
+          );
+        if (!isDownloadButton) continue;
+        extras.push(label ? `${label}: ${url}` : url);
+      }
+    }
+  }
+
   if (extras.length === 0) return raw;
   return `${raw}\n\n${[...new Set(extras)].join("\n")}`;
 }
@@ -360,7 +390,14 @@ function findUrlNearLabel(lines, labels) {
 }
 
 function isDownloadCandidate(url) {
-  return Boolean(url) && !isImageUrl(url) && !isIgnoredUrl(url);
+  if (!url || isImageUrl(url) || isIgnoredUrl(url)) return false;
+  try {
+    const parsed = new URL(url);
+    const labels = parsed.hostname.split(".");
+    return labels.length >= 2 && labels.every((label) => label.length > 0);
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -717,7 +754,7 @@ export function parseAppMessage(text, currentApps) {
   const existingResult = findExistingApp(currentApps, title);
   const existing = existingResult.app;
 
-  if (!prioritizedLinks.length && !existing) {
+  if (!prioritizedLinks.length) {
     throw new Error("No encontré el link de descarga. Añade una línea tipo: Link: https://...");
   }
 
@@ -1073,6 +1110,14 @@ async function handleUpdate(config, update) {
   const userId = message.from?.id;
   if (!chatId) return;
 
+  /* Evita que el bot se responda a sí mismo en el canal y entre en bucle. */
+  if (
+    typeof message.message_id === "number" &&
+    sentMessageKeys.has(`${chatId}:${message.message_id}`)
+  ) {
+    return;
+  }
+
   /* Si aún no hay TELEGRAM_CHAT_ID, el bot solo sirve para descubrir el ID. */
   if (!config.chatId) {
     await reply(
@@ -1116,6 +1161,10 @@ async function handleUpdate(config, update) {
   try {
     await handleAppMessage(config, chatId, text);
   } catch (error) {
+    if (isChannelPost) {
+      console.log(`Publicación de canal ignorada (sin formato completo): ${error.message}`);
+      return;
+    }
     console.error("Error procesando mensaje:", error);
     await reply(config, chatId, `❌ ${error.message || "Error procesando el mensaje."}`);
   }
