@@ -790,9 +790,49 @@
         "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
         "Premium | Funciones pagas desbloqueadas 🔥"
       ]
+    },
+    {
+      "slug": "sticker-ly-plus",
+      "name": "Sticker.ly Plus",
+      "description": "Crea y comparte stickers para WhatsApp sin límites.",
+      "longDescription": "Sticker.ly Plus es la app definitiva para crear, descubrir y compartir stickers personalizados para WhatsApp y otras apps de mensajería. Convierte tus fotos o videos en stickers en segundos, recorta fondos, agrega texto y efectos, y explora millones de paquetes creados por la comunidad. Organiza tus colecciones favoritas, importa packs directamente a WhatsApp con un solo toque y crea stickers animados en alta calidad. Esta versión Plus elimina los anuncios y desbloquea funciones premium como creación ilimitada, herramientas avanzadas de edición y acceso completo al catálogo exclusivo.",
+      "link": "https://alpharede.com/ewC5p46sjOH",
+      "altLinks": [
+        {
+          "label": "Opción 2",
+          "url": "https://play.google.com/store/apps/details?id=com.snowcorp.stickerly.android"
+        }
+      ],
+      "iconUrl": "https://i.postimg.cc/Dw14CbG2/images.jpg",
+      "emoji": "🎨",
+      "category": "Herramientas",
+      "isTop": false,
+      "isNew": true,
+      "version": "3.44.0",
+      "size": "121.1 MB",
+      "updated": "Dec 2026",
+      "glow": "rgba(52, 211, 153, 0.4)",
+      "border": "rgba(52, 211, 153, 0.6)",
+      "text": "#6ee7b7",
+      "developer": "Sticker.ly",
+      "rating": 4.7,
+      "downloads": 0,
+      "hasPremiumSection": true,
+      "downloadGuideUrl": "https://whatsapp.com/channel/0029Vb92g1J0Qeajb7MoCw1T/104",
+      "premiumFeatures": [
+        "Premium Desbloqueado | 100% Funcional",
+        "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
+        "Premium | Funciones pagas desbloqueadas 🔥"
+      ],
+      "modFeatures": [
+        "Premium Desbloqueado | 100% Funcional",
+        "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
+        "Premium | Funciones pagas desbloqueadas 🔥"
+      ]
     }
   ],
   "recentOrder": [
+    "sticker-ly-plus",
     "cloudstream-remix",
     "video-game",
     "stick-war-legacy",
