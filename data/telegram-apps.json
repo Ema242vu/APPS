@@ -592,9 +592,51 @@
         "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
         "Premium | Funciones pagas desbloqueadas 🔥"
       ]
+    },
+    {
+      "slug": "bonus-tv",
+      "name": "Bonus TV",
+      "description": "Bonus TV es una app de Video para Android con todas sus funciones desbloqueadas.",
+      "longDescription": "Bonus TV es una aplicación de Video para Android. Esta versión 3.6.8 incluye las funciones premium desbloqueadas, sin anuncios y lista para instalar.",
+      "link": "https://alpharede.com/KoceAUlpC2a",
+      "altLinks": [
+        {
+          "label": "Opción 2",
+          "url": "https://play.google.com/store/apps/details?id=com.wtv.winkitv"
+        }
+      ],
+      "iconUrl": "https://i.postimg.cc/zf1QQycM/unnamed-(1).png",
+      "emoji": "🎬",
+      "category": "Video",
+      "isTop": false,
+      "isNew": true,
+      "version": "3.6.8",
+      "size": "77 MB",
+      "updated": "Dec 2026",
+      "glow": "rgba(244, 114, 182, 0.4)",
+      "border": "rgba(244, 114, 182, 0.6)",
+      "text": "#f9a8d4",
+      "developer": "PERSONS-COMUNITY",
+      "rating": 4.5,
+      "downloads": 0,
+      "hasPremiumSection": true,
+      "downloadGuideUrl": "https://whatsapp.com/channel/0029Vb92g1J0Qeajb7MoCw1T/104",
+      "premiumFeatures": [
+        "Bonus TV",
+        "Premium Desbloqueado | 100% Funcional",
+        "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
+        "Premium | Funciones pagas desbloqueadas 🔥"
+      ],
+      "modFeatures": [
+        "Bonus TV",
+        "Premium Desbloqueado | 100% Funcional",
+        "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
+        "Premium | Funciones pagas desbloqueadas 🔥"
+      ]
     }
   ],
   "recentOrder": [
+    "bonus-tv",
     "flip-artify",
     "filmora",
     "ibispaint",
