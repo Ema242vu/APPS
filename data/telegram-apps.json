@@ -958,9 +958,44 @@
         "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
         "Premium | Funciones pagas desbloqueadas 🔥"
       ]
+    },
+    {
+      "slug": "lightroom-premium",
+      "name": "Lightroom Premium",
+      "description": "Edición fotográfica profesional con IA.",
+      "longDescription": "Adobe Lightroom Premium te da todas las herramientas profesionales de edición fotográfica.",
+      "link": "https://alpharede.com/tmN5cxs26dt",
+      "altLinks": [],
+      "iconUrl": "https://play-lh.googleusercontent.com/ALv_YzwUQTXc17qvu2oy7JTl8Qn-zm22M4FoZKVv2Ru541nDa2EltKPSlv_KyQGacLdpHLotR9Z98bamyEd9rKc=w480-h960-rw",
+      "emoji": "📸",
+      "category": "Video",
+      "isTop": false,
+      "isNew": true,
+      "version": "12.1.103",
+      "size": "160.5 MB",
+      "updated": "Dec 2026",
+      "glow": "rgba(244, 114, 182, 0.4)",
+      "border": "rgba(244, 114, 182, 0.6)",
+      "text": "#f9a8d4",
+      "developer": "Adobe",
+      "rating": 4.8,
+      "downloads": 0,
+      "hasPremiumSection": true,
+      "downloadGuideUrl": "https://whatsapp.com/channel/0029Vb92g1J0Qeajb7MoCw1T/104",
+      "premiumFeatures": [
+        "Premium Desbloqueado | 100% Funcional",
+        "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
+        "Premium | Funciones pagas desbloqueadas 🔥"
+      ],
+      "modFeatures": [
+        "Premium Desbloqueado | 100% Funcional",
+        "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
+        "Premium | Funciones pagas desbloqueadas 🔥"
+      ]
     }
   ],
   "recentOrder": [
+    "lightroom-premium",
     "tap-to-translate-screen",
     "peachy",
     "wallcraft-fondos-de-pantalla",
