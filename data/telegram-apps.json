@@ -878,9 +878,51 @@
         "Obtén fondos de pantalla animados premium",
         "Cambia el fondo de pantalla con un clic"
       ]
+    },
+    {
+      "slug": "peachy",
+      "name": "Peachy",
+      "description": "Peachy es una app de Herramientas para Android con todas sus funciones desbloqueadas.",
+      "longDescription": "Peachy es una aplicación de Herramientas para Android. Esta versión 1.302.79 incluye las funciones premium desbloqueadas, sin anuncios y lista para instalar.",
+      "link": "https://alpharede.com/jMyCqbQ2dK5",
+      "altLinks": [
+        {
+          "label": "Opción 2",
+          "url": "https://play.google.com/store/apps/details?id=peachy.bodyeditor.faceapp"
+        }
+      ],
+      "iconUrl": "https://i.postimg.cc/QdBk2k5q/13.jpg",
+      "emoji": "🔧",
+      "category": "Herramientas",
+      "isTop": false,
+      "isNew": true,
+      "version": "1.302.79",
+      "size": "80.1 MB",
+      "updated": "Dec 2026",
+      "glow": "rgba(52, 211, 153, 0.4)",
+      "border": "rgba(52, 211, 153, 0.6)",
+      "text": "#6ee7b7",
+      "developer": "PERSONS-COMUNITY",
+      "rating": 4.5,
+      "downloads": 0,
+      "hasPremiumSection": true,
+      "downloadGuideUrl": "https://whatsapp.com/channel/0029Vb92g1J0Qeajb7MoCw1T/104",
+      "premiumFeatures": [
+        "Peachy",
+        "Premium Desbloqueado | 100% Funcional",
+        "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
+        "Premium | Funciones pagas desbloqueadas 🔥"
+      ],
+      "modFeatures": [
+        "Peachy",
+        "Premium Desbloqueado | 100% Funcional",
+        "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
+        "Premium | Funciones pagas desbloqueadas 🔥"
+      ]
     }
   ],
   "recentOrder": [
+    "peachy",
     "wallcraft-fondos-de-pantalla",
     "sticker-ly-plus",
     "cloudstream-remix",
