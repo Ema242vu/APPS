@@ -1394,9 +1394,51 @@
         "NO NECESITAS VPN SI EN TU PAIS ESTA BLOQUEADO",
         "ESTE RARA VEZ SE ACTUALIZA Y FUNCIONARA SIEMPRE"
       ]
+    },
+    {
+      "slug": "war-drone-ac-130",
+      "name": "War Drone: AC-130",
+      "description": "War Drone: AC-130 es una app de Juegos para Android con todas sus funciones desbloqueadas.",
+      "longDescription": "War Drone: AC-130 es una aplicación de Juegos para Android. Esta versión 1.3 incluye las funciones premium desbloqueadas, sin anuncios y lista para instalar.",
+      "link": "https://alpharede.com/r6YOpkSLBLC",
+      "altLinks": [
+        {
+          "label": "Opción 2",
+          "url": "https://play.google.com/store/apps/details?id=com.miniclip.drone1"
+        }
+      ],
+      "iconUrl": "https://i.postimg.cc/FHX1vGQn/unnamed-(8).png",
+      "emoji": "🎮",
+      "category": "Juegos",
+      "isTop": false,
+      "isNew": true,
+      "version": "1.3",
+      "size": "500 MB",
+      "updated": "Dec 2026",
+      "glow": "rgba(249, 115, 22, 0.4)",
+      "border": "rgba(249, 115, 22, 0.6)",
+      "text": "#fdba74",
+      "developer": "PERSONS-COMUNITY",
+      "rating": 4.5,
+      "downloads": 0,
+      "hasPremiumSection": true,
+      "downloadGuideUrl": "https://whatsapp.com/channel/0029Vb92g1J0Qeajb7MoCw1T/104",
+      "premiumFeatures": [
+        "War Drone: AC-130",
+        "100% Funcional",
+        "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
+        "COMPRAS ILIMITADAS"
+      ],
+      "modFeatures": [
+        "War Drone: AC-130",
+        "100% Funcional",
+        "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
+        "COMPRAS ILIMITADAS"
+      ]
     }
   ],
   "recentOrder": [
+    "war-drone-ac-130",
     "capcut",
     "moviebox-tv-premium",
     "gg-mouse-pro-3",
