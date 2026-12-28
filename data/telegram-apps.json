@@ -1199,9 +1199,44 @@
         "Premium Desbloqueado | 100% Funcional",
         "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:"
       ]
+    },
+    {
+      "slug": "resident-evil-0",
+      "name": "Resident Evil 0",
+      "description": "Resident Evil 0 es una app de Juegos para Android con todas sus funciones desbloqueadas.",
+      "longDescription": "Resident Evil 0 es una aplicación de Juegos para Android. Esta versión 1.0 incluye las funciones premium desbloqueadas, sin anuncios y lista para instalar.",
+      "link": "https://alpharede.com/TO4IbhPIEkW",
+      "altLinks": [],
+      "iconUrl": "https://i.postimg.cc/y8PLvDPb/icon0.jpg",
+      "emoji": "🎮",
+      "category": "Juegos",
+      "isTop": false,
+      "isNew": true,
+      "version": "1.0",
+      "size": "69 MB",
+      "updated": "Dec 2026",
+      "glow": "rgba(249, 115, 22, 0.4)",
+      "border": "rgba(249, 115, 22, 0.6)",
+      "text": "#fdba74",
+      "developer": "PERSONS-COMUNITY",
+      "rating": 4.5,
+      "downloads": 0,
+      "hasPremiumSection": true,
+      "downloadGuideUrl": "https://whatsapp.com/channel/0029Vb92g1J0Qeajb7MoCw1T/104",
+      "premiumFeatures": [
+        "Resident Evil 0",
+        "100% Funcional",
+        "𝗜𝗡𝗙𝗢:"
+      ],
+      "modFeatures": [
+        "Resident Evil 0",
+        "100% Funcional",
+        "𝗜𝗡𝗙𝗢:"
+      ]
     }
   ],
   "recentOrder": [
+    "resident-evil-0",
     "chess-com",
     "nicetv",
     "xuper",
