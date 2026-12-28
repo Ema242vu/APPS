@@ -1233,9 +1233,46 @@
         "100% Funcional",
         "𝗜𝗡𝗙𝗢:"
       ]
+    },
+    {
+      "slug": "youcine-mod",
+      "name": "YouCine Mod",
+      "description": "YouCine Mod es una app de Video para Android con todas sus funciones desbloqueadas.",
+      "longDescription": "YouCine Mod es una aplicación de Video para Android. Esta versión 1.15.6 incluye las funciones premium desbloqueadas, sin anuncios y lista para instalar.",
+      "link": "https://alpharede.com/qKDihACumPf",
+      "altLinks": [],
+      "iconUrl": "https://i.postimg.cc/BbRvWZBr/apps-1843-13606004995886958-d6e0b9c9-a16e-4d4d-8894-f811ff03d9c1-064cfb01-d317-4c52-8fd8-882296d588d.png",
+      "emoji": "🎬",
+      "category": "Video",
+      "isTop": false,
+      "isNew": true,
+      "version": "1.15.6",
+      "size": "60 MB",
+      "updated": "Dec 2026",
+      "glow": "rgba(244, 114, 182, 0.4)",
+      "border": "rgba(244, 114, 182, 0.6)",
+      "text": "#f9a8d4",
+      "developer": "PERSONS-COMUNITY",
+      "rating": 4.5,
+      "downloads": 0,
+      "hasPremiumSection": true,
+      "downloadGuideUrl": "https://whatsapp.com/channel/0029Vb92g1J0Qeajb7MoCw1T/104",
+      "premiumFeatures": [
+        "YouCine Mod",
+        "Premium Desbloqueado | 100% Funcional",
+        "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
+        "Premium | Funciones pagas desbloqueadas 🔥"
+      ],
+      "modFeatures": [
+        "YouCine Mod",
+        "Premium Desbloqueado | 100% Funcional",
+        "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
+        "Premium | Funciones pagas desbloqueadas 🔥"
+      ]
     }
   ],
   "recentOrder": [
+    "youcine-mod",
     "resident-evil-0",
     "chess-com",
     "nicetv",
