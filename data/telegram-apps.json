@@ -1351,9 +1351,53 @@
         "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
         "Premium | Funciones pagas desbloqueadas 🔥"
       ]
+    },
+    {
+      "slug": "capcut",
+      "name": "CapCut Premium",
+      "description": "Editor de video con todas las funciones desbloqueadas.",
+      "longDescription": "CapCut Premium es la versión desbloqueada del popular editor de video de ByteDance. Incluye todas las funciones Pro sin marca de agua, efectos exclusivos, plantillas premium y exportación en alta calidad.",
+      "link": "https://alpharede.com/MrjgZY8M4TL",
+      "altLinks": [
+        {
+          "label": "Opción 2",
+          "url": "https://play.google.com/store/apps/details?id=com.lemon.lvoverseas"
+        }
+      ],
+      "iconUrl": "https://i.postimg.cc/xd5CgB88/82bd819ca10ca7fa4f51e0cd7dba232f.jpg",
+      "emoji": "🎬",
+      "category": "Herramientas",
+      "isTop": true,
+      "isNew": false,
+      "version": "19.6.0",
+      "size": "333.8 MB",
+      "updated": "Dec 2026",
+      "glow": "rgba(52, 211, 153, 0.4)",
+      "border": "rgba(52, 211, 153, 0.6)",
+      "text": "#6ee7b7",
+      "downloads": 0,
+      "hasPremiumSection": true,
+      "developer": "PERSONS-COMUNITY",
+      "rating": 4.5,
+      "downloadGuideUrl": "https://whatsapp.com/channel/0029Vb92g1J0Qeajb7MoCw1T/104",
+      "premiumFeatures": [
+        "Premium Desbloqueado | 100% Funcional",
+        "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
+        "Premium | Funciones pagas desbloqueadas 🔥",
+        "NO NECESITAS VPN SI EN TU PAIS ESTA BLOQUEADO",
+        "ESTE RARA VEZ SE ACTUALIZA Y FUNCIONARA SIEMPRE"
+      ],
+      "modFeatures": [
+        "Premium Desbloqueado | 100% Funcional",
+        "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
+        "Premium | Funciones pagas desbloqueadas 🔥",
+        "NO NECESITAS VPN SI EN TU PAIS ESTA BLOQUEADO",
+        "ESTE RARA VEZ SE ACTUALIZA Y FUNCIONARA SIEMPRE"
+      ]
     }
   ],
   "recentOrder": [
+    "capcut",
     "moviebox-tv-premium",
     "gg-mouse-pro-3",
     "amorphous-launcher",
