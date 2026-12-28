@@ -1469,9 +1469,59 @@
         "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
         "Premium | Funciones pagas desbloqueadas 🔥"
       ]
+    },
+    {
+      "slug": "csr-racing-2",
+      "name": "CSR Racing 2",
+      "description": "CSR Racing 2 es una app de Juegos para Android con todas sus funciones desbloqueadas.",
+      "longDescription": "CSR Racing 2 es una aplicación de Juegos para Android. Esta versión 6.9.2 incluye las funciones premium desbloqueadas, sin anuncios y lista para instalar.",
+      "link": "https://alpharede.com/wnLBbKe8ssJ",
+      "altLinks": [
+        {
+          "label": "Opción 2",
+          "url": "https://play.google.com/store/apps/details?id=com.naturalmotion.customstreetracer2"
+        }
+      ],
+      "iconUrl": "https://i.postimg.cc/fbYMKSqz/unnamed-(10).png",
+      "emoji": "🎮",
+      "category": "Juegos",
+      "isTop": false,
+      "isNew": true,
+      "version": "6.9.2",
+      "size": "1.2 GB",
+      "updated": "Dec 2026",
+      "glow": "rgba(249, 115, 22, 0.4)",
+      "border": "rgba(249, 115, 22, 0.6)",
+      "text": "#fdba74",
+      "developer": "PERSONS-COMUNITY",
+      "rating": 4.5,
+      "downloads": 0,
+      "hasPremiumSection": true,
+      "downloadGuideUrl": "https://whatsapp.com/channel/0029Vb92g1J0Qeajb7MoCw1T/104",
+      "premiumFeatures": [
+        "CSR Racing 2",
+        "100% Funcional",
+        "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
+        "Los precios se han reducido al límite (1 dólar por oro).",
+        "Envío gratis",
+        "Todos los autos están abiertos.",
+        "Al comprar oro y dólares, el precio no disminuye.",
+        "La gasolina no disminuye"
+      ],
+      "modFeatures": [
+        "CSR Racing 2",
+        "100% Funcional",
+        "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
+        "Los precios se han reducido al límite (1 dólar por oro).",
+        "Envío gratis",
+        "Todos los autos están abiertos.",
+        "Al comprar oro y dólares, el precio no disminuye.",
+        "La gasolina no disminuye"
+      ]
     }
   ],
   "recentOrder": [
+    "csr-racing-2",
     "kawaii-animes",
     "war-drone-ac-130",
     "capcut",
