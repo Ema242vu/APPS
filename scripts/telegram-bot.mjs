@@ -33,6 +33,7 @@ const BASE_CATEGORIES = ["Video", "Música", "Social", "Herramientas", "Educaci�
 
 const CATEGORY_STYLES = {
   Video: { emoji: "🎬", glow: "rgba(244, 114, 182, 0.4)", border: "rgba(244, 114, 182, 0.6)", text: "#f9a8d4" },
+  "Foto/Video": { emoji: "📷", glow: "rgba(56, 189, 248, 0.4)", border: "rgba(56, 189, 248, 0.6)", text: "#7dd3fc" },
   Música: { emoji: "🎵", glow: "rgba(167, 139, 250, 0.4)", border: "rgba(167, 139, 250, 0.6)", text: "#c4b5fd" },
   Social: { emoji: "💬", glow: "rgba(96, 165, 250, 0.4)", border: "rgba(96, 165, 250, 0.6)", text: "#93c5fd" },
   Herramientas: { emoji: "🔧", glow: "rgba(52, 211, 153, 0.4)", border: "rgba(52, 211, 153, 0.6)", text: "#6ee7b7" },
@@ -58,7 +59,8 @@ Descripción: Texto corto opcional
 También entiendo mensajes con emojis tipo "*✅Mi App*", "VERSIÓN:", "PESO:", "Link 1:", "Imagen:".
 
 Si el nombre coincide con una app existente, la actualizo. Si no existe, la agrego como nueva y la pongo arriba en "Últimas actualizaciones".
-Si no pones Categoría, la detecto automáticamente según el nombre y el texto.
+Si escribes Categoría: X, se usa exactamente esa categoría. Si no pones Categoría, la detecto automáticamente según el nombre y el texto.
+Si una app ya existe y el mensaje trae una Imagen nueva, reemplazo la imagen anterior por esa.
 
 Comandos:
 /estado — estado del bot
@@ -447,10 +449,13 @@ function cleanAppName(line) {
 
 function normalizeCategory(raw) {
   if (!raw) return "";
-  const text = normalizeText(raw).trim();
+  const display = raw.replace(/\s+/g, " ").trim();
+  const text = normalizeText(display);
   if (!text) return "";
 
-  const exact = BASE_CATEGORIES.find((category) => normalizeText(category) === text);
+  const exact = [...BASE_CATEGORIES, "Foto/Video"].find(
+    (category) => normalizeText(category) === text,
+  );
   if (exact) return exact;
 
   if (/(video|stream|pelicula|película|series|serie|tv|cine|foto|edicion|edición|anime)/.test(text)) return "Video";
@@ -464,7 +469,9 @@ function normalizeCategory(raw) {
   if (/(herramienta|tool|utilidad|productividad|fitness|salud|seguridad|diseno|diseño|viaje|finanza|\bia\b)/.test(text)) {
     return "Herramientas";
   }
-  return "";
+
+  /* Categoría explícita personalizada: se guarda tal como la escribió el usuario. */
+  return display;
 }
 
 /**
@@ -658,8 +665,8 @@ function validateAppObject(app) {
       throw new Error(`Campo inválido o vacío: ${field}`);
     }
   }
-  if (!BASE_CATEGORIES.includes(app.category)) {
-    throw new Error(`Categoría no permitida: ${app.category}`);
+  if (app.category.length > 40) {
+    throw new Error("La categoría es demasiado larga (máximo 40 caracteres).");
   }
   if (!Array.isArray(app.altLinks)) throw new Error("altLinks debe ser un array");
   if (typeof app.isTop !== "boolean" || typeof app.isNew !== "boolean") {
@@ -714,7 +721,7 @@ export function parseAppMessage(text, currentApps) {
   const sizeMatch = sizeRaw.match(/([\d.,]+)\s*(KB|MB|GB)/i);
   const size = sizeMatch ? `${sizeMatch[1]} ${sizeMatch[2].toUpperCase()}` : "";
 
-  const categoryRaw = findLineValue(lines, /(?:categor[ií]a|category)\s*[:：\-]?\s*([^\n]+)/i);
+  const categoryRaw = findLineValue(lines, /^\s*(?:categor[ií]a|category)\s*[:：\-=]\s*(.+)$/i);
   const descriptionRaw = findLineValue(lines, /(?:descripci[oó]n|description)\s*[:：\-]?\s*([^\n]+)/i);
 
   const allUrls = extractUrls(text);
@@ -722,7 +729,7 @@ export function parseAppMessage(text, currentApps) {
     /\b(?:imagen|image|icono|icon|logo|foto|banner)\b/i,
   ]);
   const imageUrl =
-    (labeledImage && isImageUrl(labeledImage) ? labeledImage : "") ||
+    labeledImage ||
     allUrls.find((url) => isImageUrl(url)) ||
     "";
 
@@ -776,9 +783,6 @@ export function parseAppMessage(text, currentApps) {
   const inferredCategory = inferCategory(title, text);
   const category =
     explicitCategory || existing?.category || inferredCategory || "Herramientas";
-  if (!BASE_CATEGORIES.includes(category)) {
-    throw new Error(`La categoría "${category}" no es válida.`);
-  }
 
   const style = CATEGORY_STYLES[category] ?? CATEGORY_STYLES.Herramientas;
   const features = extractFeatures(lines);

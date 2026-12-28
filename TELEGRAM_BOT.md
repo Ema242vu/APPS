@@ -97,14 +97,15 @@ https://i.postimg.cc/.../xyper.jpg
 
 - Si el nombre coincide con una app existente, **la actualiza** (link, versión, peso, imagen, etc.). Tolera diferencias de mayúsculas, espacios y estilos como `Ibis Paint X` ↔ `ibisPaint X Premium`.
 - Si no existe, **la añade como nueva** y la coloca arriba en “Últimas actualizaciones”.
-- Si no incluyes `Categoría:`, el bot la **detecta automáticamente** según el nombre y el texto (ignorando links y guías de descarga).
+- Si incluyes `Categoría: X`, el bot asigna **exactamente** esa categoría, aunque sea personalizada. Si no la incluyes, la **detecta automáticamente** según el nombre y el texto (ignorando links y guías de descarga).
+- Si una app ya existe y el mensaje trae una nueva `Imagen:` / `Icono:` / `Logo` (URL), el bot **reemplaza la imagen anterior** por la nueva. También reconoce URLs de imagen sin etiqueta si son de dominios habituales o terminan en `.jpg`, `.png`, `.webp`, etc.
 - El bot valida el cambio con TypeScript antes de hacer el commit. Si algo falla, no publica nada y te avisa por Telegram.
 - Después hace `git push` a `origin/main` (o a la rama que pongas en `GIT_BRANCH`).
 - Cuando la app ya se subió correctamente, el aviso final del bot es **“❤️ Like para más apps”**.
 
-### Categorías válidas
+### Categorías
 
-`Video`, `Música`, `Social`, `Herramientas`, `Educación`, `Juegos`, `+18`, `ROMS`, `Add-ons Minecraft`.
+Categorías reconocidas: `Video`, `Música`, `Social`, `Herramientas`, `Educación`, `Juegos`, `+18`, `ROMS`, `Add-ons Minecraft` y `Foto/Video`. Si pones otra categoría con `Categoría: X`, también se guarda exactamente como la escribas (máximo 40 caracteres).
 
 Si no pones categoría, el bot intenta inferirla por el nombre y el texto; si no encuentra pistas, usa `Herramientas`. Las detecciones incluyen Música (FL Studio, piano, DAW, audio…), Video (películas, series, dramas, streaming…), Juegos, ROMS, Educación, Social, +18 y Add-ons Minecraft.
 
