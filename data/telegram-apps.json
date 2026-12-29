@@ -1518,9 +1518,51 @@
         "Al comprar oro y dólares, el precio no disminuye.",
         "La gasolina no disminuye"
       ]
+    },
+    {
+      "slug": "netshort",
+      "name": "NetShort",
+      "description": "NetShort es una app de Video para Android con todas sus funciones desbloqueadas.",
+      "longDescription": "NetShort es una aplicación de Video para Android. Esta versión 2.2.9 incluye las funciones premium desbloqueadas, sin anuncios y lista para instalar.",
+      "link": "https://alpharede.com/jeN8fuKajlO",
+      "altLinks": [
+        {
+          "label": "Opción 2",
+          "url": "https://play.google.com/store/apps/details?id=com.netshort.abroad"
+        }
+      ],
+      "iconUrl": "https://i.postimg.cc/hvpJnDw8/channels4-profile.jpg",
+      "emoji": "🎬",
+      "category": "Video",
+      "isTop": false,
+      "isNew": true,
+      "version": "2.2.9",
+      "size": "74.5 MB",
+      "updated": "Dec 2026",
+      "glow": "rgba(244, 114, 182, 0.4)",
+      "border": "rgba(244, 114, 182, 0.6)",
+      "text": "#f9a8d4",
+      "developer": "PERSONS-COMUNITY",
+      "rating": 4.5,
+      "downloads": 0,
+      "hasPremiumSection": true,
+      "downloadGuideUrl": "https://whatsapp.com/channel/0029Vb92g1J0Qeajb7MoCw1T/104",
+      "premiumFeatures": [
+        "NetShort",
+        "Premium Desbloqueado | 100% Funcional",
+        "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
+        "Premium | Funciones pagas desbloqueadas 🔥"
+      ],
+      "modFeatures": [
+        "NetShort",
+        "Premium Desbloqueado | 100% Funcional",
+        "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
+        "Premium | Funciones pagas desbloqueadas 🔥"
+      ]
     }
   ],
   "recentOrder": [
+    "netshort",
     "csr-racing-2",
     "kawaii-animes",
     "war-drone-ac-130",
