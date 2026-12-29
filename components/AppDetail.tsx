@@ -12,6 +12,9 @@ const R = { sm: 2, md: 8, lg: 16, pill: 50 };
 const S = { x4: 4, x8: 8, x12: 12, x16: 16, x20: 20, x24: 24, x32: 32, x40: 40, x48: 48 };
 const W = { light: 400, reg: 500, med: 600, semi: 700 };
 
+const UPDATE_REQUEST_GROUP_URL =
+  "https://chat.whatsapp.com/IfQosBBxkQd43vZJ5yHYHs?s=cl&p=a&iam=2";
+
 /**
  * Devuelve las funciones premium a mostrar.
  * Prioridad:
@@ -101,7 +104,16 @@ export default function AppDetail({ app }: { app: App }) {
   const [favorites, setFavorites] = useState<string[]>([]);
   const [ratings, setRatings] = useState<Record<string, number>>({});
   const [shareText, setShareText] = useState("Compartir");
+  const [updateRequestCopied, setUpdateRequestCopied] = useState(false);
   const localDownloads = 0;
+
+  const updateRequestMessage = useMemo(
+    () =>
+      `Hola 👋, quiero pedir la actualización de ${app.name}${app.version ? ` (versión actual: ${app.version})` : ""}. ¿La pueden subir a la web? Gracias.`,
+    [app.name, app.version],
+  );
+
+  const updateRequestUrl = `${UPDATE_REQUEST_GROUP_URL}&text=${encodeURIComponent(updateRequestMessage)}`;
 
   
 
@@ -157,6 +169,20 @@ export default function AppDetail({ app }: { app: App }) {
         setTimeout(() => setShareText("Compartir"), 2000);
       }
     } catch (err) {}
+  };
+
+  const handleUpdateRequest = () => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard
+          .writeText(updateRequestMessage)
+          .then(() => {
+            setUpdateRequestCopied(true);
+            window.setTimeout(() => setUpdateRequestCopied(false), 5000);
+          })
+          .catch(() => {});
+      }
+    } catch {}
   };
 
   /* Reusable styles */
@@ -721,6 +747,50 @@ export default function AppDetail({ app }: { app: App }) {
         >
           ¡Únete para recibir actualizaciones!
         </a>
+
+        <a
+          href={updateRequestUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={handleUpdateRequest}
+          className="bounce-click"
+          title={updateRequestMessage}
+          aria-label={`Pedir actualización de ${app.name} por WhatsApp`}
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: S.x8,
+            width: "100%",
+            padding: S.x16,
+            borderRadius: R.pill,
+            backgroundColor: "#25D366",
+            color: "#ffffff",
+            fontWeight: W.semi,
+            fontSize: "13px",
+            textDecoration: "none",
+            textAlign: "center",
+            lineHeight: 1.35,
+            marginBottom: updateRequestCopied ? S.x8 : S.x16,
+          }}
+        >
+          💬 Pedir actualización de {app.name}
+        </a>
+
+        {updateRequestCopied && (
+          <p
+            style={{
+              margin: `0 0 ${S.x16}px`,
+              fontSize: "11px",
+              lineHeight: 1.5,
+              textAlign: "center",
+              color: "#22c55e",
+              fontWeight: W.reg,
+            }}
+          >
+            ✅ Mensaje copiado. Pégalo en el grupo de WhatsApp para pedir la actualización.
+          </p>
+        )}
 
         <button
           onClick={toggleFav}
