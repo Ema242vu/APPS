@@ -1638,9 +1638,51 @@
         "Premium | Funciones pagas desbloqueadas 🔥",
         "NECESITA SI O SI MICROG PARA QUE FUNCIONE"
       ]
+    },
+    {
+      "slug": "anime-underworld",
+      "name": "Anime Underworld",
+      "description": "Anime Underworld es una app de Video para Android con todas sus funciones desbloqueadas.",
+      "longDescription": "Anime Underworld es una aplicación de Video para Android. Esta versión 1.9.9 incluye las funciones premium desbloqueadas, sin anuncios y lista para instalar.",
+      "link": "https://alpharede.com/wNlzO88C7WN",
+      "altLinks": [
+        {
+          "label": "Opción 2",
+          "url": "https://play.google.com/store/apps/details?id=com.spica.animeunderworld"
+        }
+      ],
+      "iconUrl": "https://i.postimg.cc/WbsTWYLq/unnamed-(1).jpg",
+      "emoji": "🎬",
+      "category": "Video",
+      "isTop": false,
+      "isNew": true,
+      "version": "1.9.9",
+      "size": "8.9 MB",
+      "updated": "Dec 2026",
+      "glow": "rgba(244, 114, 182, 0.4)",
+      "border": "rgba(244, 114, 182, 0.6)",
+      "text": "#f9a8d4",
+      "developer": "PERSONS-COMUNITY",
+      "rating": 4.5,
+      "downloads": 0,
+      "hasPremiumSection": true,
+      "downloadGuideUrl": "https://whatsapp.com/channel/0029Vb92g1J0Qeajb7MoCw1T/104",
+      "premiumFeatures": [
+        "Anime Underworld",
+        "Premium Desbloqueado | 100% Funcional",
+        "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
+        "Premium | Funciones pagas desbloqueadas 🔥"
+      ],
+      "modFeatures": [
+        "Anime Underworld",
+        "Premium Desbloqueado | 100% Funcional",
+        "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:",
+        "Premium | Funciones pagas desbloqueadas 🔥"
+      ]
     }
   ],
   "recentOrder": [
+    "anime-underworld",
     "microg",
     "youtube-music",
     "king-red",
