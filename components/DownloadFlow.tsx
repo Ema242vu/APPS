@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { trackReferralEvent } from "@/lib/referrals/client";
@@ -12,6 +12,10 @@ import {
 } from "@/lib/accounts";
 import SkipBanner from "@/components/SkipBanner";
 import { useAccount } from "@/lib/use-account";
+import {
+  buildUpdateRequestMessage,
+  buildUpdateRequestUrl,
+} from "@/lib/update-request";
 
 const C = {
   bg: "#ffffff",
@@ -83,6 +87,13 @@ export default function DownloadFlow(props: Props) {
 
   const [goUrl, setGoUrl] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
+  const [updateRequestCopied, setUpdateRequestCopied] = useState(false);
+
+  const updateRequestMessage = useMemo(
+    () => buildUpdateRequestMessage(props.appName, props.appVersion),
+    [props.appName, props.appVersion],
+  );
+  const updateRequestUrl = buildUpdateRequestUrl(props.appName, props.appVersion);
 
   /* Pide al servidor el enlace de clic (token de un solo uso). */
   useEffect(() => {
@@ -140,6 +151,20 @@ export default function DownloadFlow(props: Props) {
 
   /* El enlace final apunta al verificador del servidor (si está disponible). */
   const downloadHref = skipActive ? selectedUrl : goUrl || selectedUrl;
+
+  const handleUpdateRequest = () => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard
+          .writeText(updateRequestMessage)
+          .then(() => {
+            setUpdateRequestCopied(true);
+            window.setTimeout(() => setUpdateRequestCopied(false), 5000);
+          })
+          .catch(() => {});
+      }
+    } catch {}
+  };
 
   if (!selectedUrl) {
     return (
@@ -287,6 +312,52 @@ export default function DownloadFlow(props: Props) {
           >
             ⬇ Descargar Ahora
           </a>
+
+          <a
+            href={updateRequestUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={handleUpdateRequest}
+            className="bounce-click"
+            title={updateRequestMessage}
+            aria-label={`Pedir actualización de ${props.appName} por WhatsApp`}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 8,
+              width: "100%",
+              padding: "14px 18px",
+              borderRadius: "14px",
+              backgroundColor: "#25D366",
+              color: "#ffffff",
+              fontWeight: 700,
+              fontSize: "13px",
+              textDecoration: "none",
+              textAlign: "center",
+              lineHeight: 1.35,
+              marginTop: "14px",
+              boxSizing: "border-box",
+              boxShadow: "0 4px 14px rgba(37, 211, 102, 0.35)",
+            }}
+          >
+            💬 Pedir actualización de {props.appName}
+          </a>
+
+          {updateRequestCopied && (
+            <p
+              style={{
+                margin: "8px 0 0",
+                fontSize: "11px",
+                lineHeight: 1.5,
+                textAlign: "center",
+                color: "#15803d",
+                fontWeight: 600,
+              }}
+            >
+              ✅ Mensaje copiado. Pégalo en el grupo de WhatsApp para pedir la actualización.
+            </p>
+          )}
         </div>
 
         {/* Promo VIP */}

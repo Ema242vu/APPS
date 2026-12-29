@@ -6,14 +6,15 @@ import type { App } from "@/lib/apps";
 import { relatedApps, appsSinSeccionMod } from "@/lib/apps";
 import AppCardCompact from "@/components/AppCardCompact";
 import Comments from "@/components/Comments";
+import {
+  buildUpdateRequestMessage,
+  buildUpdateRequestUrl,
+} from "@/lib/update-request";
 
 /* Design tokens (Figma discipline) */
 const R = { sm: 2, md: 8, lg: 16, pill: 50 };
 const S = { x4: 4, x8: 8, x12: 12, x16: 16, x20: 20, x24: 24, x32: 32, x40: 40, x48: 48 };
 const W = { light: 400, reg: 500, med: 600, semi: 700 };
-
-const UPDATE_REQUEST_GROUP_URL =
-  "https://chat.whatsapp.com/IfQosBBxkQd43vZJ5yHYHs?s=cl&p=a&iam=2";
 
 /**
  * Devuelve las funciones premium a mostrar.
@@ -108,12 +109,11 @@ export default function AppDetail({ app }: { app: App }) {
   const localDownloads = 0;
 
   const updateRequestMessage = useMemo(
-    () =>
-      `Hola 👋, quiero pedir la actualización de ${app.name}${app.version ? ` (versión actual: ${app.version})` : ""}. ¿La pueden subir a la web? Gracias.`,
+    () => buildUpdateRequestMessage(app.name, app.version),
     [app.name, app.version],
   );
 
-  const updateRequestUrl = `${UPDATE_REQUEST_GROUP_URL}&text=${encodeURIComponent(updateRequestMessage)}`;
+  const updateRequestUrl = buildUpdateRequestUrl(app.name, app.version);
 
   
 
