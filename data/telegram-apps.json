@@ -639,7 +639,7 @@
       "name": "MicroG (Vanced)",
       "description": "Servicios de Google optimizados para Vanced y apps modificadas.",
       "longDescription": "MicroG Vanced es la versión modificada de los servicios de Google.",
-      "link": "https://alpharede.com/7lJjMTPY1OE",
+      "link": "https://alpharede.com/coatOFxA7JW",
       "altLinks": [
         {
           "label": "Versión armeabi-v7a",
@@ -651,8 +651,8 @@
       "category": "Herramientas",
       "isTop": false,
       "isNew": true,
-      "version": "7.6.2",
-      "size": "105 MB",
+      "version": "8.1.0",
+      "size": "112.4 MB",
       "updated": "Dec 2026",
       "glow": "rgba(52, 211, 153, 0.4)",
       "border": "rgba(52, 211, 153, 0.6)",
@@ -664,11 +664,11 @@
       "downloadGuideUrl": "https://whatsapp.com/channel/0029Vb92g1J0Qeajb7MoCw1T/104",
       "premiumFeatures": [
         "100% Funcional",
-        "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:"
+        "𝗜𝗡𝗙𝗢:"
       ],
       "modFeatures": [
         "100% Funcional",
-        "𝗠𝗢𝗗 𝗜𝗡𝗙𝗢:"
+        "𝗜𝗡𝗙𝗢:"
       ]
     },
     {
@@ -1641,6 +1641,7 @@
     }
   ],
   "recentOrder": [
+    "microg",
     "youtube-music",
     "king-red",
     "netshort",
@@ -1666,7 +1667,6 @@
     "cloudstream-remix",
     "video-game",
     "stick-war-legacy",
-    "microg",
     "bonus-tv",
     "flip-artify",
     "filmora",
