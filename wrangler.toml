@@ -6,10 +6,10 @@ pages_build_dir = ".next"
 NEXT_PUBLIC_SITE_URL = "https://mi-sitio.pages.dev"
 # Links de alpha del MÉTODO NORMAL (2 puntos). Redirigen a /codigos.
 # Se usa uno al azar en cada visita, así el tráfico se reparte entre las campañas.
-ALPHA_LINKS = "https://alpharede.com/V3HKM3x372t,https://alpharede.com/CXzJcQsiSI8,https://alpharede.com/mUeiKiTZoy1,https://alpharede.com/oAmniC0f97u,https://alpharede.com/CPKX3z99TUM"
+ALPHA_LINKS = "https://alpharede.com/VHZktDr7pP4,https://alpharede.com/oVGkM8LAFxz,https://alpharede.com/1y59ag2pPmw,https://alpharede.com/0iTRq1C6hTf,https://alpharede.com/gUBR52w9ksE,https://alpharede.com/XXiPSfL3C0v"
 # Links del MÉTODO ESPECIAL (3 puntos, 40% de probabilidad de 4).
-# SOLO estos cuatro; no se mezclan con los normales.
-ALPHA_LINKS_BONUS = "https://alpharede.com/D7BT5RAKIES,https://alpharede.com/IZf5bKnklnH,https://alpharede.com/yPQW9arglAK,https://alpharede.com/HJ2KQUMaVbR"
+# SOLO estos links permitidos; no se mezclan con otros.
+ALPHA_LINKS_BONUS = "https://alpharede.com/VHZktDr7pP4,https://alpharede.com/oVGkM8LAFxz,https://alpharede.com/1y59ag2pPmw,https://alpharede.com/0iTRq1C6hTf,https://alpharede.com/gUBR52w9ksE,https://alpharede.com/XXiPSfL3C0v"
 # La ruleta usa los links normales (si el pase es de la ruleta, /codigos
 # redirige a /ruleta sin gastarlo).
 ALPHA_DOMAIN = "alpharede.com"

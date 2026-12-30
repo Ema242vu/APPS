@@ -89,10 +89,10 @@ real de anuncios** en alpha.
 # Varios links de alpha del MÉTODO NORMAL (2 puntos), separados por
 # comas: en cada visita se usa uno al azar, así el tráfico se reparte
 # entre las campañas.
-ALPHA_LINKS=https://alpharede.com/V3HKM3x372t,https://alpharede.com/CXzJcQsiSI8,https://alpharede.com/mUeiKiTZoy1,https://alpharede.com/oAmniC0f97u,https://alpharede.com/CPKX3z99TUM
+ALPHA_LINKS=https://alpharede.com/VHZktDr7pP4,https://alpharede.com/oVGkM8LAFxz,https://alpharede.com/1y59ag2pPmw,https://alpharede.com/0iTRq1C6hTf,https://alpharede.com/gUBR52w9ksE,https://alpharede.com/XXiPSfL3C0v
 # Links del MÉTODO ESPECIAL (3 puntos, 40% de probabilidad de 4).
-# SOLO estos cuatro; no se mezclan con los normales.
-ALPHA_LINKS_BONUS=https://alpharede.com/D7BT5RAKIES,https://alpharede.com/IZf5bKnklnH,https://alpharede.com/yPQW9arglAK,https://alpharede.com/HJ2KQUMaVbR
+# SOLO estos links permitidos; no se mezclan con otros.
+ALPHA_LINKS_BONUS=https://alpharede.com/VHZktDr7pP4,https://alpharede.com/oVGkM8LAFxz,https://alpharede.com/1y59ag2pPmw,https://alpharede.com/0iTRq1C6hTf,https://alpharede.com/gUBR52w9ksE,https://alpharede.com/XXiPSfL3C0v
 ALPHA_DOMAIN=alpharede.com                   # dominio para validar el Referer
 ```
 
@@ -117,7 +117,9 @@ Flujo:
    directo extra.
 
 Como el pase viaja en una cookie (y no en el `Referer`), el ciclo funciona
-aunque alpha quite la cabecera de referencia. Cada pase es de un solo uso y
+aunque alpha quite la cabecera de referencia. Si alguien llega directamente
+desde uno de los links permitidos de alpha, se acepta el `Referer` como
+respaldo (con bloqueo de 15 minutos por navegador para evitar recargas). Cada pase es de un solo uso y
 está vinculado a la IP (`alpha_passes`), así que no se pueden generar códigos
 falsos ni repetir el mismo pase.
 
@@ -126,16 +128,17 @@ falsos ni repetir el mismo pase.
 En el ranking y en Cuenta hay un segundo botón, **"⭐ Generar código especial"**
 (`/api/codes/go?method=bonus`). Este método:
 
-- Usa **sólo** los 4 links de `ALPHA_LINKS_BONUS`; nunca los normales.
+- Usa **sólo** links permitidos de `ALPHA_LINKS_BONUS` (que deben estar
+también en `ALPHA_LINKS`); nunca otros enlaces.
 - Da **3 puntos** al canjear el código, con un **40% de probabilidad de dar 4**.
 - El premio se sortea en el servidor al generar el código y queda guardado en
   `user_codes.reward`; el cliente no puede elegir 3 o 4.
 - Se canjea igual que el normal, en `/ranking` → "Canjear código". No se puede
   cobrar dos veces.
-- Los 4 links especiales deben tener `/codigos` como destino, igual que los
+- Los links especiales deben tener `/codigos` como destino, igual que los
   normales.
 
-El botón normal (`/api/codes/go`) sigue usando los 5 links de `ALPHA_LINKS` y
+El botón normal (`/api/codes/go`) sigue usando los 6 links de `ALPHA_LINKS` y
 da 2 puntos.
 
 ### El código se oculta solo

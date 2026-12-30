@@ -26,16 +26,19 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth-server";
 import {
+  ALPHA_FREE_COOKIE,
   ALPHA_PASS_COOKIE,
   CodeError,
   consumeAlphaPass,
+  createAlphaPass,
   formatDuration,
   generateCode,
+  hasRecentRefererPass,
   rollCodeReward,
 } from "@/lib/codes-server";
 import type { AlphaPassCampaign } from "@/lib/codes-server";
-import { lockFreeWindow } from "@/lib/alpha-guard";
-import { getAlphaLink } from "@/lib/alpha-config";
+import { isFreeWindowBlocked, lockFreeWindow } from "@/lib/alpha-guard";
+import { getAlphaLink, isAllowedAlphaReferer } from "@/lib/alpha-config";
 
 export const dynamic = "force-dynamic";
 
@@ -53,6 +56,13 @@ function getIp(req: Request): string | null {
  * después escribiendo el código en /ranking).
  */
 export async function POST(req: Request) {
+  let body: { ref?: string } = {};
+  try {
+    body = (await req.json()) as typeof body;
+  } catch {
+    /* Sin cuerpo seguimos: puede venir con el pase en la cookie. */
+  }
+
   const ip = getIp(req);
   const alphaLink = getAlphaLink();
 
@@ -84,7 +94,24 @@ export async function POST(req: Request) {
       );
     }
 
-    const pass = await consumeAlphaPass(cookieToken, ip);
+    let pass = await consumeAlphaPass(cookieToken, ip);
+
+    /* Respaldo para quien llega directamente desde uno de los links
+       permitidos de alpha (sin pasar por nuestro botón). Solo cuenta
+       el Referer de esos links y se mantiene el bloqueo anti-recarga:
+       un código por navegador cada 15 minutos. */
+    if (!pass.ok && !cookieToken) {
+      const referer = typeof body.ref === "string" ? body.ref : req.headers.get("referer") || "";
+      const refererBlocked = isFreeWindowBlocked(store.get(ALPHA_FREE_COOKIE)?.value);
+
+      if (!refererBlocked && isAllowedAlphaReferer(referer)) {
+        const recent = await hasRecentRefererPass(ip, 60 * 1000);
+        if (!recent) {
+          const token = await createAlphaPass(ip, "r", "codigos", "normal");
+          pass = await consumeAlphaPass(token, ip);
+        }
+      }
+    }
 
     if (!pass.ok) {
       const error =
@@ -92,7 +119,7 @@ export async function POST(req: Request) {
           ? `Te falta ver los anuncios: te faltan ${formatDuration(
               pass.remainingMs ?? 0
             )}. Vuelve a verlos (el tiempo se va sumando) y en cuanto llegues te damos el código.`
-          : "Necesitas ver los anuncios de alpha para generar el código. Pulsa el botón para volver a entrar.";
+          : "Necesitas venir desde uno de los links oficiales de alpha para generar el código. Pulsa el botón para volver a entrar.";
 
       return NextResponse.json(
         { error, alphaLink, reason: pass.reason ?? "invalid" },

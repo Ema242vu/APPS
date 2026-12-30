@@ -210,9 +210,7 @@ export default function RankingPage() {
 
       {/* Generador de códigos: el enlace de alpha apunta a /codigos */}
       <a
-        href="https://submais.com/r/RXXMFvluwVmg"
-        target="_blank"
-        rel="noopener noreferrer"
+        href="/api/codes/go"
         className={`bounce-click ${styles.actionButton}`}
         style={{
           display: "block",
@@ -242,7 +240,7 @@ export default function RankingPage() {
         código normal de 2 puntos.
       </p>
 
-      {/* Método especial: SOLO los 4 links nuevos → 3 pts (40% de 4) */}
+      {/* Método especial: SOLO los links permitidos → 3 pts (40% de 4) */}
       <a
         href="/api/codes/go?method=bonus"
         className={`bounce-click ${styles.specialButton}`}
@@ -270,7 +268,7 @@ export default function RankingPage() {
           textAlign: "center",
         }}
       >
-        Método especial: sólo los 4 links nuevos. 3 puntos y 40% de
+        Método especial: sólo los links permitidos de alpha. 3 puntos y 40% de
         probabilidad de 4.
       </p>
 

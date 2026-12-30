@@ -51,12 +51,15 @@ export default function CodeGenerator() {
     try {
       /* El pase de alpha llega en la cookie httpOnly que dejó
          /api/codes/go (botón → alpha → aquí). El pase sólo vale si
-         el usuario acumuló los 39 segundos de anuncios. */
+         el usuario acumuló los 39 segundos de anuncios.
+         El referer se manda como respaldo para quien llega directo
+         desde uno de los links permitidos de alpha. */
+      const ref = typeof document !== "undefined" ? document.referrer : "";
       const res = await fetch("/api/codes/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "same-origin",
-        body: JSON.stringify({}),
+        body: JSON.stringify({ ref }),
       });
 
       if (!res.ok) {

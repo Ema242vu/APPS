@@ -33,26 +33,21 @@
  * así que el tráfico se reparte entre las campañas.
  */
 const FALLBACK_ALPHA_LINKS = [
-  "https://alpharede.com/V3HKM3x372t",
-  "https://alpharede.com/CXzJcQsiSI8",
-  "https://alpharede.com/mUeiKiTZoy1",
-  "https://alpharede.com/oAmniC0f97u",
-  "https://alpharede.com/CPKX3z99TUM",
+  "https://alpharede.com/VHZktDr7pP4",
+  "https://alpharede.com/oVGkM8LAFxz",
+  "https://alpharede.com/1y59ag2pPmw",
+  "https://alpharede.com/0iTRq1C6hTf",
+  "https://alpharede.com/gUBR52w9ksE",
+  "https://alpharede.com/XXiPSfL3C0v",
 ];
 
 /**
- * Links del método especial: **solo estos cuatro**, ninguno más.
- * Cada código que salga de aquí vale 3 puntos, con un 40% de
- * probabilidad de valer 4.
+ * Links del método especial. Solo se aceptan links que también estén
+ * en ALPHA_LINKS, para que únicamente los links permitidos den puntos.
  */
-const FALLBACK_ALPHA_LINKS_BONUS = [
-  "https://alpharede.com/D7BT5RAKIES",
-  "https://alpharede.com/IZf5bKnklnH",
-  "https://alpharede.com/yPQW9arglAK",
-  "https://alpharede.com/HJ2KQUMaVbR",
-];
+const FALLBACK_ALPHA_LINKS_BONUS = [...FALLBACK_ALPHA_LINKS];
 
-const FALLBACK_ALPHA_LINK = "https://alpharede.com/545PJix1p3B";
+const FALLBACK_ALPHA_LINK = FALLBACK_ALPHA_LINKS[0];
 const FALLBACK_ALPHA_DOMAIN = "alpharede.com";
 
 /**
@@ -92,19 +87,22 @@ export function getAlphaLink(): string {
 }
 
 /**
- * Links del método especial: SOLO los 4 de ALPHA_LINKS_BONUS.
- * Si la variable no está definida, se usan los 4 de respaldo.
+ * Links del método especial. Se filtran para que solo puedan ser
+ * links permitidos de ALPHA_LINKS (los mismos que dan puntos).
+ * Si la variable no está definida o no queda ninguno permitido, se
+ * usan los links normales permitidos.
  */
 export function getBonusAlphaLinks(): string[] {
   const env = process.env as Record<string, string | undefined>;
+  const allowed = new Set(getAlphaLinks());
 
   const list = (env.ALPHA_LINKS_BONUS || "")
     .split(",")
     .map((s) => s.trim())
-    .filter(Boolean);
+    .filter((link) => link && allowed.has(link));
 
   if (list.length > 0) return list;
-  return [...FALLBACK_ALPHA_LINKS_BONUS];
+  return getAlphaLinks();
 }
 
 /**
@@ -126,12 +124,43 @@ export function getAlphaDomain(): string {
 
 /**
  * ¿El Referer viene de alpha? (el usuario ya vio los anuncios).
- *
- * NOTA: la vía del referer está **desactivada** (sólo cuenta el botón
- * oficial + los 30 segundos en alpha). Se queda por si hay que reactivarla.
  */
 export function isAlphaReferer(referer: string | null | undefined): boolean {
   if (!referer) return false;
   const domain = getAlphaDomain().toLowerCase();
   return referer.toLowerCase().includes(domain);
+}
+
+/**
+ * ¿El Referer viene de uno de los links de alpha permitidos?
+ *
+ * Solo se aceptan los links configurados en ALPHA_LINKS (los seis
+ * links activos del ranking). Si el navegador recorta el Referer y
+ * solo manda el dominio (https://alpharede.com/), se acepta porque
+ * no hay forma de saber el link exacto; si manda la ruta, tiene que
+ * coincidir con uno de los links permitidos.
+ */
+export function isAllowedAlphaReferer(referer: string | null | undefined): boolean {
+  if (!referer) return false;
+
+  try {
+    const url = new URL(referer);
+    const domain = getAlphaDomain().toLowerCase();
+    const host = url.hostname.toLowerCase();
+    if (host !== domain && !host.endsWith(`.${domain}`)) return false;
+
+    const normalizePath = (value: string) => value.replace(/\/+$/, "") || "";
+    const path = normalizePath(url.pathname);
+    if (!path) return true;
+
+    return getAlphaLinks().some((link) => {
+      try {
+        return normalizePath(new URL(link).pathname) === path;
+      } catch {
+        return false;
+      }
+    });
+  } catch {
+    return false;
+  }
 }
