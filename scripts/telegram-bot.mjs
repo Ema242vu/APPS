@@ -21,6 +21,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
 import * as esbuild from "esbuild";
+import { PROFILES, buildFeatureSet } from "./mod-info.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DATA_FILE = path.join(ROOT, "data", "telegram-apps.json");
@@ -61,6 +62,7 @@ También entiendo mensajes con emojis tipo "*✅Mi App*", "VERSIÓN:", "PESO:", 
 Si el nombre coincide con una app existente, la actualizo. Si no existe, la agrego como nueva y la pongo arriba en "Últimas actualizaciones".
 Si escribes Categoría: X, se usa exactamente esa categoría. Si no pones Categoría, la detecto automáticamente según el nombre y el texto.
 Si una app ya existe y el mensaje trae una Imagen nueva, reemplazo la imagen anterior por esa.
+La información de mod/premium se limpia y se completa automáticamente con datos específicos de la app y su categoría, aunque el mensaje solo diga "Premium desbloqueado".
 
 Comandos:
 /estado — estado del bot
@@ -585,21 +587,6 @@ function inferCategory(name, text) {
   return bestCategory;
 }
 
-function extractFeatures(lines) {
-  const skip =
-    /(https?:|versi[oó]n|version|peso|tama[nñ]o|size|link|enlace|imagen|image|icono|nombre|name|app\s*:|categor|c[oó]mo\s+descargar|tutorial|gu[ií]a|\b(?:link|enlace|opci[oó]n)\s*\d+\b)/i;
-  const features = [];
-  for (const line of lines) {
-    const plain = stripMarkdown(line).replace(/^[^\p{L}\p{N}]+/u, "").trim();
-    if (!plain || plain.length < 3 || plain.length > 70) continue;
-    if (skip.test(plain)) continue;
-    if (!/^[●•✅✔️✦⭐💎🔥📌]|\b(100%|funcional|desbloquead|sin anuncios|premium|mod)\b/iu.test(line)) continue;
-    if (!features.includes(plain)) features.push(plain);
-    if (features.length >= 8) break;
-  }
-  return features;
-}
-
 function currentUpdatedLabel() {
   const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const now = new Date();
@@ -785,7 +772,6 @@ export function parseAppMessage(text, currentApps) {
     explicitCategory || existing?.category || inferredCategory || "Herramientas";
 
   const style = CATEGORY_STYLES[category] ?? CATEGORY_STYLES.Herramientas;
-  const features = extractFeatures(lines);
   const providedDescription = descriptionRaw;
   const description =
     providedDescription ||
@@ -799,6 +785,20 @@ export function parseAppMessage(text, currentApps) {
   const iconUrl = imageUrl || existing?.iconUrl || DEFAULT_ICON;
   const slug = existing?.slug || slugify(title);
   if (!slug) throw new Error("No pude generar un slug válido para la app.");
+
+  const featureSet = buildFeatureSet(
+    {
+      slug,
+      name: existing?.name ?? title,
+      category,
+      description,
+      longDescription,
+      text,
+      previousModFeatures: existing?.modFeatures,
+      previousPremiumFeatures: existing?.premiumFeatures,
+    },
+    PROFILES,
+  );
 
   const app = {
     ...(existing ?? {}),
@@ -822,21 +822,13 @@ export function parseAppMessage(text, currentApps) {
     developer: existing?.developer ?? "PERSONS-COMUNITY",
     rating: existing?.rating ?? 4.5,
     downloads: existing?.downloads ?? 0,
-    hasPremiumSection: features.length > 0 || existing?.hasPremiumSection === true,
+    hasPremiumSection: featureSet.hasPremiumSection,
+    premiumFeatures: featureSet.premiumFeatures,
+    modFeatures: featureSet.modFeatures,
   };
 
   if (guideUrls.length > 0) {
     app.downloadGuideUrl = guideUrls[0];
-  }
-
-  if (features.length > 0) {
-    app.premiumFeatures = features;
-    app.modFeatures = features;
-  } else if (existing?.premiumFeatures) {
-    app.premiumFeatures = existing.premiumFeatures;
-  }
-  if (features.length === 0 && existing?.modFeatures) {
-    app.modFeatures = existing.modFeatures;
   }
 
   validateAppObject(app);
