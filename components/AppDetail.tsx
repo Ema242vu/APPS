@@ -6,6 +6,7 @@ import type { App } from "@/lib/apps";
 import { relatedApps, appsSinSeccionMod } from "@/lib/apps";
 import AppCardCompact from "@/components/AppCardCompact";
 import Comments from "@/components/Comments";
+import MicroGNotice, { requiresMicroG } from "@/components/MicroGNotice";
 import {
   buildUpdateRequestMessage,
   buildUpdateRequestUrl,
@@ -556,6 +557,9 @@ export default function AppDetail({ app }: { app: App }) {
           </div>
         </div>
         )}
+
+        {/* Aviso MicroG obligatorio */}
+        {requiresMicroG(app.slug) && <MicroGNotice appName={app.name} />}
 
         {/* Descarga */}
         <div

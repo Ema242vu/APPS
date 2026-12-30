@@ -12,6 +12,7 @@ import {
 } from "@/lib/accounts";
 import SkipBanner from "@/components/SkipBanner";
 import { useAccount } from "@/lib/use-account";
+import MicroGNotice, { requiresMicroG } from "@/components/MicroGNotice";
 import {
   buildUpdateRequestMessage,
   buildUpdateRequestUrl,
@@ -284,6 +285,8 @@ export default function DownloadFlow(props: Props) {
               del APK. <b>Sin procesos de verificación.</b>
             </p>
           )}
+
+          {requiresMicroG(props.slug) && <MicroGNotice appName={props.appName} />}
 
           <a
             href={downloadHref}
