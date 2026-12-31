@@ -1898,9 +1898,55 @@
         "Descargas offline disponibles"
       ],
       "downloadGuideUrl": "https://whatsapp.com/channel/0029Vb92g1J0Qeajb7MoCw1T/104"
+    },
+    {
+      "slug": "pgt-pro",
+      "name": "PGT Pro",
+      "description": "Herramientas avanzadas para fotos.",
+      "longDescription": "PGT Pro es un paquete completo de herramientas para edición fotográfica profesional.",
+      "link": "https://alpharede.com/D8e04oADw9s",
+      "altLinks": [
+        {
+          "label": "Opción 2",
+          "url": "https://play.google.com/store/apps/details?id=inc.trilokia.pubgfxtool"
+        }
+      ],
+      "iconUrl": "https://i.postimg.cc/Dw9qf30j/pgt-pro-gfx-optimizer-apk-paid.jpg",
+      "emoji": "🖼️",
+      "category": "Herramientas",
+      "isTop": false,
+      "isNew": true,
+      "version": "0.27.3",
+      "size": "7.8 MB",
+      "updated": "Dec 2026",
+      "glow": "rgba(52, 211, 153, 0.4)",
+      "border": "rgba(52, 211, 153, 0.6)",
+      "text": "#6ee7b7",
+      "developer": "PGT Team",
+      "rating": 4.5,
+      "downloads": 0,
+      "hasPremiumSection": true,
+      "premiumFeatures": [
+        "Todas las funciones Premium desbloqueadas",
+        "Sin anuncios ni publicidad invasiva",
+        "Sin límites de uso",
+        "Herramientas y opciones avanzadas disponibles",
+        "Resultados y exportación en alta calidad"
+      ],
+      "modFeatures": [
+        "PGT + Optimizador",
+        "By persons",
+        "Premium desbloqueado",
+        "Anuncios eliminados",
+        "Todas las funciones de pago activas",
+        "Sin restricciones de uso",
+        "Mod estable y funcional"
+      ],
+      "downloadGuideUrl": "https://whatsapp.com/channel/0029Vb92g1J0Qeajb7MoCw1T/104"
     }
   ],
   "recentOrder": [
+    "pgt-pro",
     "microdrama",
     "youtube",
     "anime-underworld",
