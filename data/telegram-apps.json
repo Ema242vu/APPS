@@ -1992,9 +1992,57 @@
         "Mod estable y funcional"
       ],
       "downloadGuideUrl": "https://whatsapp.com/channel/0029Vb92g1J0Qeajb7MoCw1T/104"
+    },
+    {
+      "slug": "lark-player-premium",
+      "name": "Lark Player Premium",
+      "description": "Reproductor de música y videos sin anuncios.",
+      "longDescription": "Lark Player Premium es un potente reproductor de música y videos para Android. Soporta todos los formatos, ecualizador, listas de reproducción, letras sincronizadas, videos y streaming. Esta versión Premium elimina todos los anuncios, rastreadores y publicidad, con recursos optimizados para una carga más rápida y sin depuración activa. Requiere Android 8 o superior y es compatible con armeabi-v7a y arm64-v8a.",
+      "link": "https://alpharede.com/H8xRqOJ2sLf",
+      "altLinks": [
+        {
+          "label": "Opción 2",
+          "url": "https://play.google.com/store/apps/details?id=com.dywx.larkplayer"
+        }
+      ],
+      "iconUrl": "https://play-lh.googleusercontent.com/R9N82-_YF9nBKiJrelXqDhIAkTsRGXbr7wSZAKRp9G_If69LgSbHgGeaQC8EWCi9ln9o2rQSP_ww66K9Bm3w",
+      "emoji": "🎵",
+      "category": "Música",
+      "isTop": false,
+      "isNew": true,
+      "version": "2027.5.6",
+      "size": "25.5 MB",
+      "updated": "Dec 2026",
+      "glow": "rgba(167, 139, 250, 0.4)",
+      "border": "rgba(167, 139, 250, 0.6)",
+      "text": "#c4b5fd",
+      "developer": "Lark Player",
+      "rating": 4.7,
+      "downloads": 0,
+      "hasPremiumSection": true,
+      "premiumFeatures": [
+        "Sin anuncios ni publicidad",
+        "Mod estable sin errores",
+        "Información de depuración eliminada",
+        "Sin rastreadores activos",
+        "Arquitecturas: armeabi-v7a y arm64-v8a",
+        "Recursos optimizados para carga rápida",
+        "Catálogo completo de películas, series y contenido exclusivo",
+        "Reproducción en alta calidad HD o 4K"
+      ],
+      "modFeatures": [
+        "By persons",
+        "Premium desbloqueado",
+        "Anuncios eliminados",
+        "Acceso completo al catálogo sin restricciones",
+        "Máxima calidad de reproducción habilitada",
+        "Descargas offline disponibles"
+      ],
+      "downloadGuideUrl": "https://whatsapp.com/channel/0029Vb92g1J0Qeajb7MoCw1T/105"
     }
   ],
   "recentOrder": [
+    "lark-player-premium",
     "vphoneos",
     "pgt-pro",
     "microdrama",
