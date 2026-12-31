@@ -1943,9 +1943,59 @@
         "Mod estable y funcional"
       ],
       "downloadGuideUrl": "https://whatsapp.com/channel/0029Vb92g1J0Qeajb7MoCw1T/104"
+    },
+    {
+      "slug": "vphoneos",
+      "name": "VPhoneOS",
+      "description": "VPhoneOS es una app de Herramientas para Android con todas sus funciones desbloqueadas.",
+      "longDescription": "VPhoneOS es una aplicación de Herramientas para Android. Esta versión 5.3.2 incluye las funciones premium desbloqueadas, sin anuncios y lista para instalar.",
+      "link": "https://alpharede.com/jXHBryEBOcx",
+      "altLinks": [
+        {
+          "label": "Opción 2",
+          "url": "https://play.google.com/store/apps/details?id=com.yoyo.snake.rush"
+        }
+      ],
+      "iconUrl": "https://i.postimg.cc/4y0Y8ph0/223290550.png",
+      "emoji": "🔧",
+      "category": "Herramientas",
+      "isTop": false,
+      "isNew": true,
+      "version": "5.3.2",
+      "size": "1.09 GB",
+      "updated": "Dec 2026",
+      "glow": "rgba(52, 211, 153, 0.4)",
+      "border": "rgba(52, 211, 153, 0.6)",
+      "text": "#6ee7b7",
+      "developer": "PERSONS-COMUNITY",
+      "rating": 4.5,
+      "downloads": 0,
+      "hasPremiumSection": true,
+      "premiumFeatures": [
+        "Todos los niveles y modos desbloqueados",
+        "Personajes, armas y vehículos exclusivos",
+        "Recursos y recompensas Premium",
+        "Sin anuncios ni interrupciones",
+        "Acceso completo al contenido del juego"
+      ],
+      "modFeatures": [
+        "Última versión",
+        "SDK mínimo 12L - 17 64BIT",
+        "Desbloquear ROM Android 15 VIP",
+        "Desbloquear MODO JUEGO VIP",
+        "Desbloquear Windows Wine",
+        "Protegido con apkstrong",
+        "Premium desbloqueado",
+        "Anuncios eliminados",
+        "Compras y recursos desbloqueados",
+        "Contenido y niveles sin restricciones",
+        "Mod estable y funcional"
+      ],
+      "downloadGuideUrl": "https://whatsapp.com/channel/0029Vb92g1J0Qeajb7MoCw1T/104"
     }
   ],
   "recentOrder": [
+    "vphoneos",
     "pgt-pro",
     "microdrama",
     "youtube",
