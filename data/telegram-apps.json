@@ -1562,15 +1562,15 @@
       "name": "Kawaii Animes",
       "description": "Kawaii Animes es una app de Video para Android con todas sus funciones desbloqueadas.",
       "longDescription": "Kawaii Animes es una aplicación de Video para Android. Esta versión 2.1.4 incluye las funciones premium desbloqueadas, sin anuncios y lista para instalar.",
-      "link": "https://alpharede.com/3PMMuK3pjA7",
+      "link": "https://alpharede.com/rOXLmCwk1C0",
       "altLinks": [],
       "iconUrl": "https://i.postimg.cc/QdBk2k5q/13.jpg",
       "emoji": "🎬",
       "category": "Video",
       "isTop": false,
       "isNew": true,
-      "version": "2.1.4",
-      "size": "48.2 MB",
+      "version": "2.1.5",
+      "size": "55.2 MB",
       "updated": "Dec 2026",
       "glow": "rgba(244, 114, 182, 0.4)",
       "border": "rgba(244, 114, 182, 0.6)",
@@ -1579,7 +1579,7 @@
       "rating": 4.5,
       "downloads": 0,
       "hasPremiumSection": true,
-      "downloadGuideUrl": "https://whatsapp.com/channel/0029Vb92g1J0Qeajb7MoCw1T/104",
+      "downloadGuideUrl": "https://whatsapp.com/channel/0029Vb92g1J0Qeajb7MoCw1T/105",
       "premiumFeatures": [
         "Catálogo de anime en streaming con subtítulos",
         "Episodios completos en HD sin anuncios",
@@ -1593,7 +1593,9 @@
         "Todos los animes y episodios disponibles",
         "Reproducción en HD sin restricciones",
         "Sin suscripción ni bloqueos",
-        "Mod estable y funcional"
+        "Mod estable y funcional",
+        "Funcional en TV box Android TV, celulares Android",
+        "By persons"
       ]
     },
     {
@@ -2042,6 +2044,7 @@
     }
   ],
   "recentOrder": [
+    "kawaii-animes",
     "lark-player-premium",
     "vphoneos",
     "pgt-pro",
@@ -2053,7 +2056,6 @@
     "king-red",
     "netshort",
     "csr-racing-2",
-    "kawaii-animes",
     "war-drone-ac-130",
     "capcut",
     "moviebox-tv-premium",
