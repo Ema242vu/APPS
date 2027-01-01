@@ -22,6 +22,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
 import * as esbuild from "esbuild";
 import { PROFILES, buildFeatureSet } from "./mod-info.mjs";
+import { BASE_CATEGORIES, resolveCategoryInfo } from "./categories.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DATA_FILE = path.join(ROOT, "data", "telegram-apps.json");
@@ -29,8 +30,6 @@ const STATE_FILE = path.join(ROOT, ".telegram-state.json");
 const LOCK_FILE = path.join(ROOT, ".telegram-bot.pid");
 const APP_FILE = path.join(ROOT, "lib", "apps.ts");
 const DEFAULT_ICON = "https://i.postimg.cc/QdBk2k5q/13.jpg";
-
-const BASE_CATEGORIES = ["Video", "Música", "Social", "Herramientas", "Educación", "Juegos", "+18", "ROMS", "Add-ons Minecraft"];
 
 const CATEGORY_STYLES = {
   Video: { emoji: "🎬", glow: "rgba(244, 114, 182, 0.4)", border: "rgba(244, 114, 182, 0.6)", text: "#f9a8d4" },
@@ -43,7 +42,43 @@ const CATEGORY_STYLES = {
   "+18": { emoji: "🔞", glow: "rgba(239, 68, 68, 0.4)", border: "rgba(239, 68, 68, 0.6)", text: "#fca5a5" },
   ROMS: { emoji: "💾", glow: "rgba(20, 184, 166, 0.4)", border: "rgba(20, 184, 166, 0.6)", text: "#5eead4" },
   "Add-ons Minecraft": { emoji: "🧱", glow: "rgba(132, 204, 22, 0.4)", border: "rgba(132, 204, 22, 0.6)", text: "#bef264" },
+  Launchers: { emoji: "🚀", glow: "rgba(129, 140, 248, 0.4)", border: "rgba(129, 140, 248, 0.6)", text: "#a5b4fc" },
 };
+
+const CUSTOM_CATEGORY_STYLE_HINTS = [
+  { pattern: /launcher|lanzador|personaliz|tema|fondo/i, emoji: "🚀", glow: "rgba(129, 140, 248, 0.4)", border: "rgba(129, 140, 248, 0.6)", text: "#a5b4fc" },
+  { pattern: /comida|cocina|bebida|restaurante|receta/i, emoji: "🍽️", glow: "rgba(251, 146, 60, 0.4)", border: "rgba(251, 146, 60, 0.6)", text: "#fdba74" },
+  { pattern: /moda|belleza|ropa|maquillaje/i, emoji: "👕", glow: "rgba(244, 114, 182, 0.4)", border: "rgba(244, 114, 182, 0.6)", text: "#f9a8d4" },
+  { pattern: /mascota|animal|perro|gato/i, emoji: "🐾", glow: "rgba(250, 204, 21, 0.4)", border: "rgba(250, 204, 21, 0.6)", text: "#fde047" },
+  { pattern: /deporte|fitness|gym|salud|bienestar/i, emoji: "⚽", glow: "rgba(74, 222, 128, 0.4)", border: "rgba(74, 222, 128, 0.6)", text: "#86efac" },
+  { pattern: /finanza|cripto|banco|invers|negocio/i, emoji: "💰", glow: "rgba(34, 197, 94, 0.4)", border: "rgba(34, 197, 94, 0.6)", text: "#4ade80" },
+  { pattern: /viaje|turismo/i, emoji: "✈️", glow: "rgba(56, 189, 248, 0.4)", border: "rgba(56, 189, 248, 0.6)", text: "#7dd3fc" },
+  { pattern: /noticia|periodico/i, emoji: "📰", glow: "rgba(148, 163, 184, 0.4)", border: "rgba(148, 163, 184, 0.6)", text: "#cbd5e1" },
+  { pattern: /compra|tienda/i, emoji: "🛒", glow: "rgba(251, 191, 36, 0.4)", border: "rgba(251, 191, 36, 0.6)", text: "#fbbf24" },
+  { pattern: /tecnologia|ciencia|ia|software/i, emoji: "💻", glow: "rgba(96, 165, 250, 0.4)", border: "rgba(96, 165, 250, 0.6)", text: "#93c5fd" },
+  { pattern: /familia|bebe|hogar|casa/i, emoji: "🏠", glow: "rgba(251, 113, 133, 0.4)", border: "rgba(251, 113, 133, 0.6)", text: "#fda4af" },
+];
+
+function getCategoryStyle(category) {
+  const exact = CATEGORY_STYLES[category];
+  if (exact) return exact;
+  const hint = CUSTOM_CATEGORY_STYLE_HINTS.find((item) => item.pattern.test(category));
+  if (hint) {
+    return { emoji: hint.emoji, glow: hint.glow, border: hint.border, text: hint.text };
+  }
+  const palette = [
+    CATEGORY_STYLES.Video,
+    CATEGORY_STYLES["Foto/Video"],
+    CATEGORY_STYLES.Música,
+    CATEGORY_STYLES.Social,
+    CATEGORY_STYLES.Herramientas,
+    CATEGORY_STYLES.Educación,
+    CATEGORY_STYLES.Juegos,
+  ];
+  let hash = 0;
+  for (const char of category) hash = (hash * 31 + char.codePointAt(0)) | 0;
+  return palette[Math.abs(hash) % palette.length];
+}
 
 const HELP_TEXT = `🤖 Bot de PERSONS-COMUNITY
 
@@ -60,7 +95,7 @@ Descripción: Texto corto opcional
 También entiendo mensajes con emojis tipo "*✅Mi App*", "VERSIÓN:", "PESO:", "Link 1:", "Imagen:".
 
 Si el nombre coincide con una app existente, la actualizo. Si no existe, la agrego como nueva y la pongo arriba en "Últimas actualizaciones".
-Si escribes Categoría: X, se usa exactamente esa categoría. Si no pones Categoría, la detecto automáticamente según el nombre y el texto.
+Si escribes Categoría: X, corrijo errores de ortografía y uso la categoría existente más parecida. Si es una categoría nueva, le doy un nombre limpio y legible y la muestro en su propio apartado de la web. Si no pones Categoría, la detecto automáticamente según el nombre y el texto.
 Si una app ya existe y el mensaje trae una Imagen nueva, reemplazo la imagen anterior por esa.
 La información de mod/premium se limpia y se completa automáticamente con datos específicos de la app y su categoría, aunque el mensaje solo diga "Premium desbloqueado".
 
@@ -449,33 +484,6 @@ function cleanAppName(line) {
   return value.replace(/\s+/g, " ").trim();
 }
 
-function normalizeCategory(raw) {
-  if (!raw) return "";
-  const display = raw.replace(/\s+/g, " ").trim();
-  const text = normalizeText(display);
-  if (!text) return "";
-
-  const exact = [...BASE_CATEGORIES, "Foto/Video"].find(
-    (category) => normalizeText(category) === text,
-  );
-  if (exact) return exact;
-
-  if (/(video|stream|pelicula|película|series|serie|tv|cine|foto|edicion|edición|anime)/.test(text)) return "Video";
-  if (/(musica|música|audio|spotify|music|mp3)/.test(text)) return "Música";
-  if (/(juego|game|gaming)/.test(text)) return "Juegos";
-  if (/(educacion|educación|curso|aprender|escuela|idioma)/.test(text)) return "Educación";
-  if (/(\+18|adult|xxx|porno|erotic|erótic|hentai|waifu)/.test(text)) return "+18";
-  if (/(minecraft|add-?on)/.test(text)) return "Add-ons Minecraft";
-  if (/\broms?\b|emulador|emulator/.test(text)) return "ROMS";
-  if (/(social|chat|mensaj|comunidad)/.test(text)) return "Social";
-  if (/(herramienta|tool|utilidad|productividad|fitness|salud|seguridad|diseno|diseño|viaje|finanza|\bia\b)/.test(text)) {
-    return "Herramientas";
-  }
-
-  /* Categoría explícita personalizada: se guarda tal como la escribió el usuario. */
-  return display;
-}
-
 /**
  * Quita URLs, enlaces de descarga y líneas de guía para que no confundan
  * la detección de categoría (por ejemplo el link de un canal de WhatsApp).
@@ -766,12 +774,28 @@ export function parseAppMessage(text, currentApps) {
   if (!size && !existing) warnings.push("No encontré peso; usé 'Variable'.");
   if (!imageUrl && !existing) warnings.push("No encontré imagen; usé el logo por defecto.");
 
-  const explicitCategory = normalizeCategory(categoryRaw);
+  const categoryInfo = resolveCategoryInfo(categoryRaw, {
+    existingCategories: currentApps.map((app) => app.category).filter(Boolean),
+  });
+  const explicitCategory = categoryInfo.category;
   const inferredCategory = inferCategory(title, text);
   const category =
     explicitCategory || existing?.category || inferredCategory || "Herramientas";
 
-  const style = CATEGORY_STYLES[category] ?? CATEGORY_STYLES.Herramientas;
+  const knownCategories = new Set(
+    [...BASE_CATEGORIES, "Foto/Video", ...currentApps.map((app) => app.category).filter(Boolean)].map(
+      (item) => normalizeText(item),
+    ),
+  );
+  const isNewCategory = Boolean(explicitCategory) && !knownCategories.has(normalizeText(category));
+  if (categoryInfo.typo && categoryRaw) {
+    warnings.push(`Categoría corregida automáticamente: "${categoryRaw.trim()}" → "${category}".`);
+  }
+  if (isNewCategory) {
+    warnings.push(`Categoría nueva: "${category}". Se mostrará en su propio apartado en la web.`);
+  }
+
+  const style = getCategoryStyle(category);
   const providedDescription = descriptionRaw;
   const description =
     providedDescription ||
@@ -844,6 +868,11 @@ export function parseAppMessage(text, currentApps) {
     isNew: !existing,
     warnings,
     title,
+    categoryInfo: {
+      ...categoryInfo,
+      isNew: isNewCategory,
+      raw: categoryRaw || "",
+    },
   };
 }
 

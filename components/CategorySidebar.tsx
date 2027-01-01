@@ -34,7 +34,42 @@ const EMOJIS: Record<string, string> = {
   Diseño: "🎨",
   Emuladores: "🕹️",
   Viajes: "🧭",
+  Launchers: "🚀",
+  "Comida y bebida": "🍽️",
+  Moda: "👕",
+  Mascotas: "🐾",
+  Deportes: "⚽",
+  Noticias: "📰",
+  Compras: "🛒",
+  "Estilo de vida": "🌿",
+  Criptomonedas: "🪙",
+  Tecnología: "💻",
+  Finanzas: "💰",
+  Hogar: "🏠",
+  Belleza: "💄",
+  Automóviles: "🚗",
+  Familia: "👨‍👩‍👧",
+  Ciencia: "🔬",
+  Religión: "🙏",
 };
+
+function emojiForCategory(category: string): string {
+  if (EMOJIS[category]) return EMOJIS[category];
+  const rules: Array<[RegExp, string]> = [
+    [/launcher|lanzador|personaliz|tema|fondo/i, "🚀"],
+    [/comida|cocina|bebida|restaurante|receta/i, "🍽️"],
+    [/moda|belleza|ropa|maquillaje/i, "👕"],
+    [/mascota|animal|perro|gato/i, "🐾"],
+    [/deporte|fitness|gym|salud|bienestar/i, "⚽"],
+    [/finanza|cripto|banco|invers|negocio/i, "💰"],
+    [/viaje|turismo/i, "✈️"],
+    [/noticia|periodico/i, "📰"],
+    [/compra|tienda/i, "🛒"],
+    [/tecnologia|ciencia|ia|software/i, "💻"],
+    [/familia|bebe|hogar|casa/i, "🏠"],
+  ];
+  return rules.find(([pattern]) => pattern.test(category))?.[1] ?? "📂";
+}
 
 export default function CategorySidebar({
   groups,
@@ -61,7 +96,7 @@ export default function CategorySidebar({
                     aria-current={active ? "page" : undefined}
                   >
                     <span className="sidebar-item-label">
-                      <span aria-hidden="true">{EMOJIS[cat] ?? "📂"}</span>
+                      <span aria-hidden="true">{emojiForCategory(cat)}</span>
                       <span>{cat}</span>
                     </span>
                     <span className="sidebar-count">{counts[cat] ?? 0}</span>

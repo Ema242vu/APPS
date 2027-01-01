@@ -7466,8 +7466,6 @@ export const apps: AppShape[] = [
   ...telegramApps.filter((app) => !baseApps.some((base) => base.slug === app.slug)),
 ];
 
-export const categorias = ["Todas", "Video", "Música", "Social", "Herramientas", "Educación", "Juegos", "+18"];
-
 /* Categorías retiradas: sus apps no se muestran en la tienda. */
 export const hiddenCategories: string[] = ["ROMS", "Add-ons Minecraft"];
 
@@ -7480,7 +7478,7 @@ export type App = (typeof apps)[number];
 /* Categorías de la barra lateral: generales + específicas. */
 export type CategoryGroup = { title: string; items: string[] };
 
-export const categoryGroups: CategoryGroup[] = [
+const fixedCategoryGroups: CategoryGroup[] = [
   {
     title: "General",
     items: ["Todas", "Apps", "Juegos"],
@@ -7506,6 +7504,39 @@ export const categoryGroups: CategoryGroup[] = [
   },
 ];
 
+const fixedCategoryNames = new Set([
+  ...fixedCategoryGroups.flatMap((group) => group.items),
+  "Foto/Video",
+]);
+
+/* Cualquier categoría nueva que llegue desde Telegram se muestra también
+   en su propio apartado de la barra lateral. */
+const customCategories = Array.from(new Set(apps.map((app) => app.category)))
+  .filter(
+    (category) =>
+      Boolean(category) && !fixedCategoryNames.has(category) && !hiddenCategories.includes(category),
+  )
+  .sort((a, b) => a.localeCompare(b, "es", { sensitivity: "base" }));
+
+export const categorias = [
+  "Todas",
+  "Video",
+  "Música",
+  "Social",
+  "Herramientas",
+  "Educación",
+  "Juegos",
+  "+18",
+  ...customCategories,
+];
+
+export const categoryGroups: CategoryGroup[] = [
+  ...fixedCategoryGroups,
+  ...(customCategories.length > 0
+    ? [{ title: "Otras categorías", items: customCategories }]
+    : []),
+];
+
 export const sidebarCategories: string[] = categoryGroups.flatMap((group) => group.items);
 
 const normalizeCategoryText = (value: string) => value.toLowerCase();
@@ -7520,6 +7551,7 @@ const includesAny = (text: string, terms: string[]) => terms.some((term) => text
  */
 export function appMatchesCategory(app: App, category: string): boolean {
   if (category === "Todas") return true;
+  if (app.category === category) return true;
 
   if (category === "Apps") {
     return app.category !== "Juegos" && app.category !== "+18" && app.category !== "ROMS" && app.category !== "Add-ons Minecraft";
@@ -7621,7 +7653,8 @@ export function appMatchesCategory(app: App, category: string): boolean {
     ]);
   }
 
-  return false;
+  /* Categorías nuevas creadas desde el bot. */
+  return app.category === category;
 }
 
 /* Orden manual de 'Últimas actualizaciones': lo más nuevo arriba. */
