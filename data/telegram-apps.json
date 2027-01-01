@@ -2128,9 +2128,61 @@
         "Sin marcas de agua ni restricciones"
       ],
       "downloadGuideUrl": "https://whatsapp.com/channel/0029Vb92g1J0Qeajb7MoCw1T/105"
+    },
+    {
+      "slug": "mx-player",
+      "name": "MX Player",
+      "description": "MX Player es una app de Video para Android con todas sus funciones desbloqueadas.",
+      "longDescription": "MX Player es una aplicación de Video para Android. Esta versión 3.8.0 incluye las funciones premium desbloqueadas, sin anuncios y lista para instalar.",
+      "link": "https://alpharede.com/SoNIINdN0rk",
+      "altLinks": [
+        {
+          "label": "Opción 2",
+          "url": "https://play.google.com/store/apps/details?id=com.mxtech.videop"
+        }
+      ],
+      "iconUrl": "https://i.postimg.cc/QdBk2k5q/13.jpg",
+      "emoji": "🎬",
+      "category": "Video",
+      "isTop": false,
+      "isNew": true,
+      "version": "3.8.0",
+      "size": "45.3 MB",
+      "updated": "Dec 2026",
+      "glow": "rgba(244, 114, 182, 0.4)",
+      "border": "rgba(244, 114, 182, 0.6)",
+      "text": "#f9a8d4",
+      "developer": "PERSONS-COMUNITY",
+      "rating": 4.5,
+      "downloads": 0,
+      "hasPremiumSection": true,
+      "premiumFeatures": [
+        "Traducción instantánea sobre cualquier aplicación",
+        "Reconocimiento de texto y voz en varios idiomas",
+        "Sin anuncios ni límites de traducción",
+        "Historial y copia rápida de textos",
+        "Funciones Premium completas desbloqueadas"
+      ],
+      "modFeatures": [
+        "Se eliminó toda la publicidad y la mayor parte del código de Google, análisis de estadísticas",
+        "Funciona en todos los dispositivos",
+        "Se eliminó la animación de la función de mejora",
+        "Se redujo y simplificó al máximo el globo de aceleración de reproducción",
+        "Funciona la recuperación del código PIN de la carpeta personal",
+        "Se eliminaron los mosaicos (barra de iconos de colores) de acceso rápido en la pantalla de inicio",
+        "Se eliminó todo lo relacionado con el contenido en línea",
+        "Se agregó un códec personalizado",
+        "By persons",
+        "Premium desbloqueado",
+        "Anuncios eliminados",
+        "Traducciones ilimitadas en pantalla",
+        "Todos los idiomas y funciones de pago activos",
+        "Sin límites de uso ni ventanas emergentes"
+      ]
     }
   ],
   "recentOrder": [
+    "mx-player",
     "telegram",
     "plantas-vs-zombies-fusion",
     "kawaii-animes",
