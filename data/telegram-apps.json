@@ -2041,9 +2041,49 @@
         "Descargas offline disponibles"
       ],
       "downloadGuideUrl": "https://whatsapp.com/channel/0029Vb92g1J0Qeajb7MoCw1T/105"
+    },
+    {
+      "slug": "plantas-vs-zombies-fusion",
+      "name": "Plantas vs Zombies Fusion",
+      "description": "Fusión de plantas y zombies con mecánicas únicas.",
+      "longDescription": "PVZ Fusion es un juego de tower defense donde puedes combinar plantas para crear híbridos poderosos. Defiende tu casa de las oleadas de zombies, desbloquea nuevas plantas y experimenta con combinaciones únicas en cada nivel.",
+      "link": "https://alpharede.com/RRiFOdal2Tn",
+      "altLinks": [],
+      "iconUrl": "https://i.postimg.cc/YCjHCXcm/IMG-20261116-115947-148.jpg",
+      "emoji": "🌻",
+      "category": "Juegos",
+      "isTop": true,
+      "isNew": true,
+      "version": "4.3",
+      "size": "677.6 MB",
+      "updated": "Dec 2026",
+      "glow": "rgba(249, 115, 22, 0.4)",
+      "border": "rgba(249, 115, 22, 0.6)",
+      "text": "#fdba74",
+      "developer": "RH",
+      "rating": 4.7,
+      "downloads": 0,
+      "hasPremiumSection": true,
+      "premiumFeatures": [
+        "Todos los niveles y modos desbloqueados",
+        "Personajes, armas y vehículos exclusivos",
+        "Recursos y recompensas Premium",
+        "Sin anuncios ni interrupciones",
+        "Acceso completo al contenido del juego"
+      ],
+      "modFeatures": [
+        "By persons",
+        "Premium desbloqueado",
+        "Anuncios eliminados",
+        "Compras y recursos desbloqueados",
+        "Contenido y niveles sin restricciones",
+        "Mod estable y funcional"
+      ],
+      "downloadGuideUrl": "https://whatsapp.com/channel/0029Vb92g1J0Qeajb7MoCw1T/105"
     }
   ],
   "recentOrder": [
+    "plantas-vs-zombies-fusion",
     "kawaii-animes",
     "lark-player-premium",
     "vphoneos",
