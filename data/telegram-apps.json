@@ -2080,9 +2080,58 @@
         "Mod estable y funcional"
       ],
       "downloadGuideUrl": "https://whatsapp.com/channel/0029Vb92g1J0Qeajb7MoCw1T/105"
+    },
+    {
+      "slug": "telegram",
+      "name": "Telegram Premium",
+      "description": "Mensajería rápida, segura y sin límites.",
+      "longDescription": "Telegram Premium con todas las funciones desbloqueadas: sin límites de subida, stickers exclusivos, velocidad de descarga mejorada.",
+      "link": "https://alpharede.com/b0YgAxlt9kW",
+      "altLinks": [],
+      "iconUrl": "https://i.postimg.cc/9XKfxdmy/2952b7f67446895f8f11c3afacc89edc.jpg",
+      "emoji": "✈️",
+      "category": "Social",
+      "isTop": true,
+      "isNew": false,
+      "version": "13.5.0",
+      "size": "60.3 MB",
+      "updated": "Dec 2026",
+      "glow": "rgba(96, 165, 250, 0.4)",
+      "border": "rgba(96, 165, 250, 0.6)",
+      "text": "#93c5fd",
+      "downloads": 0,
+      "hasPremiumSection": true,
+      "developer": "PERSONS-COMUNITY",
+      "rating": 4.5,
+      "premiumFeatures": [
+        "Creación ilimitada de stickers para WhatsApp",
+        "Recorte de fondos, textos y efectos avanzados",
+        "Acceso completo al catálogo de paquetes",
+        "Stickers animados en alta calidad",
+        "Sin anuncios ni marcas de agua"
+      ],
+      "modFeatures": [
+        "Mod estable",
+        "20 carpetas",
+        "10 chats fijados",
+        "10 pegatinas favoritas",
+        "200 chats por carpeta",
+        "Iconos de aplicaciones premium",
+        "Gestión avanzada de chat",
+        "Aumento de velocidad de descarga habilitado",
+        "Varios idiomas disponibles",
+        "Plus desbloqueado",
+        "Anuncios eliminados",
+        "Creación y descarga de stickers sin límites",
+        "Herramientas de edición Premium activas",
+        "Acceso completo al catálogo exclusivo",
+        "Sin marcas de agua ni restricciones"
+      ],
+      "downloadGuideUrl": "https://whatsapp.com/channel/0029Vb92g1J0Qeajb7MoCw1T/105"
     }
   ],
   "recentOrder": [
+    "telegram",
     "plantas-vs-zombies-fusion",
     "kawaii-animes",
     "lark-player-premium",
